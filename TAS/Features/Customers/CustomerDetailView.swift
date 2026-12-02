@@ -218,7 +218,7 @@ struct CustomerDetailView: View {
 
     /// 예약 내역 — 5건씩 더보기(웹 `CustomerReservationCards`).
     @ViewBuilder private var reservationSection: some View {
-        let list = RevenueStats.sortedChronologically(reservations) // 웹: 오래된 것부터
+        let list = CustomerStats.sortedFutureFirst(reservations) // 최근 방문이 먼저(세 플랫폼 공통)
         let today = KST.dayKey.string(from: Date())
         VStack(alignment: .leading, spacing: 8) {
             title("예약 내역 (\(list.count))")
