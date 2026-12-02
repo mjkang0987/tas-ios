@@ -618,13 +618,13 @@ struct RevenueView: View {
         .accessibilityValue(showsCriteria ? "펼침" : "접힘")
     }
 
-    /// 담당자 필터 — 전체 + 담당자(캘린더 필터와 같은 칩).
+    /// 담당자 필터 — 담당자 전체 + 담당자(캘린더 필터와 같은 칩).
     @ViewBuilder private var assigneeChips: some View {
         let assignees = viewModel.assignees
         if !assignees.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    FilterChip(label: "전체", isSelected: viewModel.assigneeId == nil) { viewModel.assigneeId = nil }
+                    FilterChip(label: "담당자 전체", isSelected: viewModel.assigneeId == nil) { viewModel.assigneeId = nil }
                     ForEach(assignees) { a in
                         FilterChip(label: a.name, color: Color(hex: a.color), isSelected: viewModel.assigneeId == a.id) {
                             viewModel.assigneeId = a.id
