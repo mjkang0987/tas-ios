@@ -78,11 +78,9 @@ struct TimelineBlockChrome: ViewModifier {
             .padding(.leading, 3)
             // 패딩이 프레임보다 먼저여야 한다. 순서가 뒤집히면 패딩이 칸 **밖에** 붙어
             // 블록이 제 레인보다 커지고 옆 레인을 침범한다.
-            // 확정대기는 배지가 아래를 차지하므로 내용을 위에 붙인다 — 가운데로 두면 좁은 칸에서
-            // 배지가 이름을 그대로 덮어, 정작 "누가" 가 사라진다.
-            .frame(width: width, height: height,
-                   alignment: !isPending && height <= TimelineLayout.centerContentMaxHeight
-                       ? .leading : .topLeading)
+            // 내용은 늘 위에 붙인다(세 플랫폼 공통) — 가운데로 내리면 시작시간 글자가 제 눈금에서
+            // 멀어지고, 확정대기 배지가 좁은 칸에서 이름을 덮는다.
+            .frame(width: width, height: height, alignment: .topLeading)
             .background {
                 ZStack {
                     color.opacity(0.16)
@@ -97,7 +95,7 @@ struct TimelineBlockChrome: ViewModifier {
                     ZStack {
                         Color(.systemBackground).opacity(0.72)
                         // 아주 짧은 블록에는 배지가 안 들어간다 — 딤만 남긴다.
-                        // 세로 가운데에 둔다. 내용은 위에 붙여 두므로(아래 frame alignment)
+                        // 세로 가운데에 둔다. 내용은 위에 붙여 두므로(위 frame alignment)
                         // 짧은 블록에서도 이름과 겹치지 않는다.
                         if height >= 34 {
                             // 집에 있는 배지 부품을 쓴다 — 혼자 진한 배경 + 흰 글자로 만들었더니
