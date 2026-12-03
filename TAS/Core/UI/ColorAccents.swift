@@ -128,6 +128,16 @@ struct TimelineNowLine: View {
     let ptPerMin: CGFloat
 
     static let color = Color(hex: "#FF7300") ?? .orange
+    static let anchorID = "timeline-now"
+
+    /// 열 때 지금 시각 선을 화면 위 72pt 아래에 놓는 스크롤 자리(웹 `Timeline` scrollIntoView + scroll-margin-top 72px).
+    /// 영업시간 밖이면 nil(웹도 선이 없으면 움직이지 않는다).
+    static func scrollAnchorY(startHour: Int, endHour: Int, ptPerMin: CGFloat, now: Date = .now) -> CGFloat? {
+        let c = KST.calendar.dateComponents([.hour, .minute], from: now)
+        let minutes = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        guard minutes >= startHour * 60, minutes <= endHour * 60 else { return nil }
+        return max(0, CGFloat(minutes - startHour * 60) * ptPerMin - 72)
+    }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -146,5 +156,41 @@ struct TimelineNowLine: View {
         // 블록을 덮어도 누르는 건 블록으로 간다
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// 세로 타임라인을 열 때 `anchorY`(내용 위에서부터의 거리)가 화면 맨 위에 오게 스크롤한다 — 오늘 아니면 nil.
+    /// ScrollView 내용의 **바로 아래 자식**(패딩까지 다 붙인 내용 전체)에 붙인다.
+    func scrollsToNow(_ anchorY: CGFloat?, proxy: ScrollViewProxy) -> some View {
+        modifier(ScrollsToNow(anchorY: anchorY, proxy: proxy))
+    }
+}
+
+/// scrollTo 는 내용 안쪽 깊이 둔 id 를 못 찾고 바로 아래 자식 맨 위로만 간다(실측) —
+/// 그래서 표식을 따로 두지 않고 내용 전체를 겨눈 뒤, 기준점 비율로 원하는 깊이를 맞춘다.
+/// UnitPoint(y: f) 는 내용의 f 지점을 화면의 f 지점에 맞추므로 offset = f·(내용 높이 − 화면 높이).
+private struct ScrollsToNow: ViewModifier {
+    let anchorY: CGFloat?
+    let proxy: ScrollViewProxy
+    @State private var contentHeight: CGFloat = 0
+    @State private var viewportHeight: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .id(TimelineNowLine.anchorID)
+            // 두 높이를 한 번에(width=내용, height=화면) — onGeometryChange 값은 Equatable 이어야 한다
+            .onGeometryChange(for: CGSize.self) { geo in
+                CGSize(width: geo.size.height, height: geo.bounds(of: .scrollView)?.height ?? 0)
+            } action: { contentHeight = $0.width; viewportHeight = $0.height }
+            // 오늘이 '아님→맞음'으로 바뀔 때(다른 날에서 오늘로 넘어옴)만 다시 — 값으로 걸면 1분마다 끌려 올라간다
+            .task(id: anchorY != nil) {
+                guard anchorY != nil else { return }
+                // 높이가 잡힌 뒤에 — 바로 부르면 아직 0 이라 계산이 안 된다(웹 Timeline 주석과 같은 이유)
+                try? await Task.sleep(for: .milliseconds(150))
+                guard let anchorY, contentHeight > viewportHeight, viewportHeight > 0 else { return }
+                let f = min(1, anchorY / (contentHeight - viewportHeight))
+                proxy.scrollTo(TimelineNowLine.anchorID, anchor: UnitPoint(x: 0, y: f))
+            }
     }
 }

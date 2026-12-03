@@ -185,7 +185,8 @@ struct ReservationInfoCard: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     nameLine(fixed: false)
-                    ServiceChipList(service: reservation.service, colorMap: serviceColorMap, wraps: false, inactive: isInactive)
+                    // 다음 줄에서도 칸이 좁으면(넓은 화면 옆 목록에 칩 둘) 칩끼리 줄을 바꾼다 — 잘리지 않게
+                    ServiceChipList(service: reservation.service, colorMap: serviceColorMap, wraps: true, inactive: isInactive)
                 }
             }
             // 담당자는 다음 줄 — 좁은 칸에서 시술과 같은 줄에 두면 둘이 서로를 민다(웹과 같다).
