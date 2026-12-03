@@ -9,7 +9,7 @@
 
 ---
 
-## ✅ 게스트 이관 전에 처리위탁 동의 (`fix/guest-migrate-consent`, tas #327 배포 뒤 출시)
+## ✅ 게스트 이관 전에 처리위탁 동의 (`fix/guest-migrate-consent`, v0.37.1, tas #327 배포 뒤 출시)
 
 - 문제: 게스트로 쓰다 로그인하면 처리위탁 동의 확인 없이 `migrate-local` 로 손님 데이터를 서버에 올렸다(앱 Bearer 를 서버 `consent` 가 안 받아서 못 했다).
 - 고침(웹 `_app` + `ConsentDpaLayer`, 안드로이드 `GuestMigration` 과 같은 흐름):
