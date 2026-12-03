@@ -318,13 +318,13 @@ private struct IssuedMembershipRow: View {
                 Text(countLabel).font(.caption).monospacedDigit().foregroundStyle(Color.textSecondary)
                 Spacer()
                 if isActive && isCountable {
-                    Button("차감") { Task { await onUse() } }
+                    Button { Task { await onUse() } } label: { Text("차감").expandedTapArea(vertical: 15, horizontal: 4) }
                         .buttonStyle(.bordered).controlSize(.mini)
-                    Button("복원") { Task { await onRestore() } }
+                    Button { Task { await onRestore() } } label: { Text("복원").expandedTapArea(vertical: 15, horizontal: 4) }
                         .buttonStyle(.bordered).controlSize(.mini)
                 }
                 if isActive {
-                    Button("취소", role: .destructive) { Task { await onCancel() } }
+                    Button(role: .destructive) { Task { await onCancel() } } label: { Text("취소").expandedTapArea(vertical: 15, horizontal: 4) }
                         .buttonStyle(.bordered).controlSize(.mini)
                 }
             }

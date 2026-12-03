@@ -66,7 +66,7 @@ struct BookingSettingsEditView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .onChange(of: slug) { slugCheck = .idle }
-                    Button("중복 확인") { Task { await checkSlug() } }
+                    Button { Task { await checkSlug() } } label: { Text("중복 확인").expandedTapArea(vertical: 11, horizontal: 5) }
                         .buttonStyle(.borderless)
                         .disabled(trimmedSlug.isEmpty || slugFormatInvalid || slugCheck == .checking)
                 }

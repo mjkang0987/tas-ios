@@ -99,6 +99,7 @@ struct AssigneeFormView: View {
                                 Circle().strokeBorder(.primary, lineWidth: 2.5)
                             }
                         }
+                        .expandedTapArea(vertical: 7, horizontal: 6) // 간격 12 라 옆 동그라미와 겹치지 않게 가로 6
                         .onTapGesture { color = hex }
                 }
             }

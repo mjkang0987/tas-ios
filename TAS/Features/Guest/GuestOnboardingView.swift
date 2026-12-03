@@ -21,7 +21,7 @@ struct GuestOnboardingView: View {
                 storeNameField
                 industryPicker
                 actions
-                Button("로그인으로 돌아가기") { session.exitGuest() }
+                Button { session.exitGuest() } label: { Text("로그인으로 돌아가기").expandedTapArea(EdgeInsets(top: 11, leading: 4, bottom: 15, trailing: 4)) }
                     .font(.footnote)
                     .foregroundStyle(Color.textSecondary)
                     .padding(.top, 4)
@@ -153,7 +153,7 @@ struct GuestOnboardingView: View {
             .buttonStyle(.borderedProminent)
             .tint(.brandFill) // 흰 글자 채움 — 어두운 모드 accent(밝은 보라) 위 흰 글자는 대비 부족
 
-            Button("설정 없이 둘러보기") { skip() }
+            Button { skip() } label: { Text("설정 없이 둘러보기").expandedTapArea(EdgeInsets(top: 6, leading: 4, bottom: 21, trailing: 4)) }
                 .font(.tasBody)
                 .foregroundStyle(Color.textSecondary)
         }

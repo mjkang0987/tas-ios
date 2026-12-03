@@ -115,6 +115,7 @@ struct AddPillButton: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: "plus").font(.tasBody.weight(.semibold))
+                .expandedTapArea(vertical: 14, horizontal: 0) // 버튼 모양 여백 밖에서 글자 기준으로 넓혀야 44(글자 약 17 + 위아래 14)
         }
         .buttonStyle(.borderedProminent)
         .tint(.brandFill)

@@ -45,7 +45,7 @@ struct SelectMenu<Picker: View>: View {
                     .font(.tasSmall).foregroundStyle(Color.textSecondary)
             }
             .frame(minHeight: 36)
-            .contentShape(Rectangle())
+            .expandedTapArea(vertical: 4, horizontal: 0) // 보이는 칸은 36, 누르는 자리는 44
         }
         .accessibilityLabel(title)
         .accessibilityValue(value)

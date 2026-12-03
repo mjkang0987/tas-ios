@@ -214,7 +214,7 @@ struct ReservationDetailView: View {
                         .foregroundStyle(.white)
                     Text(bookingId).font(.caption).foregroundStyle(Color.textSecondary)
                     if let urlString = reservation.naverBookingUrl, let url = URL(string: urlString) {
-                        Link("바로가기 ↗", destination: url).font(.caption.weight(.semibold))
+                        Link(destination: url) { Text("바로가기 ↗").expandedTapArea() }.font(.caption.weight(.semibold))
                     }
                 }
                 Text("네이버예약의 실제 변경/취소는 스마트플레이스 통해서 가능합니다.")

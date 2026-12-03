@@ -166,10 +166,9 @@ struct CustomerDetailView: View {
             title("적립금 이력 (\(histories.count))")
             Spacer(minLength: 0)
             if histories.count > 1 {
-                NavigationLink("더보기") { allHistories }
+                // 누르는 자리는 44, 줄 높이는 글자만큼(제목 줄이 불어나지 않게)
+                NavigationLink { allHistories } label: { Text("더보기").expandedTapArea() }
                     .font(.tasMedium.weight(.semibold))
-                    // 누르는 자리는 44, 줄 높이는 글자만큼(제목 줄이 불어나지 않게)
-                    .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
                     .accessibilityHint("적립금 이력 전체 보기")
             }
         }

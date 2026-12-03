@@ -182,7 +182,8 @@ struct ServicesView: View {
                             Text(group.category)
                             Spacer()
                             // 웹·안드로이드 카테고리 머리의 '수정' — 이름·색
-                            Button("수정") { activeSheet = .category(group.category) }
+                            Button { activeSheet = .category(group.category) } label: { Text("수정").expandedTapArea(vertical: 14, horizontal: 8) }
+                                // shortcut: 목록 머리 칸 밖은 눌리지 않아 실제로는 머리 높이(약 30)까지만 넓어진다. 44로 하려면 머리가 커져 모양이 바뀜, 정하면 키운다
                                 .font(.caption)
                                 .textCase(nil)
                                 .accessibilityLabel("\(group.category) 카테고리 수정")
@@ -269,7 +270,7 @@ private struct CategoryEditView: View {
                                     .frame(width: 24, height: 24)
                                     .overlay { if option.hex.caseInsensitiveCompare(color) == .orderedSame { Circle().strokeBorder(.primary, lineWidth: 2) } }
                                     .frame(width: 36, height: 36)
-                                    .contentShape(Rectangle())
+                                    .expandedTapArea(vertical: 4, horizontal: 0) // 옆 색과 붙어 있어 위아래로만 44
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("색 \(option.name)")

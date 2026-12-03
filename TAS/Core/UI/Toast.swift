@@ -37,6 +37,7 @@ private struct ToastModifier: ViewModifier {
                     Text(toast.text).font(.tasBody.weight(.medium)).fixedSize(horizontal: false, vertical: true)
                     Button { self.toast = nil } label: {
                         Image(systemName: "xmark").font(.caption.weight(.bold)).frame(width: 32, height: 32)
+                            .expandedTapArea(vertical: 6, horizontal: 6)
                     }
                     .accessibilityLabel("알림 닫기")
                 }
