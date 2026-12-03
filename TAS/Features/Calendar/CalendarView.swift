@@ -7,6 +7,7 @@ struct CalendarView: View {
     @Environment(SessionStore.self) private var session
     @Environment(ReminderScheduler.self) private var reminders
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel = CalendarViewModel()
     @State private var selectedDate = Date()
     @State private var selectedAssigneeId: Int?
@@ -56,7 +57,7 @@ struct CalendarView: View {
         NavigationStack {
             LoadableView(state: viewModel.state, loadingText: "예약 불러오는 중…") { _ in
                 VStack(spacing: 0) {
-                    if dynamicTypeSize.isAccessibilitySize { periodBar }
+                    if periodInContent { periodBar }
                     modePicker
                     assigneeFilterBar
                     switch mode {
@@ -75,8 +76,8 @@ struct CalendarView: View {
             .toolbar {
                 // 웹 헤더처럼 좌우 이동을 날짜 왼쪽에 둔다 — 뷰마다 따로 머리줄을 두면
                 // 같은 조작이 화면마다 다른 자리에 있고 세로도 그만큼 먹는다.
-                // 큰 글자(접근성 크기)에선 툴바가 ⋯ 로 접히고 그 메뉴엔 '오늘'만 남아 이전·다음·날짜에 못 닿는다 — 그땐 화면 맨 위 줄(periodBar)로 내린다.
-                if !dynamicTypeSize.isAccessibilitySize {
+                // 툴바가 ⋯ 로 접히면 그 메뉴엔 '오늘'만 남아 이전·다음·날짜에 못 닿는다 — 그럴 땐 화면 맨 위 줄(periodBar)로 내린다.
+                if !periodInContent {
                     ToolbarItemGroup(placement: .topBarLeading) { periodControls }
                 }
                 // 알림 종(웹 헤더와 같은 자리) — 곧 시작은 게스트도 보여 늘 둔다. 1분마다 다시 센다.
@@ -186,12 +187,20 @@ struct CalendarView: View {
     // MARK: - 뷰 모드 선택 (일/주/월/년)
 
     /// 웹 `CalendarDirection`·안드로이드 헤더의 '오늘' — 어느 뷰든 오늘이 든 칸으로 간다(늘 누를 수 있다).
-    @ViewBuilder private var periodButtons: some View {
-        Button("오늘") { selectedDate = Date() }
-        Button { shiftPeriod(-1) } label: { Image(systemName: "chevron.left") }
-            .accessibilityLabel("이전")
-        Button { shiftPeriod(1) } label: { Image(systemName: "chevron.right") }
-            .accessibilityLabel("다음")
+    /// `inContent` — 툴바 밖(화면 맨 위 줄)이면 툴바가 주던 44pt 누르는 자리를 직접 준다.
+    @ViewBuilder private func periodButtons(inContent: Bool) -> some View {
+        let minSide: CGFloat = inContent ? 44 : 0
+        Button { selectedDate = Date() } label: {
+            Text("오늘").frame(minWidth: minSide, minHeight: minSide).contentShape(Rectangle())
+        }
+        Button { shiftPeriod(-1) } label: {
+            Image(systemName: "chevron.left").frame(minWidth: minSide, minHeight: minSide).contentShape(Rectangle())
+        }
+        .accessibilityLabel("이전")
+        Button { shiftPeriod(1) } label: {
+            Image(systemName: "chevron.right").frame(minWidth: minSide, minHeight: minSide).contentShape(Rectangle())
+        }
+        .accessibilityLabel("다음")
     }
 
     private var datePicker: some View {
@@ -199,14 +208,23 @@ struct CalendarView: View {
     }
 
     @ViewBuilder private var periodControls: some View {
-        periodButtons
+        periodButtons(inContent: false)
         datePicker
     }
 
-    /// 접근성 크기용 — 툴바 대신 화면 맨 위. 날짜는 아랫줄(한 줄엔 안 들어간다).
+    /// 툴바 대신 화면 맨 위 줄에 둘 때 — 큰 글자(접근성 크기)는 툴바가 ⋯ 로 접히고,
+    /// 넓은 화면(iPad)은 위쪽 가운데 탭 막대가 툴바 왼쪽 자리를 먹어 iPad 세로에서 접힌다.
+    private var periodInContent: Bool {
+        dynamicTypeSize.isAccessibilitySize || horizontalSizeClass == .regular
+    }
+
+    /// 툴바 대신 화면 맨 위. 큰 글자는 날짜를 아랫줄로(한 줄엔 안 들어간다), 넓은 화면은 한 줄.
     private var periodBar: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 16) { periodButtons }
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 16))
+        return layout {
+            HStack(spacing: 4) { periodButtons(inContent: true) }
             datePicker
         }
         .frame(maxWidth: .infinity, alignment: .leading)
