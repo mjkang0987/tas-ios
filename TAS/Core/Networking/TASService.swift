@@ -67,6 +67,13 @@ struct TASService {
         let _: OkResponse = try await client.delete("api/reservations", body: Body(id: id))
     }
 
+    // MARK: - Account — /api/account/delete
+
+    /// 회원탈퇴 — DELETE /api/account/delete. 오너면 매장 전체, 아니면 계정만 서버가 지운다(웹 AccountDeleteModal).
+    func deleteAccount() async throws {
+        let _: OkResponse = try await client.delete("api/account/delete")
+    }
+
     // MARK: - Customers — /api/customers
     func fetchCustomers() async throws -> CustomersResponse {
         if guest.isActive { return guest.customersResponse }
