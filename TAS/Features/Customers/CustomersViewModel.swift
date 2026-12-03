@@ -87,6 +87,8 @@ final class CustomersViewModel {
             let svc = await services
             let asg = await assignees
             let all = RevenueStats.withResolvedPrices(res.reservations, catalog: svc?.services ?? [])
+            // 신규 배지: 첫 방문일은 저장값 대신 예약에서 다시 센다(웹 syncCustomerFirstVisitDates)
+            let syncedCustomers = Customer.syncFirstVisitDates(cus.customers, reservations: all)
 
             var byCustomer: [Int: [Reservation]] = [:]
             for r in all { byCustomer[r.customerId, default: []].append(r) }
@@ -101,14 +103,14 @@ final class CustomersViewModel {
             } ?? [:]
             detailData = DetailData(
                 reservations: all,
-                customersById: Dictionary(cus.customers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
+                customersById: Dictionary(syncedCustomers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
                 assigneesById: assigneesById,
                 services: svc?.services ?? [],
                 serviceColorMap: serviceColorMap,
                 history: res.history ?? []
             )
             state = .loaded(Data(
-                customers: cus.customers,
+                customers: syncedCustomers,
                 reservationsByCustomer: byCustomer,
                 assigneesById: assigneesById,
                 serviceColorMap: serviceColorMap,

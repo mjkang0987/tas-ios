@@ -60,6 +60,21 @@ struct Customer: Codable, Identifiable, Hashable {
         return firstVisitDate == reservationDate
     }
 
+    /// syncCustomerFirstVisitDates — customers/model.ts. 첫 방문일 = 취소·노쇼를 뺀 가장 이른 예약 날짜(없으면 nil).
+    /// 웹은 예약을 불러올 때마다 저장값을 이 값으로 덮는다(로그인·게스트 모두) — 앱도 불러올 때 같이 덮는다.
+    static func syncFirstVisitDates(_ customers: [Customer], reservations: [Reservation]) -> [Customer] {
+        var first: [Int: String] = [:]
+        for r in reservations where r.status != .cancelled && r.status != .noshow {
+            if let existing = first[r.customerId], existing <= r.date { continue }
+            first[r.customerId] = r.date
+        }
+        return customers.map { c in
+            var c = c
+            c.firstVisitDate = first[c.id]
+            return c
+        }
+    }
+
     /// formatTel(tel) — customers/model.ts
     var formattedTel: String {
         let digits = tel.filter(\.isNumber)

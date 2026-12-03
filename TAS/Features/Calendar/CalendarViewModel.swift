@@ -142,8 +142,10 @@ final class CalendarViewModel {
 
             let (res, cus, asg, svc) = try await (reservations, customers, assignees, services)
             let all = RevenueStats.withResolvedPrices(res.reservations, catalog: svc.services)
+            // 신규 배지: 첫 방문일은 저장값 대신 예약에서 다시 센다(웹 syncCustomerFirstVisitDates)
+            let syncedCustomers = Customer.syncFirstVisitDates(cus.customers, reservations: all)
 
-            let customersById = Dictionary(cus.customers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let customersById = Dictionary(syncedCustomers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             let assigneesById = Dictionary(asg.assignees.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
             // 서비스명 → 색(웹 buildServiceColorMap: 카테고리 기본색 + 카탈로그 순번 농도).
