@@ -518,6 +518,8 @@ struct RevenueView: View {
             let chartsFirst = contentWidth >= 641
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    PageHero(eyebrow: "REVENUE", subtitle: "기간별 매출 현황과 \(session.labels.assignee)별 실적을 확인합니다.")
+                        .padding(.top, 4)
                     filters
                     if viewTab == .all { kpiGrid }
                     if viewTab == .all && chartsFirst { extraCharts }
@@ -532,9 +534,7 @@ struct RevenueView: View {
         // 탭 루트라 @State 뷰모델이 앱 수명 내내 산다 — 로드가 실패하면 .task 가 다시 돌지
         // 않아 앱을 껐다 켜야 복구된다. 다른 탭 루트 둘과 같이 당겨서 새로고침을 연다.
         .refreshable { await viewModel.load() }
-        .navigationTitle("매출")
-        // 웹 머리처럼 제목은 왼쪽 한 줄(큰 제목 칸 없음) — 그만큼 내용이 더 보인다
-        .toolbarTitleDisplayMode(.inlineLarge)
+        .tabHeader("매출")
         .sheet(item: $detailKey) { key in
             RevenueDetailListView(
                 key: key,

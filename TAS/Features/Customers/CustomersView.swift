@@ -7,6 +7,7 @@ struct CustomersView: View {
     @State private var activeSheet: ActiveSheet?
     /// 펼친 행(웹 `AddressCustomerRow` 의 open) — 여럿을 같이 펼칠 수 있다.
     @State private var openIds: Set<Int> = []
+    @Environment(HeaderHub.self) private var hub
 
     /// 상세/등록 시트를 하나의 `.sheet(item:)`으로 통합(다중 sheet 충돌 회피).
     /// 고객 수정·예약 상세는 상세 위에 쌓인다(`DetailSheet`).
@@ -26,19 +27,10 @@ struct CustomersView: View {
             LoadableView(state: viewModel.state, loadingText: "고객 불러오는 중…") { _ in
                 list
             }
-            // 웹 머리처럼 제목은 왼쪽 한 줄(큰 제목 칸 없음) — 그만큼 내용이 더 보인다
-            .navigationTitle("고객 명단")
-            .toolbarTitleDisplayMode(.inlineLarge)
-            .searchable(text: $viewModel.searchText, prompt: "이름 또는 전화번호")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        activeSheet = .create
-                    } label: {
-                        Image(systemName: "plus")
-                    }
+            // 웹 `Header`(휴대폰 고객 명단): 제목 · 종 · 돋보기 · '＋ 고객'
+            .tabHeader("고객 명단") {
+                AddPillButton(title: "고객") { activeSheet = .create }
                     .disabled(viewModel.state.value == nil)
-                }
             }
             .sheet(item: $activeSheet) { sheet in
                 switch sheet {
@@ -56,22 +48,47 @@ struct CustomersView: View {
             }
         }
         .task { await viewModel.load() }
+        // 어느 탭 머리의 돋보기든 이 탭으로 온다(웹은 고객 검색 레이어, 앱은 명단 위 검색칸에서 같은 검색).
+        // shortcut: 탭이 넘어온 직후 검색칸에 포커스를 주면 iOS 가 버린다(지연 줘도 같음), 그래서 탭만 옮긴다.
+        .onChange(of: hub.pending, initial: true) { _, action in
+            if action == .search { hub.pending = nil }
+        }
     }
 
-    private var list: some View {
+    /// 웹 `PageHero` + 검색칸(테두리 사각 칸) — 목록 위에 고정.
+    private var listTop: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            PageHero(eyebrow: "CUSTOMER", subtitle: "고객 정보, 예약 이력, 메모 태그를 관리합니다.")
+            FormField(label: nil) {
+                TextField("고객명, 연락처, 메모 검색", text: $viewModel.searchText)
+                    .submitLabel(.search)
+                    .autocorrectionDisabled()
+                    .accessibilityLabel("고객 검색")
+            }
+        }
+    }
+
+    @ViewBuilder private var list: some View {
         let result = viewModel.filterResult
         let items = result.customers
-        return Group {
-            if items.isEmpty {
-                ContentUnavailableView.search
-            } else {
-                let stats = viewModel.statsByCustomer
-                let query = viewModel.trimmedSearchQuery
-                let data = viewModel.state.value
-                // 적립금 충전은 매장이 적립금·충전을 둘 다 켰을 때만(웹 `enableRecharge`).
-                let canRecharge = session.currentStore?.usePointSystem == true
-                    && session.currentStore?.pointSettings?.enableRecharge == true
-                List(items) { customer in
+        let stats = viewModel.statsByCustomer
+        let query = viewModel.trimmedSearchQuery
+        let data = viewModel.state.value
+        // 적립금 충전은 매장이 적립금·충전을 둘 다 켰을 때만(웹 `enableRecharge`).
+        let canRecharge = session.currentStore?.usePointSystem == true
+            && session.currentStore?.pointSettings?.enableRecharge == true
+        // 머리 소개·검색칸은 목록 밖에 둔다 — 결과가 없어도 남아 고쳐 칠 수 있다
+        VStack(spacing: 0) {
+            listTop.padding(.horizontal, 16).padding(.vertical, 12)
+            List {
+                if items.isEmpty {
+                    // 웹 `EMPTY_TEXT`
+                    Text("등록된 데이터가 없습니다")
+                        .font(.tasBody).foregroundStyle(Color.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 120)
+                        .listRowSeparator(.hidden)
+                }
+                ForEach(items) { customer in
                     let isOpen = openIds.contains(customer.id)
                     VStack(alignment: .leading, spacing: 12) {
                         CustomerRow(
@@ -107,9 +124,10 @@ struct CustomersView: View {
                     // 웹 행 여백(위아래 10) — 시스템 기본보다 좁혀 한 화면에 더 보이게
                     .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 8))
                 }
-                .listStyle(.plain)
-                .refreshable { await viewModel.load() }
             }
+            .listStyle(.plain)
+            .scrollDismissesKeyboard(.immediately)
+            .refreshable { await viewModel.load() }
         }
     }
 }
@@ -448,4 +466,5 @@ private struct CustomerExpandedContent: View {
 #Preview {
     CustomersView()
         .environment(SessionStore())
+        .environment(HeaderHub())
 }

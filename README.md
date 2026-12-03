@@ -50,7 +50,8 @@ local HTTP, add an ATS exception (or run the backend over HTTPS).
 
 ```
 TAS/
-  App/                 앱 진입점 · 루트 라우팅 (로그인/게스트 → 온보딩 → 탭)
+  App/                 앱 진입점 · 루트 라우팅 (로그인/게스트 → 온보딩 → 탭) ·
+                       TabHeader(고객·매출·설정 탭 머리 — 웹 Header: 제목·종·돋보기, HeaderHub 로 종은 캘린더 알림·돋보기는 고객 탭) · AddPillButton(머리 '＋ 예약'·'＋ 고객' 보라 알약)
   Core/
     Config/            AppConfig — API base URL · Google 클라이언트 ID
     Networking/        APIClient · TASService · Loadable · APIError
@@ -58,7 +59,7 @@ TAS/
     Storage/           GuestStore · GuestSnapshot · LocalStore (오프라인 로컬 DB)
     Notifications/     ReminderScheduler — 예약 알림(로컬 알림 등록·알림 누르면 상세)
     ReservationReminder 예약 알림 대상·시각·내용(웹에 없는 앱 기능, 안드로이드와 같은 규칙)
-    UI/                LoadableView · Badges(BadgeTone·StatusBadge·StatusCountBadge) ·
+    UI/                LoadableView · PageHero(웹 PageHero — 영문 eyebrow·설명, 고객·매출 화면 위) · Badges(BadgeTone·StatusBadge·StatusCountBadge) ·
                        ServiceChip(시술 배지) · FilterChip · ColorAccents ·
                        ReservationInfoCard(예약 목록 공용 행 — 캘린더·고객 상세·매출 드릴다운) ·
                        Theme(공용 디자인 값 — 글자색·의미 색·글자 단계 tas*·어두운 화면, 웹·안드로이드와 같은 값) · TelLink(연락처 → 전화) · Toast(저장·삭제 결과 — `.toast($toast)`) · TimelineNowLine(현재 시각 선 — 일·3일·주 오늘 칸) · ActionButtonStyle(레이어 아래 버튼 줄 — 주·위험 테두리·보통) ·

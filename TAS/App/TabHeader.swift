@@ -1,0 +1,65 @@
+import SwiftUI
+
+/// 웹 `Header` 의 종·돋보기를 어느 탭에서 눌러도 같은 곳으로 보낸다 — 알림 센터는 캘린더, 고객 검색은 고객 탭.
+/// 종 표시(처리할 일 수·곧 시작 점)는 예약을 들고 있는 캘린더가 센 값을 같이 쓴다.
+@Observable final class HeaderHub {
+    enum Action { case notifications, search }
+    var pending: Action?
+    var bellCount = 0
+    var bellDot = false
+}
+
+extension View {
+    /// 고객·매출·설정 탭 머리 — 웹 `Header`(휴대폰): 왼쪽 제목(18 굵게) · 오른쪽 종 · 돋보기(+ `trailing`), 아래 1px 선.
+    /// 툴바 대신 화면 위에 그린다(iOS 26 툴바는 제목을 유리 알약에 담아 웹과 달라진다). 밀어 들어간 화면은 원래 툴바.
+    func tabHeader<Trailing: View>(_ title: String, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) -> some View {
+        modifier(TabHeaderModifier(title: title, trailing: trailing()))
+    }
+}
+
+private struct TabHeaderModifier<Trailing: View>: ViewModifier {
+    let title: String
+    let trailing: Trailing
+    @Environment(HeaderHub.self) private var hub
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                HStack(spacing: 4) {
+                    Text(title)
+                        .font(.tasTitle.weight(.bold))
+                        .foregroundStyle(Color.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 8)
+                    NotificationBellButton(count: hub.bellCount, dot: hub.bellDot) { hub.pending = .notifications }
+                        .frame(minWidth: 44, minHeight: 44)
+                    Button { hub.pending = .search } label: {
+                        Image(systemName: "magnifyingglass").frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel("고객검색")
+                    trailing
+                }
+                .foregroundStyle(Color.textPrimary)
+                .padding(.leading, 12)
+                .padding(.trailing, 8)
+                .frame(minHeight: 48)
+                .background(Color(.systemBackground))
+                .overlay(alignment: .bottom) { Rectangle().fill(Color.dividerLine).frame(height: 1) }
+            }
+    }
+}
+
+/// 웹 `StyledMobileAddPill` — 머리 오른쪽 보라 알약('＋ 예약'·'＋ 고객'). 캘린더 '＋ 예약'과 같은 모양.
+struct AddPillButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label(title, systemImage: "plus").font(.tasBody.weight(.semibold))
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(.brandFill)
+    }
+}
