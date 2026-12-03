@@ -12,5 +12,5 @@
 | 2 | `2-reservation-detail.png` | 예약 상세 |
 | 3 | `3-customers.png` | 고객 명단 |
 | 4 | `4-customer-detail.png` | 고객 상세(펼친 행) |
-| 5 | `5-revenue.png` | 매출 7일(지표·일별·추이 그래프) |
-| 6 | `6-calendar-month-dark.png` | 어두운 모드 월 보기 + 오른쪽 예약 목록 |
+| 5 | `5-revenue.png` | 매출 30일(맨 위 거르기·지표·추이 그래프) |
+| 6 | `6-calendar-month-dark.png` | 어두운 모드 월 보기(줄이 높이를 채움) + 오른쪽 예약 목록 |
