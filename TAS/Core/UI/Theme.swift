@@ -24,6 +24,13 @@ extension Color {
     static let naverFill = Color(hex: "#208200") ?? .green
     /// 파랑 글자(적립금 증감 등) — 웹 --blue-color hsl(196,100%,32%).
     static let blueText = adaptive(light: "#0080A3", dark: "#7FD4F0")
+    /// 흰 글자를 얹는 파랑 채움(매출 고른 기간·담당자 칩) — 웹 --blue-fill. 어두운 화면에서도 같은 값(웹과 같음).
+    static let blueFill = Color(hex: "#0080A3") ?? .blue
+    /// 뒤집은 채움(매출 고른 보기 탭) — 웹 --inverse-bg · --inverse-text.
+    static let inverseFill = adaptive(light: "#212121", dark: "#F5F5F7")
+    static let inverseText = adaptive(light: "#FFFFFF", dark: "#1C1C1E")
+    /// 옅은 파랑 바탕(매출 고른 기준 탭) — 웹 --info-bg rgba(45,127,249,.1 / .22).
+    static let infoFill = Color(uiColor: UIColor { UIColor(red: 45 / 255, green: 127 / 255, blue: 249 / 255, alpha: $0.userInterfaceStyle == .dark ? 0.22 : 0.1) })
     /// 흰 글자를 얹는 위험 채움(알림 개수 배지 등) — 웹 --danger-color. 모드와 상관없이 고정(흰 글자 4.9:1).
     static let dangerFill = Color(hex: "#C93A30") ?? .red
     /// 신규 고객 — 웹 --new-customer-color.
