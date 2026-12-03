@@ -19,8 +19,7 @@ extension EnvironmentValues {
 }
 
 /// 웹 PC 왼쪽 메뉴 — `Aside.tsx`·`Aside.styles.ts` 를 옮겼다(폭 200, 어두운 바탕, 고른 항목 보라 채움, 예약관리·설정 접기).
-/// 줄 높이는 웹(36·32)보다 큰 44: 손가락으로 누르는 앱이라 누르는 자리 44 를 지킨다.
-/// 하위 항목 보라 채움은 40(위아래 2씩 띄움)이라 줄 사이가 웹(간격 2)처럼 촘촘해 보인다.
+/// 줄 높이·간격은 웹 그대로: 큰 항목 36, 하위 32, 사이 2 (누르는 자리도 이 높이, 사용자 요청으로 iPad 메뉴만 44 대신 웹 값).
 /// 가로 맞춤: 메뉴 안쪽 좌우 `inset`, 줄 안 `itemPad` → 글자·아이콘 시작선 하나(`textStart`), 하위만 `subIndent` 들임.
 struct WebAside: View {
     @Binding var destination: AsideDestination
@@ -44,6 +43,7 @@ struct WebAside: View {
     private static let itemPad: CGFloat = 8
     private static let textStart = inset + itemPad
     private static let subIndent: CGFloat = 20 // 웹 StyledSubNavLink padding-left
+    private static let gap: CGFloat = 2 // 웹 StyledNav gap
     private static let background = Color(hex: "#1C1C1E") ?? .black
     private static let text = Color(hex: "#F5F5F7") ?? .white
     private static let divider = Color.white.opacity(0.12)
@@ -115,7 +115,7 @@ struct WebAside: View {
     // MARK: 메뉴 (웹 StyledNav 위 8. 웹은 왼쪽 0 이지만 앱은 보라 칸이 양옆에서 뜨게 좌우 같은 inset)
 
     private var nav: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Self.gap) {
             accordion("예약관리", icon: "calendarManage", isOpen: $reservationOpen) {
                 ForEach(CalendarView.Mode.allCases, id: \.self) { mode in
                     subItem(Self.modeTitle(mode), icon: Self.modeIcon(mode),
@@ -176,7 +176,7 @@ struct WebAside: View {
     // MARK: 아래 (웹 StyledInquiryLink · StyledHelpButton · StyledLogoutButton · StyledLegalLinks)
 
     private var bottomItems: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Self.gap) {
             Link(destination: AppConfig.apiBaseURL.appending(path: "inquiry")) {
                 rowLabel("고객센터", icon: "inquiry")
             }
@@ -207,13 +207,13 @@ struct WebAside: View {
     // MARK: 줄 모양
 
     private var divider: some View {
-        Rectangle().fill(Self.divider).frame(height: 1).padding(.vertical, 6)
+        Rectangle().fill(Self.divider).frame(height: 1).padding(.vertical, 8)
     }
 
     /// 웹 StyledAccordionToggle — 왼쪽 아이콘·이름, 오른쪽 꺾쇠(펼치면 위, 접으면 아래).
     private func accordion<Content: View>(_ title: String, icon: String, isOpen: Binding<Bool>,
                                           @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Self.gap) {
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) { isOpen.wrappedValue.toggle() }
             } label: {
@@ -227,7 +227,7 @@ struct WebAside: View {
                 }
                 .font(.tasSmall.weight(.medium))
                 .padding(.horizontal, Self.itemPad)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -236,7 +236,7 @@ struct WebAside: View {
         }
     }
 
-    /// 웹 StyledSubNavLink — 왼쪽 20 들임, 고르면 보라 채움(40)·흰 글자, 아니면 흐리게(0.8).
+    /// 웹 StyledSubNavLink — 높이 32, 왼쪽 20 들임, 고르면 보라 채움·흰 글자, 아니면 흐리게(0.8).
     private func subItem(_ title: String, icon: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
@@ -246,10 +246,9 @@ struct WebAside: View {
             .font(.tasSmall.weight(.medium))
             .padding(.leading, Self.subIndent)
             .padding(.trailing, Self.itemPad)
-            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
             .background(active ? Color.brandFill : .clear, in: RoundedRectangle(cornerRadius: 6))
             .opacity(active ? 1 : 0.8)
-            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -269,7 +268,7 @@ struct WebAside: View {
         }
         .font(.tasSmall.weight(.medium))
         .padding(.horizontal, Self.itemPad)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
         .contentShape(Rectangle())
     }
 
