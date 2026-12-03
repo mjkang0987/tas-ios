@@ -93,6 +93,7 @@
 		93BFAE3D0A62D5CBE4D097BE /* TabHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30256CEBB9A45845E7F751F5 /* TabHeader.swift */; };
 		9628E95DFC090B9E59449D5C /* NoticesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E57DE55BC32AC382DF8BAD5E /* NoticesView.swift */; };
 		9B5E6EEA1946C82BC0900E8B /* Coupon.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE25BD9C6BC2C011F0A8BF3B /* Coupon.swift */; };
+		9E2C9FDA83EC018144DEFA51 /* CalendarHeadingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB3507A5BDD1453F13CB3092 /* CalendarHeadingTests.swift */; };
 		9F1EDAF2961D26B25656F461 /* TimelineLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1D84647E0906FA30D34B929 /* TimelineLayoutTests.swift */; };
 		A1481272E77FC5895BAABE91 /* ReservationDiffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69AFD8F98987BF68E1DD6DB8 /* ReservationDiffTests.swift */; };
 		A2DCD72D0648803EE2923E4A /* Membership.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AB02DF73BBC91A3E1FC9C24 /* Membership.swift */; };
@@ -266,6 +267,7 @@
 		CA0C03F28DE0EA73F8728158 /* UpcomingReservationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpcomingReservationsTests.swift; sourceTree = "<group>"; };
 		CA5BA520F00C877334F1E45F /* ColorAccents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorAccents.swift; sourceTree = "<group>"; };
 		CA8515899316850D4F446B73 /* CustomersViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomersViewModelTests.swift; sourceTree = "<group>"; };
+		CB3507A5BDD1453F13CB3092 /* CalendarHeadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarHeadingTests.swift; sourceTree = "<group>"; };
 		CCF5F2C4E2A9CF15FB170D7B /* Color+Hex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Hex.swift"; sourceTree = "<group>"; };
 		D0BDE70C5C3ACBA48F331CFA /* BookingSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookingSettingsTests.swift; sourceTree = "<group>"; };
 		D11EA57AEE1D4E84B8C5B9F3 /* NoticeFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoticeFormView.swift; sourceTree = "<group>"; };
@@ -478,6 +480,7 @@
 				BE22BCB16342CDF48D500A49 /* AssigneeScheduleTests.swift */,
 				7EADF2B77E799B25EEC33A1D /* BadgeContrastTests.swift */,
 				D0BDE70C5C3ACBA48F331CFA /* BookingSettingsTests.swift */,
+				CB3507A5BDD1453F13CB3092 /* CalendarHeadingTests.swift */,
 				046BEA357F5697D26285D7F6 /* CalendarMonthTests.swift */,
 				A6D1090403226F21B8208A0C /* ChosungTests.swift */,
 				6BA3D186ED7933CC3D3B0F66 /* CouponDecodingTests.swift */,
@@ -778,6 +781,7 @@
 				72FD6A06AFCF994A21FDFDE7 /* AssigneeScheduleTests.swift in Sources */,
 				48BEF0F6EC1B7EACFC6FE6DE /* BadgeContrastTests.swift in Sources */,
 				090C395C290950FE1476962A /* BookingSettingsTests.swift in Sources */,
+				9E2C9FDA83EC018144DEFA51 /* CalendarHeadingTests.swift in Sources */,
 				4BD39F30287BD3C3A98B4E94 /* CalendarMonthTests.swift in Sources */,
 				FF1B3C31A131EA725F126C8C /* ChosungTests.swift in Sources */,
 				2C8561EC8216772DDBFE9EE7 /* CouponDecodingTests.swift in Sources */,
@@ -977,7 +981,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.31.0;
+				MARKETING_VERSION = 0.32.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1059,7 +1063,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.31.0;
+				MARKETING_VERSION = 0.32.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

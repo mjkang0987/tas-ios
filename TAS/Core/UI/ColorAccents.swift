@@ -106,6 +106,8 @@ struct TimelineBlockChrome: ViewModifier {
                     .allowsHitTesting(false)
                 }
             }
+            // 웹 카드 — 담당자 색 1px 테두리(옅은 바탕만이면 겹친 카드 경계가 흐려진다)
+            .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(color, lineWidth: 1) }
             .clipShape(RoundedRectangle(cornerRadius: 5))
     }
 }
