@@ -76,6 +76,7 @@ struct RootView: View {
 struct MainTabView: View {
     private enum Tab { case calendar, customers, revenue, settings }
     @State private var tab: Tab = .calendar
+    @State private var hub = HeaderHub()
     @Environment(ReminderScheduler.self) private var reminders
 
     var body: some View {
@@ -99,6 +100,15 @@ struct MainTabView: View {
         // 넓은 화면(펼친 iPhone Duo·iPad) = 왼쪽 사이드바, 좁은 화면 = 아래 탭바 — 웹 641px 이상 왼쪽 메뉴(Aside)와 같은 갈림.
         // 직접 그리지 않고 iOS 기본 사이드바를 쓴다(지시자 2026-10-26: iOS 에서 어긋나지 않는 선에서 웹처럼).
         .sidebarAdaptableTabs()
+        .environment(hub)
+        // 머리의 종·돋보기 — 알림 센터는 캘린더, 고객 검색은 고객 탭이 연다(받은 탭이 pending 을 비운다)
+        .onChange(of: hub.pending) { _, action in
+            switch action {
+            case .notifications: tab = .calendar
+            case .search: tab = .customers
+            case nil: break
+            }
+        }
         // 예약 알림은 기본이 켜짐(30분 전)이라 처음 한 번 권한을 묻는다 — 안 물으면 조용히 안 울린다
         .task { await reminders.requestAuthorizationIfNeeded() }
         // 예약 알림을 눌러 들어오면 캘린더 탭으로 — 상세는 캘린더가 연다

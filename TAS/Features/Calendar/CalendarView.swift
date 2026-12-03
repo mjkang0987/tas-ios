@@ -8,6 +8,7 @@ struct CalendarView: View {
     @Environment(ReminderScheduler.self) private var reminders
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(HeaderHub.self) private var hub
     @State private var viewModel = CalendarViewModel()
     @State private var selectedDate = Date()
     @State private var selectedAssigneeId: Int?
@@ -146,6 +147,26 @@ struct CalendarView: View {
         // 예약 알림을 눌러 들어오면 그 예약 상세 — 아직 불러오는 중이면 다 불러온 뒤에 연다
         .onChange(of: reminders.pendingReservationId, initial: true) { _, _ in openPendingReminder() }
         .onChange(of: viewModel.state.value?.reservations.count) { _, _ in openPendingReminder() }
+        // 다른 탭 머리의 종 — 알림 센터는 여기서 연다
+        .onChange(of: hub.pending, initial: true) { _, action in
+            guard action == .notifications else { return }
+            hub.pending = nil
+            activeSheet = .notifications
+        }
+        // 다른 탭 머리의 종도 같은 표시 — 예약·요청이 바뀌면 바로, 그 밖엔 1분마다 다시 센다(곧 시작은 시간이 지나며 바뀜)
+        .task(id: bellInputs) {
+            while !Task.isCancelled {
+                let soon = UpcomingReservations.compute(viewModel.allReservations, now: Date()).soon.count
+                let indicator = UpcomingReservations.bellIndicator(todo: showsBookingRequests ? bookingRequests.pendingCount : 0, soon: soon)
+                hub.bellCount = indicator.count
+                hub.bellDot = indicator.dot
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
+    }
+
+    private var bellInputs: [Int] {
+        [viewModel.allReservations.hashValue, showsBookingRequests ? bookingRequests.pendingCount : 0]
     }
 
     private func openPendingReminder() {
@@ -180,14 +201,8 @@ struct CalendarView: View {
                 .tint(Color.textPrimary)
             }
             Spacer(minLength: 0)
-            Button {
-                activeSheet = .create
-            } label: {
-                Label("예약", systemImage: "plus").font(.tasBody.weight(.semibold))
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.brandFill)
-            .disabled(viewModel.state.value == nil)
+            AddPillButton(title: "예약") { activeSheet = .create }
+                .disabled(viewModel.state.value == nil)
         }
         .padding(.horizontal, 8)
         .padding(.trailing, 8)
@@ -779,4 +794,5 @@ struct CalendarView: View {
 #Preview {
     CalendarView()
         .environment(SessionStore())
+        .environment(HeaderHub())
 }
