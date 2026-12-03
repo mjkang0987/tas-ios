@@ -68,13 +68,12 @@ struct LoginView: View {
 
     // MARK: - Brand header
 
-    /// 웹 로그인 로고 `logo-black.svg`(높이 88) — 글자색으로 칠해 어두운 화면에서도 보인다.
+    /// 웹 로그인 로고 `logo-black.svg`(높이 88) — 이름과 달리 브랜드 보라(#6526d9)로 칠해져 있어 색을 그대로 쓴다.
     private var brandHeader: some View {
         Image("Logo")
             .resizable()
             .scaledToFit()
             .frame(height: 88)
-            .foregroundStyle(Color.textPrimary)
             .accessibilityLabel("TAS")
     }
 
@@ -186,10 +185,11 @@ struct LoginView: View {
                 .onSubmit { inviteFocused = false }
                 .frame(height: 46)
                 .frame(maxWidth: .infinity)
-                .background(Color(.secondarySystemBackground))
+                // 웹: 흰 바탕 · 1px 연회색 테두리 · 둥글기 8
+                .background(Color(.systemBackground))
                 .overlay(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(Color(.separator), lineWidth: 1)
+                        .strokeBorder(Color.dividerLine, lineWidth: 1)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .onChange(of: inviteCode) { _, newValue in
