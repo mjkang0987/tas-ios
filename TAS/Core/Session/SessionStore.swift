@@ -24,6 +24,14 @@ final class SessionStore {
     var lastError: String?
     /// 게스트 데이터 이관 확인 대기(이미 매장이 있어 사용자 확인 필요). RootView가 알럿 표시.
     var pendingMigration = false
+    /// 계정에 처리위탁 동의가 없어 이관 전에 받는 중(웹 `ConsentDpaLayer`). RootView가 시트 표시.
+    var pendingConsent = false
+    /// 동의 기록 요청 중 — 버튼을 막는다.
+    private(set) var isSubmittingConsent = false
+    /// 동의 기록 실패 문구 — 시트 안 빨간 상자.
+    var consentError: String?
+    /// 결과 한 줄(토스트). RootView가 표시.
+    var toast: Toast?
     /// 이관 관련 안내/오류 메시지(비차단). RootView가 알럿 표시.
     var migrationMessage: String?
     /// 이관 뒤 기존 담당자와 이름이 같은 새 담당자 쌍 — 맨 앞 쌍부터 RootView 알럿으로 병합/따로 유지를 묻는다.
@@ -57,6 +65,8 @@ final class SessionStore {
         state = .loading
         if keychain.token != nil {
             await loadSession()
+            // 동의 시트를 띄운 채 앱이 꺼졌으면 다시 묻는다 — 동의 없이 로그인으로 남지 않게(웹은 매번 확인)
+            await migrateGuestDataIfNeeded(onlyIfConsentNeeded: true)
             return
         }
         if GuestStore.shared.hasOnboardedData {
@@ -156,18 +166,67 @@ final class SessionStore {
     // MARK: - 게스트→로그인 데이터 이관 (P1)
 
     /// 로그인 직후: 게스트 로컬 데이터가 있으면 계정으로 이관 시도(웹 migrate-local).
-    /// - owner가 아니면(403) 조용히 스킵(로컬 데이터 보존).
+    /// - 계정에 처리위탁 동의(최신 약관 버전)가 없으면 손님 데이터를 올리기 전에 동의부터 받는다(웹 `_app` ConsentDpaLayer).
+    /// - 사장님(owner) 계정만 이관한다(웹 `_app`·안드로이드). 아니면 동의도 묻지 않고 조용히 스킵(로컬 데이터 보존).
     /// - 이미 매장이 있으면(409) `pendingMigration`을 세워 사용자 확인을 받는다.
     /// - 이관 실패는 로그인 자체를 막지 않는다(로컬 데이터 보존, 재시도 가능).
-    private func migrateGuestDataIfNeeded() async {
+    /// - Parameter onlyIfConsentNeeded: 앱 시작 때 — 동의가 필요할 때만 시트를 띄우고, 이미 동의했으면 이관하지 않는다
+    ///   (이관을 취소해 둔 게스트 데이터를 켤 때마다 다시 묻지 않게). 내 정보를 못 받아도 조용히 넘어간다.
+    private func migrateGuestDataIfNeeded(onlyIfConsentNeeded: Bool = false) async {
         guard isSignedIn, GuestStore.shared.snapshot.hasData else { return }
+        // 직원에게 올라가지도 않을 데이터로 동의를 묻지 않는다 — 역할은 토큰에 있어 내 정보를 받기 전에 거른다
+        guard let account = user?.id, user?.role == .owner else { return }
+        let me: AccountMe
+        do {
+            me = try await service.fetchMe()
+        } catch {
+            if !onlyIfConsentNeeded { migrationMessage = "게스트 데이터 이관에 실패했습니다. 로컬 데이터는 보존됩니다." }
+            return
+        }
+        guard user?.id == account else { return } // 받는 사이 로그아웃·다른 계정
+        if me.needsTermsConsent {
+            consentError = nil
+            pendingConsent = true
+            return
+        }
+        if onlyIfConsentNeeded { return }
+        await migrateGuestData()
+    }
+
+    /// '동의하고 계속' — 동의를 서버에 적은 뒤에야 이관한다. 기록에 실패하면 이관하지 않고 시트에 오류를 띄운다.
+    func agreeConsent() async {
+        guard pendingConsent, !isSubmittingConsent, let account = user?.id else { return }
+        isSubmittingConsent = true
+        consentError = nil
+        defer { isSubmittingConsent = false }
+        do {
+            try await service.agreeToTerms()
+        } catch {
+            guard user?.id == account else { return }
+            consentError = "동의 처리 중 오류가 발생했습니다. 다시 시도해 주세요."
+            return
+        }
+        guard user?.id == account else { return }
+        pendingConsent = false
+        await migrateGuestData(announce: true) // 버튼을 눌렀으니 결과를 알린다
+    }
+
+    /// '동의 안 함' — 이관하지 않고 로그아웃한다(웹·안드로이드). 게스트 데이터는 기기에 그대로 둔다.
+    func declineConsent() {
+        guard pendingConsent, !isSubmittingConsent else { return }
+        signOut()
+        toast = Toast(text: "처리위탁에 동의하지 않아 로그아웃했습니다. 게스트 데이터는 이 기기에 그대로 있습니다.", kind: .info)
+    }
+
+    /// confirm:false 로 이관 — 빈 매장이면 끝, 이미 매장이 있으면(409) 확인을 받는다.
+    private func migrateGuestData(announce: Bool = false) async {
         do {
             switch try await service.migrateLocal(GuestStore.shared.snapshot, confirm: false) {
-            case let .migrated(newIds): await finishMigration(announce: false, newAssigneeIds: newIds)
+            case let .migrated(newIds): await finishMigration(announce: announce, newAssigneeIds: newIds)
             case .alreadySetup: pendingMigration = true
             }
         } catch APIError.forbidden {
-            // owner 아님 → 이관 스킵.
+            // owner 아님(위에서 거르지만 서버가 막은 경우) → 이관 스킵.
         } catch {
             migrationMessage = "게스트 데이터 이관에 실패했습니다. 로컬 데이터는 보존됩니다."
         }
@@ -249,7 +308,7 @@ final class SessionStore {
     /// 이관(과 병합 확인)이 다 끝났을 때 — 화면을 다시 받게 하고, 확인을 거친 이관이면 안내.
     private func endMigration(announce: Bool) {
         dataEpoch += 1
-        if announce { migrationMessage = "게스트 데이터를 계정으로 이관했습니다." }
+        if announce { toast = Toast(text: "게스트 데이터를 계정으로 이관했습니다.") }
     }
 
     func signOut() {
@@ -257,6 +316,8 @@ final class SessionStore {
         keychain.clear()
         currentStore = nil
         assigneeMergePairs = [] // 묻던 병합 쌍은 그 계정 것 — 로그인 화면에 남기지 않는다
+        pendingConsent = false
+        consentError = nil
         announceAfterAssigneeMerge = false
         state = .signedOut
     }

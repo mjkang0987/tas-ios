@@ -94,8 +94,8 @@ struct GuestConsentView: View {
     }
 }
 
-/// 약관 동의 체크 행 — 좌측 체크 아이콘 + 텍스트((필수) 배지 옵션).
-private struct ConsentRow: View {
+/// 약관 동의 체크 행 — 좌측 체크 아이콘 + 텍스트((필수) 배지 옵션). 처리위탁 동의 시트(`ConsentDpaSheet`)도 쓴다.
+struct ConsentRow: View {
     @Binding var isOn: Bool
     let text: String
     var required: Bool = false
@@ -122,5 +122,6 @@ private struct ConsentRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : []) // 낭독기가 체크 여부를 읽게
     }
 }

@@ -126,7 +126,8 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 - **네이티브 Google(선택)** — `GoogleSignIn` SDK로 직접 로그인해 id_token을 받아
   `/api/mobile-auth/google`에서 Bearer 교환. `Info.plist`의 `GIDClientID`가 설정되면 활성화,
   없으면 자동으로 웹 위임으로 폴백. 셋업·백엔드 계약: [`docs/GOOGLE_SIGNIN.md`](docs/GOOGLE_SIGNIN.md).
-- **게스트 데이터 이관** — 로그인 직후 로컬 게스트 데이터가 있으면 `/api/migrate-local`로
+- **게스트 데이터 이관** — 로그인 직후 로컬 게스트 데이터가 있고 사장님 계정이면, 계정에 처리위탁 동의(`/api/account/me` 약관 버전)가 없을 때
+  먼저 '추가 동의 필요' 시트(`ConsentDpaSheet`, 웹 `ConsentDpaLayer`)로 받아 `/api/consent` 에 적고(동의 안 하면 로그아웃, 게스트 데이터는 그대로), `/api/migrate-local`로
   계정에 이관(이미 매장이 있으면 확인 후 진행). 이관으로 생긴 담당자가 기존 담당자와 이름이 같으면
   쌍마다 병합/따로 유지를 묻는다(웹 `GuestMigrationLayer`).
 
@@ -146,7 +147,7 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 | 쿠폰·회원권 발급 | `/api/{coupon-issue,membership-issue}`, `/api/membership-use` | POST · DELETE (로그인 전용) |
 | 매장   | `/api/store`(`?checkSlug=`·`bookingSettings` 포함), `/api/user/stores` | GET · PATCH · PUT |
 | 예약 요청 | `/api/book-requests`(신청·변경·취소 승인 대기) | GET · POST (로그인 전용) |
-| 인증   | `/api/mobile-auth/{exchange,google}`, `/api/migrate-local` | POST |
+| 인증   | `/api/mobile-auth/{exchange,google}`, `/api/migrate-local`, `/api/consent` | POST |
 
 ## Testing
 

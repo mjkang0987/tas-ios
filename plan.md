@@ -9,6 +9,25 @@
 
 ---
 
+## ✅ 게스트 이관 전에 처리위탁 동의 (`fix/guest-migrate-consent`, v0.37.1, tas #327 운영 배포됨 b8704f3)
+
+- 문제: 게스트로 쓰다 로그인하면 처리위탁 동의 확인 없이 `migrate-local` 로 손님 데이터를 서버에 올렸다(앱 Bearer 를 서버 `consent` 가 안 받아서 못 했다).
+- 고침(웹 `_app` + `ConsentDpaLayer`, 안드로이드 `GuestMigration` 과 같은 흐름):
+  0. 사장님(owner) 계정만 이관한다(웹 `_app`·안드로이드) — 직원은 동의도 묻지 않고 건너뛴다(역할은 토큰에서).
+  1. 이관 전에 `GET /api/account/me`(Bearer) — `agreedTermsVersion` 이 없거나 `currentTermsVersion` 과 다르면 '추가 동의 필요' 시트.
+  2. 시트: 웹 문구 그대로(설명·'(필수) 개인정보 처리위탁 동의'·'보기'(웹 `/dpa`)·'동의 안 함'·'동의하고 계속', 체크해야 누를 수 있음, 실패 문구 빨간 상자).
+  3. 동의 → `POST /api/consent`(Bearer) → 이관 → '이관했습니다' 토스트. 기록 실패면 이관하지 않고 시트에 오류.
+  4. 동의 안 함 → 이관하지 않고 로그아웃(웹·안드로이드), 게스트 데이터는 그대로 + 토스트.
+  5. 시트를 띄운 채 앱이 꺼지면 다음에 켤 때 다시 묻는다(`onlyIfConsentNeeded` — 이미 동의했으면 켤 때 이관은 안 함, 예전과 같음).
+  6. 시트: 내용 높이만큼, 쓸어 내려 닫기 막음, 큰 글자는 본문 스크롤·버튼 줄 고정·자리가 모자라면 버튼 위아래로. 체크 행은 게스트 약관 화면 `ConsentRow` 재사용.
+  - 이관 확인 뒤 '이관했습니다' 안내도 알럿 대신 토스트로 바꿨다.
+- 파일: `TASService.swift`(AccountMe 필드·`agreeToTerms`), `SessionStore.swift`, `RootView.swift`(시트·토스트), 새 `Features/Guest/ConsentDpaSheet.swift`,
+  `GuestConsentView.swift`(`ConsentRow` 공용화·선택 상태 낭독), 테스트 `AccountMeConsentTests.swift`.
+- 검증: tas `fix/app-consent-bearer`(9111dcb)를 로컬(3100)로 띄워 iPhone 17e 시뮬레이터 — 거절(로그아웃·게스트 그대로·서버 0건), 동의(동의 기록·고객 5·예약 5 이관·토스트),
+  이미 동의(시트 없이 이관 확인), 시트 중 앱 종료 후 재실행(다시 물음), 동의 뒤 409 알럿, 직원(시트 없음), 가장 큰 글자. 로그인은 로컬에서 OAuth 가 안 돼 임시 코드로 토큰을 넣었다(커밋 안 함).
+- 출시 순서(2026-12-03 #327 운영 배포로 해소): 서버 #327 이 운영에 나가기 전에 이 앱이 나가면 동의 기록 요청이 401 이라 게스트 데이터가 있는 사장님은 이관을 못 한다(데이터는 기기에 남음).
+- 웹과 다른 점: '보기'는 웹 레이어 대신 Safari 로 `/dpa` 를 연다(설정 화면 약관 링크와 같음).
+
 ## 🟡 iOS 화면을 웹에 다시 맞추기 (PM 2026-12-03 — "iOS가 웹이랑 UI가 많이 다르다")
 
 - 방침: iOS 고유로 남기는 건 조작 규칙뿐(탭바·쓸어서 뒤로/닫기·시트·기본 날짜/시간 선택기·스위치·44pt·Dynamic Type·VoiceOver·다크 모드·안전 영역).
