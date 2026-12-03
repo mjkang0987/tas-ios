@@ -532,6 +532,10 @@ struct RevenueView: View {
                 .padding(.vertical, 8)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
             }
+            // 웹 일별 목록 아래 합계 줄(sticky bottom) — 탭바 위에 붙여 늘 보이고, 목록이 그 뒤로 비치지 않는다
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !viewModel.dailyRows.isEmpty { totalBar }
+            }
         }
         // 탭 루트라 @State 뷰모델이 앱 수명 내내 산다 — 로드가 실패하면 .task 가 다시 돌지
         // 않아 앱을 껐다 켜야 복구된다. 다른 탭 루트 둘과 같이 당겨서 새로고침을 연다.
@@ -550,11 +554,12 @@ struct RevenueView: View {
 
     @ViewBuilder private var filters: some View {
         @Bindable var viewModel = viewModel
-        VStack(alignment: .leading, spacing: 8) {
+        // 칸 간격은 0 — 버튼마다 누를 자리 44pt 가 위아래 여백을 이미 만든다(웹 30px 버튼 + 6px 간격과 비슷한 눈 간격)
+        VStack(alignment: .leading, spacing: 0) {
             // 큰 글자에선 한 줄에 안 들어간다 — 고정 한 줄이면 화면 전체가 옆으로 넘쳤다. 넘치면 다음 줄로.
             WrapLayout(spacing: 6) {
                 ForEach(RevenueStats.QuickRange.allCases, id: \.self) { q in
-                    FilterChip(label: q.rawValue, isSelected: viewModel.quickRange == q) { viewModel.applyQuick(q) }
+                    FilterChip(label: q.rawValue, cornerRadius: 13, isSelected: viewModel.quickRange == q) { viewModel.applyQuick(q) }
                 }
             }
             Group {
@@ -562,19 +567,17 @@ struct RevenueView: View {
                     // 날짜 둘이 한 줄에 안 들어가 위아래로 — 이전·다음은 맨 위 한 줄
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 4) { shiftButton(-1); shiftButton(1) }
-                        DatePicker("시작일", selection: $viewModel.rangeStart, displayedComponents: .date).labelsHidden()
+                        dateBox("시작일", $viewModel.rangeStart)
                         HStack(spacing: 4) {
                             Text("~").foregroundStyle(Color.textSecondary)
-                            DatePicker("종료일", selection: $viewModel.rangeEnd, displayedComponents: .date).labelsHidden()
+                            dateBox("종료일", $viewModel.rangeEnd)
                         }
                     }
                 } else {
                     HStack(spacing: 4) {
                         shiftButton(-1)
-                        DatePicker("시작일", selection: $viewModel.rangeStart, displayedComponents: .date).labelsHidden()
-                        Text("~").foregroundStyle(Color.textSecondary)
-                        DatePicker("종료일", selection: $viewModel.rangeEnd, displayedComponents: .date).labelsHidden()
-                        Spacer(minLength: 0)
+                        dateBox("시작일", $viewModel.rangeStart)
+                        dateBox("종료일", $viewModel.rangeEnd)
                         shiftButton(1)
                     }
                 }
@@ -585,9 +588,13 @@ struct RevenueView: View {
             assigneeChips
             // 웹은 한 줄(보기 탭 왼쪽 · 기준 오른쪽) — 폭이 모자라면(좁은 기기·큰 글자) 두 줄로
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) { viewTabs; Spacer(minLength: 0); modeTabs }
+                // Spacer 를 끼우면 양옆에 간격이 하나씩 더 붙어 390pt 폭에서 넘친다 — 왼쪽 묶음을 늘려 오른쪽 끝으로 민다
+                HStack(spacing: 6) {
+                    HStack(spacing: 6) { viewTabs; exportButton }.frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 6) { modeTabs }.fixedSize()
+                }
                 VStack(alignment: .leading, spacing: 6) {
-                    WrapLayout(spacing: 6) { viewTabs }
+                    WrapLayout(spacing: 6) { viewTabs; exportButton }
                     WrapLayout(spacing: 6) { modeTabs }
                 }
             }
@@ -595,31 +602,77 @@ struct RevenueView: View {
                 Text(viewModel.mode == .completed
                      ? "예약완료 매출은 예약상태가 예약완료인 건만 집계합니다. 결제완료 금액은 결제수단과 금액이 입력된 내역만 합산됩니다."
                      : "예약매출은 취소, 노쇼를 제외한 전체 예약 기준으로 집계합니다. 결제완료 금액은 예약완료 기준으로만 집계됩니다.")
-                    .font(.tasSmall)
+                    .font(.tasXSmall)
                     .foregroundStyle(Color.textSecondary)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
             }
+            Rectangle().fill(Color.dividerLine).frame(height: 1)
         }
+    }
+
+    /// 웹 날짜 입력 — 흰 바탕 테두리 사각 칸(값 + 달력 아이콘). 누르면 기본 달력.
+    private func dateBox(_ title: String, _ date: Binding<Date>) -> some View {
+        DateBoxButton(title: title, date: date)
+    }
+
+    /// 웹 내려받기 — 28pt 테두리 네모 안 아래 화살표. 지금 거르기(기간·담당자·기준)대로 CSV.
+    private var exportButton: some View {
+        let (from, to) = viewModel.bounds
+        let labels = session.labels
+        let vm = viewModel
+        return ShareLink(item: RevenueCSVFile(fileName: "매출_\(from)_\(to).csv") {
+            RevenueExport.csv(
+                targets: vm.periodTargets,
+                customerName: { vm.customer($0)?.name ?? "" },
+                assigneeName: { vm.assigneesById[$0]?.name ?? "" },
+                amount: vm.amount,
+                labels: labels
+            )
+        }, preview: SharePreview("매출_\(from)_\(to).csv")) {
+            Image(systemName: "arrow.down.to.line")
+                .font(.tasSmall.weight(.semibold))
+                .foregroundStyle(Color.textSecondary)
+                .frame(width: 28, height: 28)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.dividerLine))
+                .frame(minWidth: 32, minHeight: 44)
+                .expandedTapArea(vertical: 0, horizontal: 6)   // 보이는 칸은 웹 크기, 누르는 폭만 44pt
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("매출 내려받기")
     }
 
     private func shiftButton(_ delta: Int) -> some View {
         Button { viewModel.shift(delta) } label: {
-            Image(systemName: delta < 0 ? "chevron.left" : "chevron.right").frame(width: 44, height: 44)
+            Image(systemName: delta < 0 ? "chevron.left" : "chevron.right")
+                .font(.tasBody.weight(.semibold))
+                .foregroundStyle(Color.textPrimary)
+                .frame(width: 44, height: 44)   // 손가락 크기
+                .contentShape(Rectangle())
         }
         .accessibilityLabel(delta < 0 ? "이전 기간" : "다음 기간")
     }
 
     @ViewBuilder private var viewTabs: some View {
         ForEach(ViewTab.allCases, id: \.self) { tab in
-            FilterChip(label: tab.rawValue, isSelected: viewTab == tab) { viewTab = tab }
+            FilterChip(label: tab.rawValue, style: .inverse, cornerRadius: 6, horizontalPadding: 8, isSelected: viewTab == tab) { viewTab = tab }
         }
     }
 
     @ViewBuilder private var modeTabs: some View {
         ForEach(RevenueStats.FilterMode.allCases, id: \.self) { mode in
-            FilterChip(label: mode.rawValue, isSelected: viewModel.mode == mode) { viewModel.mode = mode }
+            FilterChip(label: mode.rawValue, style: .outline, isSelected: viewModel.mode == mode) { viewModel.mode = mode }
         }
         Button { showsCriteria.toggle() } label: {
-            Image(systemName: "info.circle").frame(width: 44, height: 44)
+            // 웹 20pt 동그라미 'i'
+            Text("i")
+                .font(.tasXSmall.weight(.bold))
+                .foregroundStyle(Color.textSecondary)
+                .frame(width: 20, height: 20)
+                .overlay(Circle().strokeBorder(Color.dividerLine))
+                .frame(width: 26, height: 44)
+                .expandedTapArea(vertical: 0, horizontal: 9)   // 누르는 폭 44pt
         }
         .buttonStyle(.borderless)
         .accessibilityLabel("집계기준 설명")
@@ -631,10 +684,10 @@ struct RevenueView: View {
         let assignees = viewModel.assignees
         if !assignees.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    FilterChip(label: "담당자 전체", isSelected: viewModel.assigneeId == nil) { viewModel.assigneeId = nil }
+                HStack(spacing: 6) {
+                    FilterChip(label: "\(session.labels.assignee) 전체", isSelected: viewModel.assigneeId == nil) { viewModel.assigneeId = nil }
                     ForEach(assignees) { a in
-                        FilterChip(label: a.name, color: Color(hex: a.color), isSelected: viewModel.assigneeId == a.id) {
+                        FilterChip(label: a.name, isSelected: viewModel.assigneeId == a.id) {
                             viewModel.assigneeId = a.id
                         }
                     }
@@ -694,17 +747,6 @@ struct RevenueView: View {
                 dayGroup(row)
                 Divider().overlay(Color.dividerLine)
             }
-            if !rows.isEmpty {
-                let total = viewModel.metrics
-                HStack {
-                    Text("\(total.count)건").font(.tasBody).foregroundStyle(Color.textSecondary)
-                    Spacer()
-                    Text(formatWon(total.total)).font(.tasTitle.weight(.bold)).foregroundStyle(Color.blueText).monospacedDigit()
-                }
-                .padding(12)
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.borderLine))
-                .padding(.top, 12)
-            }
         }
         .padding(12)
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.borderLine))
@@ -713,6 +755,25 @@ struct RevenueView: View {
                 DetailSheet(route: route, data: data, reload: { await viewModel.load() })
             }
         }
+    }
+
+    private var totalBar: some View {
+        let total = viewModel.metrics
+        return HStack {
+            Text("\(total.count)건").font(.tasBody).foregroundStyle(Color.textSecondary)
+            Spacer()
+            Text(formatWon(total.total)).font(.tasTitle.weight(.bold)).foregroundStyle(Color.blueText).monospacedDigit()
+        }
+        // 화면 아래 붙은 줄이라 큰 글자에서 두 줄로 커지면 목록을 가린다 — 한 줄에 줄여 넣는다
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .padding(12)
+        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.borderLine))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("합계 \(total.count)건 \(formatWon(total.total))")
     }
 
     @ViewBuilder private func dayGroup(_ row: RevenueViewModel.DayRow) -> some View {
@@ -801,6 +862,44 @@ struct RevenueView: View {
 
 /// 매출 추세 막대 차트(단일 시리즈, accent color). 월=일별 / 연=월별.
 /// 막대를 탭하면 그 날(달)의 예약 목록을 연다 — 웹 차트 점 클릭에 대응.
+/// 웹 매출 날짜 입력(`StyledDateInput`) — 흰 바탕 · 테두리 사각 칸 · 값 + 달력 아이콘. 누르면 기본 달력 팝오버.
+private struct DateBoxButton: View {
+    let title: String
+    @Binding var date: Date
+    @State private var open = false
+
+    var body: some View {
+        Button { open = true } label: {
+            HStack(spacing: 4) {
+                Text(KST.dayKey.string(from: date).replacingOccurrences(of: "-", with: ". ") + ".")   // 웹 date 입력(한국어) 표시
+                    .font(.tasSmall).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                Image(systemName: "calendar").font(.tasSmall)
+            }
+            .foregroundStyle(Color.textPrimary)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 32)
+            .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.borderLine))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(date.formatted(Date.FormatStyle(date: .long, time: .omitted, timeZone: KST.calendar.timeZone)))   // 칸 글자와 같은 한국 날짜
+        .popover(isPresented: $open) {
+            DatePicker(title, selection: $date, displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .padding()
+                .frame(minWidth: 320)
+                .presentationCompactAdaptation(.popover)
+        }
+        .onChange(of: date) { _, _ in open = false }
+    }
+}
+
 private struct RevenueTrendChart: View {
     let points: [RevenueViewModel.TrendPoint]
     let unitLabel: String
