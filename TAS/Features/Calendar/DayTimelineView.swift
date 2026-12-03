@@ -36,6 +36,7 @@ struct DayTimelineView: View {
     private var totalHeight: CGFloat { CGFloat(max(1, endHour - startHour)) * hourHeight }
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             HStack(alignment: .top, spacing: 6) {
                 gutter
@@ -71,6 +72,8 @@ struct DayTimelineView: View {
             .padding(.horizontal, 12)
             .padding(.top, 4)
             .padding(.bottom, 16)
+            .scrollsToNow(isToday ? TimelineNowLine.scrollAnchorY(startHour: startHour, endHour: endHour, ptPerMin: ptPerMin) : nil, proxy: proxy)
+        }
         }
     }
 
@@ -100,6 +103,7 @@ struct DayTimelineView: View {
                 HStack(spacing: 3) {
                     if isNewCustomer(p.reservation) { NewCustomerBadge() }
                     Text(customerName(p.reservation.customerId)).font(.caption2).lineLimit(1)
+                        .strikethrough(p.reservation.isInactive)   // 웹 `.strike` — 취소·노쇼
                 }
                 // 칩은 평문보다 위아래 패딩만큼 높다. 임계값을 그대로 두면 60분(56pt)보다
                 // 짧은 블록에서 칩 줄이 잘린다.

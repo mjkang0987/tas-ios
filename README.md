@@ -109,6 +109,8 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
   ② '전체보기' 고르기·종·돋보기 ③ 일~년 탭. 넓은 창(641pt 이상)은 ①②가 한 줄, 큰 글자는 '＋ 예약'을 맨 위로 올리고 제목을 따로 한 줄.
   제목 글자는 `CalendarView.headingLabel`(웹 '2026 / 12 / 3', '2026 / 11 - 12'). 첫 화면 폭은 묶는다(로그인 380pt, 동의·온보딩 460pt).
 - 타임라인은 웹처럼 1시간 100pt, 블록은 담당자 색 1px 테두리. 휴무는 일 타임라인 바탕을 칠한다(요약 줄 없음).
+  오늘을 열면 지금 시각 선이 화면 위 72pt 아래에 오게 스크롤(웹 scroll-margin-top, `scrollsToNow`), 3일·주 날짜 머리는 위에 붙는다(웹 sticky).
+  취소·노쇼 이름은 취소선. 일~년 탭 등 세그먼트는 고른 칸 글자가 보라·굵게(`TASApp.styleSegmentedControls`).
   신규 배지: 첫 방문일은 저장값이 아니라 불러온 예약에서 다시 센다(`Customer.syncFirstVisitDates` = 웹 `syncCustomerFirstVisitDates`).
   월·연 목록 머리는 `listHeader`(날짜·건수·금액, 월 목록은 '＋'로 그날 예약 추가).
 - 넓은 화면(콘텐츠 641pt 이상, 웹 `ReservationListSection` 과 같은 기준): 월·연 보기 예약 목록은 달력 오른쪽 기둥(30%, 200~280pt)이고 월 달력 줄은 남은 높이를 나눠 채운다.
