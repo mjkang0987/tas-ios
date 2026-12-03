@@ -147,6 +147,8 @@ struct CustomersView: View {
             .scrollDismissesKeyboard(.immediately)
             .refreshable { await viewModel.load() }
         }
+        // 넓은 화면은 검색칸·목록을 함께 가운데 880pt 로(웹과 같은 기준)
+        .readableWidth()
     }
 }
 
@@ -301,7 +303,7 @@ private struct CustomerExpandedContent: View {
                         sectionTitle("적립금 이력 (\(histories.count))")
                         Spacer(minLength: 0)
                         if histories.count > 1 {
-                            Button("더보기") { showsAllHistories = true }
+                            Button { showsAllHistories = true } label: { Text("더보기").expandedTapArea() }
                                 .font(.footnote.weight(.semibold))
                                 .buttonStyle(.borderless)
                                 .frame(minHeight: 44)

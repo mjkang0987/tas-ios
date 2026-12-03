@@ -81,3 +81,18 @@ extension Color {
         })
     }
 }
+
+// MARK: - 넓은 화면 목록 폭
+
+/// iPad 처럼 넓은 화면에서 목록을 가운데로 모으는 최대 폭. 웹 고객 명단·설정 탭 `max-width: 880px; margin: 0 auto` 와 같은 기준.
+/// 캘린더는 넓은 화면을 다 쓰므로 쓰지 않는다(매출은 웹 설정 탭 안이라 같은 폭).
+enum ReadableWidth {
+    static let max: CGFloat = 880
+}
+
+extension View {
+    /// 내용을 가운데 최대 880pt 로 모은다. 그보다 좁은 화면(아이폰)은 그대로.
+    func readableWidth() -> some View {
+        frame(maxWidth: ReadableWidth.max).frame(maxWidth: .infinity)
+    }
+}
