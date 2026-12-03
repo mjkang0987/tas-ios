@@ -531,6 +531,8 @@ struct RevenueView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
+                // 넓은 화면은 웹 설정 탭(매출 포함)처럼 가운데 880pt
+                .readableWidth()
             }
             // 웹 일별 목록 아래 합계 줄(sticky bottom) — 탭바 위에 붙여 늘 보이고, 목록이 그 뒤로 비치지 않는다
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -772,6 +774,7 @@ struct RevenueView: View {
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.borderLine))
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
+        .readableWidth()
         .accessibilityElement(children: .combine)
         .accessibilityLabel("합계 \(total.count)건 \(formatWon(total.total))")
     }

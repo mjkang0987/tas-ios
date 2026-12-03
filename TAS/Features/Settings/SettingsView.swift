@@ -139,10 +139,10 @@ struct SettingsView: View {
                     // 웹 `/menu` 아래 약관 링크 — 웹 페이지를 브라우저로 연다
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 16) {
-                            Link("이용약관", destination: AppConfig.apiBaseURL.appending(path: "terms"))
-                            Link("개인정보처리방침", destination: AppConfig.apiBaseURL.appending(path: "privacy"))
+                            Link(destination: AppConfig.apiBaseURL.appending(path: "terms")) { Text("이용약관").expandedTapArea(vertical: 16, horizontal: 8) }
+                            Link(destination: AppConfig.apiBaseURL.appending(path: "privacy")) { Text("개인정보처리방침").expandedTapArea(vertical: 16, horizontal: 8) }
                             if !session.isGuest {
-                                Link("개인정보 처리위탁", destination: AppConfig.apiBaseURL.appending(path: "dpa"))
+                                Link(destination: AppConfig.apiBaseURL.appending(path: "dpa")) { Text("개인정보 처리위탁").expandedTapArea(vertical: 16, horizontal: 8) }
                             }
                         }
                         .font(.tasXSmall)
@@ -155,6 +155,7 @@ struct SettingsView: View {
                 .padding(.horizontal, 12)
                 .padding(.top, 12)
                 .padding(.bottom, 24)
+                .readableWidth()
             }
             .background(Color(.systemBackground))
             .tabHeader("설정")

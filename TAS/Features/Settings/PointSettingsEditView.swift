@@ -58,7 +58,7 @@ struct PointSettingsEditView: View {
                             TextField("충전액", value: $newBase, format: .number).keyboardType(.numberPad)
                             Image(systemName: "arrow.right").font(.caption2).foregroundStyle(Color.textTertiary)
                             TextField("보너스", value: $newBonus, format: .number).keyboardType(.numberPad)
-                            Button("추가", action: addRule).buttonStyle(.borderless)
+                            Button(action: addRule) { Text("추가").expandedTapArea(vertical: 11, horizontal: 5) }.buttonStyle(.borderless)
                         }
                     }
                 } header: {

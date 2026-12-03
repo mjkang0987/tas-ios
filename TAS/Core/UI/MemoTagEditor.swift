@@ -56,7 +56,7 @@ struct MemoTagEditor: View {
                             .frame(width: 22, height: 22)
                             .overlay { if option.hex == color { Circle().strokeBorder(.primary, lineWidth: 2) } }
                             .frame(width: 34, height: 34)
-                            .contentShape(Rectangle())
+                            .expandedTapArea(vertical: 5, horizontal: 0) // 옆 색과 붙어 있어 위아래로만 44
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("태그 색 \(option.name)")

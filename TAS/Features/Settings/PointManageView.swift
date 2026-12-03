@@ -59,7 +59,7 @@ struct PointManageView: View {
             ForEach(holders) { customer in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Button(customer.name) { route = .customer(customer.id) }
+                        Button { route = .customer(customer.id) } label: { Text(customer.name).expandedTapArea(EdgeInsets(top: 14, leading: 0, bottom: 8, trailing: 0)) }
                             .foregroundStyle(Color.linkText)
                             .accessibilityHint("고객 상세 열기")
                         if !customer.formattedTel.isEmpty { TelLink(customer: customer).font(.caption) }
@@ -128,7 +128,7 @@ private struct PointAdjustSection: View {
             ForEach(filtered) { customer in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Button(customer.name) { onOpen(customer.id) }
+                        Button { onOpen(customer.id) } label: { Text(customer.name).expandedTapArea(EdgeInsets(top: 14, leading: 0, bottom: 8, trailing: 0)) }
                             .foregroundStyle(Color.linkText)
                             .accessibilityHint("고객 상세 열기")
                         TelLink(customer: customer).font(.caption) // 웹 `PointAdjustTab` 처럼 전화

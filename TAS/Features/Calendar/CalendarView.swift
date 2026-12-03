@@ -259,7 +259,7 @@ struct CalendarView: View {
                 .frame(width: 32, height: 32)
                 .overlay(Capsule().strokeBorder(Color.borderLine))
                 .frame(minWidth: 40, minHeight: 44)
-                .contentShape(Rectangle())
+                .expandedTapArea(vertical: 0, horizontal: 2) // 옆 화살표와 4 떨어져 좌우 2씩이면 44
         }
         .foregroundStyle(Color.textPrimary)
         .accessibilityLabel(label)

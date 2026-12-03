@@ -307,7 +307,7 @@ private struct IssuedCouponRow: View {
                     .font(.caption).foregroundStyle(Color.textSecondary)
                 Spacer()
                 if isActive {
-                    Button("취소", role: .destructive) { Task { await onCancel() } }
+                    Button(role: .destructive) { Task { await onCancel() } } label: { Text("취소").expandedTapArea(vertical: 15, horizontal: 4) }
                         .buttonStyle(.bordered).controlSize(.mini)
                 }
             }

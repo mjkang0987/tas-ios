@@ -81,7 +81,7 @@ struct GuestConsentView: View {
             .tint(.brandFill) // 흰 글자 채움 — 어두운 모드 accent(밝은 보라) 위 흰 글자는 대비 부족
             .disabled(!allAgreed)
 
-            Button("동의 안 함") { showDecline = true }
+            Button { showDecline = true } label: { Text("동의 안 함").expandedTapArea(EdgeInsets(top: 5, leading: 4, bottom: 22, trailing: 4)) }
                 .font(.tasBody)
                 .foregroundStyle(Color.textSecondary)
         }

@@ -25,12 +25,13 @@ struct ConsentDpaSheet: View {
                     HStack(spacing: 10) {
                         ConsentRow(isOn: $agree, text: "개인정보 처리위탁 동의", required: true)
                             .padding(.leading, -16) // 행 자체 왼쪽 여백 — 시트 본문 글줄과 맞춘다
-                        Link("보기", destination: AppConfig.apiBaseURL.appending(path: "dpa"))
-                            .font(.tasMedium)
-                            .underline()
-                            .foregroundStyle(Color.textSecondary)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .accessibilityLabel("개인정보 처리위탁 약관 보기")
+                        Link(destination: AppConfig.apiBaseURL.appending(path: "dpa")) {
+                            Text("보기").font(.tasMedium).underline()
+                                .expandedTapArea(vertical: 14, horizontal: 11)
+                        }
+                        .foregroundStyle(Color.textSecondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityLabel("개인정보 처리위탁 약관 보기")
                     }
 
                     if let error = session.consentError {

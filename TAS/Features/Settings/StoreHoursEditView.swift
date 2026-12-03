@@ -53,7 +53,7 @@ struct StoreHoursEditView: View {
                     HStack {
                         DatePicker("추가", selection: $newClosedDate, displayedComponents: .date)
                             .environment(\.timeZone, Self.seoul)
-                        Button("추가", action: addClosedDate)
+                        Button(action: addClosedDate) { Text("추가").expandedTapArea(vertical: 11, horizontal: 5) }
                             .buttonStyle(.borderless)
                     }
                 }
