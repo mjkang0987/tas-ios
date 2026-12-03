@@ -23,11 +23,8 @@ struct ConsentDpaSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
 
                     HStack(spacing: 10) {
-                        Toggle(isOn: $agree) {
-                            Text("(필수)").font(.tasBody.weight(.semibold)).foregroundColor(.accentColor)
-                                + Text(" 개인정보 처리위탁 동의").font(.tasBody)
-                        }
-                        .toggleStyle(CheckboxToggleStyle())
+                        ConsentRow(isOn: $agree, text: "개인정보 처리위탁 동의", required: true)
+                            .padding(.leading, -16) // 행 자체 왼쪽 여백 — 시트 본문 글줄과 맞춘다
                         Link("보기", destination: AppConfig.apiBaseURL.appending(path: "dpa"))
                             .font(.tasMedium)
                             .underline()
@@ -81,24 +78,5 @@ private extension ConsentDpaSheet {
         }
         .buttonStyle(ActionButtonStyle(kind: .primary))
         .disabled(!agree)
-    }
-}
-
-/// 네모 체크 + 글자, 행 전체가 누르는 자리(44pt). 낭독기는 체크 상자로 읽는다.
-private struct CheckboxToggleStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
-            HStack(spacing: 10) {
-                Image(systemName: configuration.isOn ? "checkmark.square.fill" : "square")
-                    .font(.title3)
-                    .foregroundStyle(configuration.isOn ? Color.accentColor : Color.textSecondary)
-                configuration.label
-                Spacer(minLength: 0)
-            }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
     }
 }
