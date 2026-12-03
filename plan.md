@@ -25,10 +25,14 @@
   5. **(사용자 요청) 넓은 화면 월·연 보기 예약 목록을 달력 오른쪽 기둥으로** — "가로모드일때 예약내역 PC처럼 우측으로", "공간소비가 심하네".
      웹 `ReservationListSection` 641px 이상과 같은 규칙: 콘텐츠 폭 641pt 이상이면 오른쪽 기둥(폭 30%, 200~280pt, 왼쪽 구분선, 따로 스크롤),
      그 아래는 지금처럼 달력 밑. iPhone 세로는 그대로, iPhone 가로는 기둥(좁아 담당자 이름이 줄고 칩이 잘림 — 칩 nowrap 은 웹과 같은 규칙).
+  6. **(PM) 넓은 화면 월 보기 달력이 위쪽 절반만 쓰고 아래가 빔** — 기둥이 있을 때 달력 줄이 남은 높이를 똑같이 나눠 채운다(웹·안드로이드 `1fr`).
+     칸이 길어져도 고객명 태그는 날짜 바로 밑. 휴대폰 세로는 44pt 그대로.
+  7. **(PM) 넓은 화면 매출에서 30일이면 추이 차트가 일별 목록 밑에 깔려 첫 화면에 안 보임** — 641pt 이상은 웹 데스크톱·안드로이드 태블릿처럼
+     숫자 카드 → 차트·담당자별 → 일별 목록. 휴대폰 세로는 그대로(웹 휴대폰 차례).
 - 결정 필요(고치지 않음): 넓은 iPad 에서 주·3일 블록이 이름만 보임 / 매출 추이 막대가 가늘다(숫자 축이라 `.ratio` 폭은 막대가 사라짐) /
   목록 카드(고객 상세 예약 등)가 화면 끝까지 늘어나 금액이 멀리 떨어짐 /
   좁은 오른쪽 기둥·iPhone 가로에서 칩이 잘리고 담당자 이름이 줄어듦(줄바꿈할지).
-- 영향 파일: `CalendarView.swift`, `GuestConsentView.swift`, `RevenueView.swift`, 버전(`project.yml`·`TAS.xcodeproj`).
+- 영향 파일: `CalendarView.swift`, `GuestConsentView.swift`, `RevenueView.swift`(차트 축·넓은 화면 차례), 버전(`project.yml`·`TAS.xcodeproj`).
 - 확인: 시뮬레이터 iPad (A16)·iPad Pro 13 세로·가로·좁은 창 전/후 스크린샷(세션 scratchpad `shots/before`·`shots/after`) · 유닛 테스트 전체.
 
 ## ✅ 세 플랫폼 공통 UX 세 가지 (`claude/ux-three-fixes`, v0.30.1)
