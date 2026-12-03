@@ -817,8 +817,10 @@ private struct RevenueTrendChart: View {
                 .accessibilityLabel(label(point.index) == "\(point.index)" ? "\(point.index)\(unitLabel)" : label(point.index))
                 .accessibilityValue(formatWon(point.total))
             }
+            // 칸 번호(1~N)는 연속 축이라 그냥 두면 0 에 눈금이 서고(기간 밖 날짜) 마지막 막대가 오른쪽 끝에 붙는다
+            .chartXScale(domain: 0.5...(Double(points.count) + 0.5))
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 6)) { value in
+                AxisMarks(values: axisIndices) { value in
                     AxisGridLine()
                     AxisValueLabel {
                         if let i = value.as(Int.self) { Text(label(i)) }
@@ -847,6 +849,11 @@ private struct RevenueTrendChart: View {
                 }
             }
         }
+    }
+
+    /// 눈금 칸 — 처음부터 6개 안팎으로 고르게(마지막 칸까지 넘지 않게).
+    private var axisIndices: [Int] {
+        Array(stride(from: 1, through: points.count, by: max(1, Int((Double(points.count) / 6).rounded(.up)))))
     }
 
     /// 축 라벨용 금액 축약(만 단위).
