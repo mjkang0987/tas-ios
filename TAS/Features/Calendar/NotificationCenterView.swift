@@ -231,7 +231,7 @@ private struct BookingRequestRow: View {
                 Button { onDecide(.reject) } label: { Text("거절").expandedTapArea(vertical: 14, horizontal: 0) }
                     .buttonStyle(.bordered)
                     .tint(Color.dangerText)
-                Button { onDecide(.approve) } label: { Text("수락").expandedTapArea(vertical: 14, horizontal: 0) }
+                Button { onDecide(.approve) } label: { Text("수락").foregroundStyle(.white).expandedTapArea(vertical: 14, horizontal: 0) }
                     .buttonStyle(.borderedProminent)
                     .tint(.brandFill) // 흰 글자 채움 — 어두운 모드의 밝은 accent 위 흰 글자는 대비가 모자란다
             }

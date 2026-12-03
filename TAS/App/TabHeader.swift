@@ -3,8 +3,11 @@ import SwiftUI
 /// 웹 `Header` 의 종·돋보기를 어느 탭에서 눌러도 같은 곳으로 보낸다 — 알림 센터는 캘린더, 고객 검색은 고객 탭.
 /// 종 표시(처리할 일 수·곧 시작 점)는 예약을 들고 있는 캘린더가 센 값을 같이 쓴다.
 @Observable final class HeaderHub {
-    enum Action { case notifications, search }
+    /// 넓은 화면 왼쪽 메뉴(`WebAside`)의 보기 바꾸기·예약추가·고객추가도 같은 길로 보낸다.
+    enum Action: Equatable { case notifications, search, calendarMode(CalendarView.Mode), createReservation, createCustomer }
     var pending: Action?
+    /// 캘린더가 지금 보여 주는 보기 — 왼쪽 메뉴가 고른 줄을 칠한다.
+    var calendarMode: CalendarView.Mode = .day
     var bellCount = 0
     var bellDot = false
 }
@@ -27,6 +30,7 @@ private struct TabHeaderModifier<Trailing: View>: ViewModifier {
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) {
                 HStack(spacing: 4) {
+                    AsideToggleButton()
                     Text(title)
                         .font(.tasTitle.weight(.bold))
                         .foregroundStyle(Color.textPrimary)
@@ -111,10 +115,18 @@ struct LayerFooter<Buttons: View>: View {
 struct AddPillButton: View {
     let title: String
     let action: () -> Void
+    @Environment(\.webAside) private var webAside
 
     var body: some View {
+        // 넓은 화면은 웹 PC 처럼 왼쪽 메뉴의 예약추가·고객추가가 맡는다(웹 StyledMobileAddPill 은 휴대폰만)
+        if webAside == nil { pill }
+    }
+
+    private var pill: some View {
         Button(action: action) {
             Label(title, systemImage: "plus").font(.tasBody.weight(.semibold))
+                // 흰 글자 고정: 탭 머리가 줄 전체에 진한 글자색을 깔아 보라 위에 진한 글자가 됐었다(웹 흰 글자)
+                .foregroundStyle(.white)
                 .expandedTapArea(vertical: 14, horizontal: 0) // 버튼 모양 여백 밖에서 글자 기준으로 넓혀야 44(글자 약 17 + 위아래 14)
         }
         .buttonStyle(.borderedProminent)

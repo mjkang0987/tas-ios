@@ -80,41 +80,64 @@ struct RootView: View {
 
 /// Primary navigation, mirroring the web app's top-level pages
 /// (캘린더 `/`, 주소록 `/address`, 매출 `/settings/revenue`, 설정 `/menu`).
-/// 웹 `MobileTabBar`와 항목·순서를 맞춘다 — 탭바에 올린 화면은 설정 목록에서 뺀다
+/// 좁은 화면은 웹 `MobileTabBar`와 항목·순서를 맞춘 아래 탭 — 탭바에 올린 화면은 설정 목록에서 뺀다
 /// (웹 `pages/menu.tsx`의 `HIDDEN_IN_MENU`와 같은 규칙).
+/// 넓은 화면(iPad 가로·세로)은 웹 PC 처럼 왼쪽 메뉴(`WebAside`) + 고른 화면 — 웹 641px 이상과 같은 갈림.
 struct MainTabView: View {
     private enum Tab { case calendar, customers, revenue, settings }
     @State private var tab: Tab = .calendar
+    @State private var destination: AsideDestination = .calendar
     @State private var hub = HeaderHub()
+    /// 웹 localStorage `aside-visible` 처럼 접은 상태를 기억한다
+    @AppStorage("aside-visible") private var asideVisible = true
     @Environment(ReminderScheduler.self) private var reminders
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    private var isWide: Bool { sizeClass == .regular }
+    /// 설정 아래 화면(적립금·서비스 등)은 탭 위에 덮어 보인다 — 휴대폰에선 설정 목록에서 밀어 들어가는 화면들
+    private var showsSettingsScreen: Bool { isWide && Self.tab(for: destination) == nil }
 
     var body: some View {
-        TabView(selection: $tab) {
-            CalendarView()
-                .tabItem { Label("캘린더", systemImage: "calendar") }
-                .tag(Tab.calendar)
-
-            CustomersView()
-                .tabItem { Label("고객", systemImage: "person.2") }
-                .tag(Tab.customers)
-
-            RevenueView()
-                .tabItem { Label("매출", systemImage: "wonsign") }
-                .tag(Tab.revenue)
-
-            SettingsView()
-                .tabItem { Label("설정", systemImage: "gearshape") }
-                .tag(Tab.settings)
+        // 넓은·좁은 화면이 같은 TabView 를 쓴다: iPad 창 크기를 바꿔(Split View 등) 갈래가 바뀌어도
+        // 캘린더·고객·매출이 새로 만들어지지 않아 보던 날짜·열린 시트가 그대로다. 넓은 화면은 탭 막대만 숨기고 왼쪽 메뉴를 붙인다.
+        HStack(spacing: 0) {
+            if isWide && asideVisible {
+                WebAside(
+                    destination: $destination,
+                    calendarMode: hub.calendarMode,
+                    onCalendarMode: { hub.pending = .calendarMode($0) },
+                    onCreateReservation: { hub.pending = .createReservation },
+                    onCreateCustomer: { hub.pending = .createCustomer }
+                )
+                .transition(.move(edge: .leading))
+            }
+            ZStack {
+                tabs
+                    .allowsHitTesting(!showsSettingsScreen)
+                    .accessibilityHidden(showsSettingsScreen)
+                if showsSettingsScreen { settingsScreen }
+            }
         }
-        // 넓은 화면(펼친 iPhone Duo·iPad) = 왼쪽 사이드바, 좁은 화면 = 아래 탭바 — 웹 641px 이상 왼쪽 메뉴(Aside)와 같은 갈림.
-        // 직접 그리지 않고 iOS 기본 사이드바를 쓴다(지시자 2026-10-26: iOS 에서 어긋나지 않는 선에서 웹처럼).
-        .sidebarAdaptableTabs()
+        .environment(\.webAside, isWide ? WebAsideControl(isVisible: asideVisible) {
+            withAnimation(.easeInOut(duration: 0.25)) { asideVisible.toggle() }
+        } : nil)
         .environment(hub)
-        // 머리의 종·돋보기 — 알림 센터는 캘린더, 고객 검색은 고객 탭이 연다(받은 탭이 pending 을 비운다)
+        // 메뉴에서 고른 화면 ↔ 탭: 넓은 화면에서 고른 것이 좁아져도 맞는 탭으로, 반대도 같게
+        .onChange(of: destination) { _, dest in
+            if let t = Self.tab(for: dest) { tab = t } else { tab = .settings }
+        }
+        .onChange(of: tab) { _, t in
+            if Self.tab(for: destination) != t, !(t == .settings && Self.tab(for: destination) == nil) {
+                destination = Self.destination(for: t)
+            }
+        }
+        // 머리의 종·돋보기와 왼쪽 메뉴의 동작 — 받는 화면으로 먼저 옮긴다(받은 화면이 pending 을 비운다)
         .onChange(of: hub.pending) { _, action in
             switch action {
-            case .notifications: tab = .calendar
-            case .search: tab = .customers
+            case .notifications, .calendarMode, .createReservation:
+                destination = .calendar
+            case .search, .createCustomer:
+                destination = .customers
             case nil: break
             }
         }
@@ -122,15 +145,74 @@ struct MainTabView: View {
         .task { await reminders.requestAuthorizationIfNeeded() }
         // 예약 알림을 눌러 들어오면 캘린더 탭으로 — 상세는 캘린더가 연다
         .onChange(of: reminders.pendingReservationId) { _, id in
-            if id != nil { tab = .calendar }
+            if id != nil { destination = .calendar }
         }
     }
-}
 
-private extension View {
-    /// iOS 18 부터 — 17 은 지금처럼 탭바(iPad 는 위쪽 탭).
-    @ViewBuilder func sidebarAdaptableTabs() -> some View {
-        if #available(iOS 18.0, *) { tabViewStyle(.sidebarAdaptable) } else { self }
+    private static func tab(for dest: AsideDestination) -> Tab? {
+        switch dest {
+        case .calendar: .calendar
+        case .customers: .customers
+        case .revenue: .revenue
+        case .appSettings: .settings
+        default: nil
+        }
+    }
+
+    private static func destination(for tab: Tab) -> AsideDestination {
+        switch tab {
+        case .calendar: .calendar
+        case .customers: .customers
+        case .revenue: .revenue
+        case .settings: .appSettings
+        }
+    }
+
+    private var tabs: some View {
+        TabView(selection: $tab) {
+            CalendarView()
+                .tabItem { Label("캘린더", systemImage: "calendar") }
+                .tag(Tab.calendar)
+                .toolbar(isWide ? .hidden : .automatic, for: .tabBar)
+
+            CustomersView()
+                .tabItem { Label("고객", systemImage: "person.2") }
+                .tag(Tab.customers)
+                .toolbar(isWide ? .hidden : .automatic, for: .tabBar)
+
+            RevenueView()
+                .tabItem { Label("매출", systemImage: "wonsign") }
+                .tag(Tab.revenue)
+                .toolbar(isWide ? .hidden : .automatic, for: .tabBar)
+
+            SettingsView()
+                .tabItem { Label("설정", systemImage: "gearshape") }
+                .tag(Tab.settings)
+                .toolbar(isWide ? .hidden : .automatic, for: .tabBar)
+        }
+    }
+
+    /// 왼쪽 메뉴 '설정' 아래 화면 — 휴대폰에선 설정 목록에서 밀어 들어가는 화면들.
+    private var settingsScreen: some View {
+        NavigationStack {
+            settingsRoot
+                // 접은 메뉴를 다시 펴는 단추 — 이 화면들은 탭 머리 대신 기본 툴바를 쓴다
+                .toolbar { ToolbarItem(placement: .topBarLeading) { AsideToggleButton() } }
+        }
+        .id(destination)
+    }
+
+    @ViewBuilder private var settingsRoot: some View {
+        switch destination {
+        case .point: PointManageView()
+        case .membership: MembershipsView()
+        case .coupon: CouponsView()
+        case .notice: NoticesView()
+        case .service: ServicesView()
+        case .assignee: AssigneesView()
+        case .account: AccountView()
+        default: EmptyView()
+        }
     }
 }
 

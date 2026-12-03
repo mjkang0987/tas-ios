@@ -8,6 +8,8 @@ struct CalendarView: View {
     @Environment(ReminderScheduler.self) private var reminders
     @Environment(HeaderHub.self) private var hub
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// 넓은 화면 왼쪽 메뉴 — 보기(일~연)는 메뉴가 바꾸므로 머리의 보기 탭은 휴대폰만(웹 MobileViewTabs)
+    @Environment(\.webAside) private var webAside
     @State private var viewModel = CalendarViewModel()
     @State private var selectedDate = Date()
     @State private var selectedAssigneeId: Int?
@@ -134,10 +136,36 @@ struct CalendarView: View {
         .onChange(of: viewModel.state.value?.reservations.count) { _, _ in openPendingReminder() }
         // 다른 탭 머리의 종 — 알림 센터는 여기서 연다
         .onChange(of: hub.pending, initial: true) { _, action in
-            guard action == .notifications else { return }
-            hub.pending = nil
-            activeSheet = .notifications
+            switch action {
+            case .notifications:
+                hub.pending = nil
+                activeSheet = .notifications
+            // 넓은 화면 왼쪽 메뉴 — 웹 Aside 처럼 보기를 바꾸면 오늘로
+            case .calendarMode(let next):
+                hub.pending = nil
+                mode = next
+                selectedDate = Date()
+            case .createReservation:
+                // 담당자·서비스 목록이 있어야 연다 — 불러오는 중이면 남겨 두었다가 다 불러온 뒤에 연다
+                guard viewModel.state.value != nil else { return }
+                hub.pending = nil
+                createDate = nil
+                activeSheet = .create
+            default: break
+            }
         }
+        .onChange(of: viewModel.state.value != nil) { _, loaded in
+            if loaded, hub.pending == .createReservation {
+                hub.pending = nil
+                createDate = nil
+                activeSheet = .create
+            }
+        }
+        // 불러오기에 실패하면 남은 '예약추가'는 버린다(다시 불러온 뒤 갑자기 열리지 않게)
+        .onChange(of: viewModel.state.errorMessage) { _, message in
+            if message != nil, hub.pending == .createReservation { hub.pending = nil }
+        }
+        .onChange(of: mode, initial: true) { _, mode in hub.calendarMode = mode }
         // 다른 탭 머리의 종도 같은 표시 — 예약·요청이 바뀌면 바로, 그 밖엔 1분마다 다시 센다(곧 시작은 시간이 지나며 바뀜)
         .task(id: bellInputs) {
             while !Task.isCancelled {
@@ -178,7 +206,7 @@ struct CalendarView: View {
                 navRow
                 filterRow
             }
-            modePicker
+            if webAside == nil { modePicker }
         }
         .padding(.horizontal, 12)
         .padding(.top, 4)
@@ -189,6 +217,7 @@ struct CalendarView: View {
 
     private var navRow: some View {
         HStack(spacing: 4) {
+            AsideToggleButton()
             periodButtons
             Spacer(minLength: 4)
             headingButton   // 자리가 모자라면 제목 글자가 줄어든다(minimumScaleFactor), 버튼들은 제 크기

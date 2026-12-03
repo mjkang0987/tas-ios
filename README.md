@@ -51,7 +51,8 @@ local HTTP, add an ATS exception (or run the backend over HTTPS).
 ```
 TAS/
   App/                 앱 진입점 · 루트 라우팅 (로그인/게스트 → 온보딩 → 탭) ·
-                       TabHeader(고객·매출·설정 탭 머리 — 웹 Header: 제목·종·돋보기, HeaderHub 로 종은 캘린더 알림·돋보기는 고객 탭 검색칸 포커스) · layerHeader(시트 머리 — 웹 Layer: 왼쪽 제목·테두리 버튼·×) · LayerFooter(시트 바닥 취소·저장 줄) · AddPillButton(머리 '＋ 예약'·'＋ 고객' 보라 알약)
+                       TabHeader(고객·매출·설정 탭 머리 — 웹 Header: 제목·종·돋보기, HeaderHub 로 종은 캘린더 알림·돋보기는 고객 탭 검색칸 포커스) · layerHeader(시트 머리 — 웹 Layer: 왼쪽 제목·테두리 버튼·×) · LayerFooter(시트 바닥 취소·저장 줄) · AddPillButton(머리 '＋ 예약'·'＋ 고객' 보라 알약) ·
+                       WebAside(iPad 등 넓은 화면의 웹 PC 왼쪽 메뉴 — 200pt 어두운 메뉴·접기 버튼 AsideToggleButton, 휴대폰은 아래 탭)
   Core/
     Config/            AppConfig — API base URL · Google 클라이언트 ID
     Networking/        APIClient · TASService · Loadable · APIError
