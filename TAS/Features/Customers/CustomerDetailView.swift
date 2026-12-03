@@ -219,7 +219,6 @@ struct CustomerDetailView: View {
     /// 예약 내역 — 5건씩 더보기(웹 `CustomerReservationCards`).
     @ViewBuilder private var reservationSection: some View {
         let list = CustomerStats.sortedFutureFirst(reservations) // 최근 방문이 먼저(세 플랫폼 공통)
-        let today = KST.dayKey.string(from: Date())
         VStack(alignment: .leading, spacing: 8) {
             title("예약 내역 (\(list.count))")
             if list.isEmpty { empty }
@@ -234,9 +233,8 @@ struct CustomerDetailView: View {
                         assigneeName: rowAssignee?.name,
                         assigneeColor: Color(hex: rowAssignee?.color),
                         showDate: true,
-                        showPrice: true,
-                        // 날짜로 판정한 상태로 덮는다 — `displayState`는 날짜를 몰라 지난 예약도 '예약'으로 그린다.
-                        statusOverride: CustomerStats.effectiveStatus(reservation, today: today)
+                        showPrice: true
+                        // 배지는 웹 ReservationInfoCard 그대로(`displayState` — 결제했으면 '결제완료', 아니면 '예약'·취소·노쇼·신청)
                     )
                 }
                 .buttonStyle(.plain)

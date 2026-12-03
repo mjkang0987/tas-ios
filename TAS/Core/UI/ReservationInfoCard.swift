@@ -139,12 +139,6 @@ struct ReservationInfoCard: View {
 
     private var leading: some View {
         VStack(alignment: .leading, spacing: 1) {
-            if showDate {
-                Text(reservation.date)
-                    .font(.tasXSmall) // 웹 StyledCompactDateLabel 11
-                    .foregroundStyle(Color.textSecondary)
-                    .monospacedDigit()
-            }
             switch timeMode {
             case .hidden:
                 EmptyView()
@@ -161,6 +155,13 @@ struct ReservationInfoCard: View {
                     .monospacedDigit()
                 Text(reservation.endTime)
                     .font(.tasSmall.weight(.bold))
+                    .monospacedDigit()
+            }
+            // 웹 차례 — 시간 아래 날짜
+            if showDate {
+                Text(reservation.date)
+                    .font(.tasXSmall) // 웹 StyledCompactDateLabel 11
+                    .foregroundStyle(Color.textSecondary)
                     .monospacedDigit()
             }
         }
