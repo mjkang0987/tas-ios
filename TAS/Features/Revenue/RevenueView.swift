@@ -637,7 +637,7 @@ struct RevenueView: View {
                 .frame(width: 28, height: 28)
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.dividerLine))
                 .frame(minWidth: 32, minHeight: 44)
-                .contentShape(Rectangle())
+                .expandedTapArea(vertical: 0, horizontal: 6)   // 보이는 칸은 웹 크기, 누르는 폭만 44pt
         }
         .buttonStyle(.plain)
         .accessibilityLabel("매출 내려받기")
@@ -648,7 +648,7 @@ struct RevenueView: View {
             Image(systemName: delta < 0 ? "chevron.left" : "chevron.right")
                 .font(.tasBody.weight(.semibold))
                 .foregroundStyle(Color.textPrimary)
-                .frame(width: 32, height: 44)
+                .frame(width: 44, height: 44)   // 손가락 크기
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(delta < 0 ? "이전 기간" : "다음 기간")
@@ -672,7 +672,7 @@ struct RevenueView: View {
                 .frame(width: 20, height: 20)
                 .overlay(Circle().strokeBorder(Color.dividerLine))
                 .frame(width: 26, height: 44)
-                .contentShape(Rectangle())
+                .expandedTapArea(vertical: 0, horizontal: 9)   // 누르는 폭 44pt
         }
         .buttonStyle(.borderless)
         .accessibilityLabel("집계기준 설명")
@@ -764,6 +764,9 @@ struct RevenueView: View {
             Spacer()
             Text(formatWon(total.total)).font(.tasTitle.weight(.bold)).foregroundStyle(Color.blueText).monospacedDigit()
         }
+        // 화면 아래 붙은 줄이라 큰 글자에서 두 줄로 커지면 목록을 가린다 — 한 줄에 줄여 넣는다
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
         .padding(12)
         .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.borderLine))
@@ -884,7 +887,7 @@ private struct DateBoxButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
-        .accessibilityValue(date.formatted(date: .long, time: .omitted))
+        .accessibilityValue(date.formatted(Date.FormatStyle(date: .long, time: .omitted, timeZone: KST.calendar.timeZone)))   // 칸 글자와 같은 한국 날짜
         .popover(isPresented: $open) {
             DatePicker(title, selection: $date, displayedComponents: .date)
                 .datePickerStyle(.graphical)
