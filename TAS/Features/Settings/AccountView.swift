@@ -39,6 +39,8 @@ struct AccountView: View {
             .padding(.bottom, 24)
         }
         .background(Color(.systemBackground))
+        // 웹 /mypage 처럼 열 때마다 최신 별명·이메일
+        .task { await session.refreshProfile() }
         .navigationTitle("계정 관리")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showDelete) {

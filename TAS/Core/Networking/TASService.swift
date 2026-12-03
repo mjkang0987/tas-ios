@@ -74,6 +74,11 @@ struct TASService {
         let _: OkResponse = try await client.delete("api/account/delete")
     }
 
+    /// 내 정보 — GET /api/account/me. 앱 토큰에는 별명·이메일이 없어 따로 읽는다(웹은 세션에 들어 있다).
+    func fetchMe() async throws -> AccountMe {
+        try await client.get("api/account/me")
+    }
+
     // MARK: - Customers — /api/customers
     func fetchCustomers() async throws -> CustomersResponse {
         if guest.isActive { return guest.customersResponse }
@@ -553,6 +558,15 @@ struct ReservationUpdateEnvelope: Decodable {
 }
 
 /// `{ ok: true }` 형태 응답.
+/// GET /api/account/me 응답(`{ id, nickname, email, storeId, role }`).
+struct AccountMe: Decodable, Equatable {
+    var id: String
+    var nickname: String?
+    var email: String?
+    var storeId: String
+    var role: AppRole
+}
+
 struct OkResponse: Decodable {
     var ok: Bool
 }
