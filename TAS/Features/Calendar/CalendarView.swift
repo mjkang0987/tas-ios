@@ -17,6 +17,8 @@ struct CalendarView: View {
     @State private var bookingRequests = BookingRequestsViewModel()
     /// 월 뷰에서 앞뒤 달 날짜를 누르면 아래 목록만 그날로 — 달력은 보던 달 그대로(안드로이드 `listDateKey`). nil 이면 선택한 날.
     @State private var monthListDate: Date?
+    /// 달력 화면 폭 — 넓으면 월·연 목록을 오른쪽 기둥으로(`calendarAndList`).
+    @State private var contentWidth: CGFloat = 0
     private var listDate: Date { monthListDate ?? selectedDate }
 
     /// 매장 적립률(%) — 판정은 `Store.effectivePointRate` 한 곳에서만 한다.
@@ -68,6 +70,7 @@ struct CalendarView: View {
                     case .year: yearView
                     }
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
             }
             // 큰 제목을 두지 않는다 — 하단 탭바가 이미 '캘린더'라고 말하고 있어 같은 말이
             // 두 번이고, 달력이 세로를 많이 쓰는 화면이라 그 높이가 아깝다.
@@ -260,7 +263,7 @@ struct CalendarView: View {
         let firstOfMonth = cal.date(from: cal.dateComponents([.year, .month], from: selectedDate)) ?? selectedDate
         let month = cal.component(.month, from: firstOfMonth)
 
-        VStack(spacing: 8) {
+        calendarAndList {
             LazyVGrid(columns: gridColumns, spacing: 4) {
                 ForEach(Array(KST.calendarWeekdayLabels.enumerated()), id: \.offset) { i, s in
                     Text(s)
@@ -282,10 +285,28 @@ struct CalendarView: View {
                 }
             }
             .padding(.horizontal, 12)
+        } list: {
+            selectedDayList   // 선택 날짜 예약 리스트
+        }
+    }
 
-            Divider()
-
-            selectedDayList   // 하단: 선택 날짜 예약 리스트
+    /// 웹 `ReservationListSection` 배치 — 641pt 이상이면 목록을 달력 오른쪽 기둥(폭 30%, 200~280pt, 따로 스크롤),
+    /// 그보다 좁으면 달력 밑. 가로 iPad 에서 목록이 달력 밑에 깔리면 세로가 모자라 몇 건 안 보인다.
+    @ViewBuilder private func calendarAndList<C: View, L: View>(@ViewBuilder calendar: () -> C,
+                                                                @ViewBuilder list: () -> L) -> some View {
+        if contentWidth >= 641 {
+            HStack(spacing: 0) {
+                ScrollView { VStack(spacing: 8) { calendar() }.padding(.bottom, 16) }
+                    .frame(maxWidth: .infinity)   // 남는 폭은 달력이 — 안 주면 둘이 가운데로 몰린다
+                Divider()
+                list().frame(width: min(max(contentWidth * 0.3, 200), 280))
+            }
+        } else {
+            VStack(spacing: 8) {
+                calendar()
+                Divider()
+                list()
+            }
         }
     }
 
@@ -420,7 +441,7 @@ struct CalendarView: View {
         let yearPrefix = String(format: "%04d", year)
         let monthly = viewModel.monthlySummaries(yearPrefix: yearPrefix, assigneeId: selectedAssigneeId)
 
-        VStack(spacing: 8) {
+        calendarAndList {
             LazyVGrid(columns: yearColumns, spacing: 8) {
                 ForEach(1...12, id: \.self) { m in
                     let key = String(format: "%04d-%02d", year, m)
@@ -446,10 +467,8 @@ struct CalendarView: View {
                 }
             }
             .padding(.horizontal, 12)
-
-            Divider()
-
-            selectedMonthList(year: year, month: selMonth)  // 하단: 선택 월 예약 리스트
+        } list: {
+            selectedMonthList(year: year, month: selMonth)  // 선택 월 예약 리스트
         }
     }
 
