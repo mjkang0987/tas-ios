@@ -117,19 +117,14 @@ struct ReservationCreateView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(editing == nil ? "예약 추가" : "예약 변경")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("취소") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    // 웹 저장 버튼처럼 보라 채움
-                    Button("저장") { attemptSave() }
-                        .primaryToolbarButton()
-                        .disabled(isSaving)
+            // 웹 예약 추가 레이어 — 머리는 제목 · ×, 취소·저장은 바닥 줄
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                LayerFooter {
+                    Button("취소") { dismiss() }.buttonStyle(.action())
+                    Button("저장") { attemptSave() }.buttonStyle(.action(.primary)).disabled(isSaving)
                 }
             }
+            .layerHeader(editing == nil ? "예약 추가" : "예약 변경", onClose: { dismiss() })
             .onAppear(perform: setupInitial)
             .alert("\(labels.assignee) 겹침", isPresented: $showConflictConfirm) {
                 Button("취소", role: .cancel) {}
