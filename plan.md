@@ -20,6 +20,13 @@
 - 확인: 시뮬레이터(17e 게스트, 시드 + 같은 고객 지난 예약 6건 임시 주입) — 예약 내역 12-03 → 11-20 → 10-15 14:00 → 10-15 10:00 → 09-10,
   더보기 → 08-01·07-01 · 매출 '담당자 전체'·담당자 칩 거르기 · 일/주 보기 1시간 카드 이름이 위에 붙음.
 
+## ✅ App Store iPad 스크린샷 (`claude/ipad-store-screenshots`)
+- 요구(PM 2026-12-03): iPad 13" 칸 스크린샷 6장. Android 폰 캡처 1~6(일 캘린더·예약 상세·고객 목록·고객 상세·매출(그래프)·어두운 월 보기)과 같은 구성,
+  지어낸 예시 데이터, 매출 화면에 '신규 고객 수 0명'이 나오지 않게.
+- 결과: `store/ipad-screenshots/` 6장, 2752×2064(가로) PNG, 알파 없음. 크기는 Apple 'Screenshot specifications'의 13" 칸 허용값.
+  iPad Pro 13-inch (M5) 시뮬레이터 실제 캡처(편집 없음). 앱은 iPad 점검 PR(#71) 화면 기준이라 그 PR 이 먼저 들어가야 실제 앱과 같다.
+- iPhone App Store 스크린샷은 저장소에 없다(`ios-screenshot.yml` 은 CI 확인용 캡처만).
+
 ## ✅ 게스트 이관 뒤 같은 이름 담당자 병합 (`claude/migration-assignee-merge`, v0.30.0)
 - 지시자 2026-10-28 "맞춰줘" — 웹 `GuestMigrationLayer` 'assignee-merge' 단계를 iOS 이관에 넣었다. 안드로이드는 로그인·이관 자체가 없어 해당 없음.
 - 웹: `/api/migrate-local` 응답 `newAssigneeLegacyIds` → `/api/assignees` 를 받아 새 담당자 중 기존과 이름이 같은 쌍을 찾고, 쌍마다 '병합'(기본)/'따로 유지' → 병합은 `/api/assignees/merge`(source=새, target=기존).
