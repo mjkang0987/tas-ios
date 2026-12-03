@@ -51,7 +51,7 @@ local HTTP, add an ATS exception (or run the backend over HTTPS).
 ```
 TAS/
   App/                 앱 진입점 · 루트 라우팅 (로그인/게스트 → 온보딩 → 탭) ·
-                       TabHeader(고객·매출·설정 탭 머리 — 웹 Header: 제목·종·돋보기, HeaderHub 로 종은 캘린더 알림·돋보기는 고객 탭) · AddPillButton(머리 '＋ 예약'·'＋ 고객' 보라 알약)
+                       TabHeader(고객·매출·설정 탭 머리 — 웹 Header: 제목·종·돋보기, HeaderHub 로 종은 캘린더 알림·돋보기는 고객 탭) · layerHeader(시트 머리 — 웹 Layer: 왼쪽 제목·테두리 버튼·×) · LayerFooter(시트 바닥 취소·저장 줄) · AddPillButton(머리 '＋ 예약'·'＋ 고객' 보라 알약)
   Core/
     Config/            AppConfig — API base URL · Google 클라이언트 ID
     Networking/        APIClient · TASService · Loadable · APIError
@@ -88,6 +88,8 @@ TAS/
     Services/          서비스 카탈로그
     Notices/ Coupons/ Memberships/   설정 하위 관리 화면
     Revenue/           매출(웹 휴대폰 배치 — 오늘·7일·30일·기간 · 담당자 · 예약완료/예약매출 · 숫자 카드 2열 · 일별 목록 펼치기 · 아래 추이·담당자별) — 숫자 카드를 누르면 근거 목록(RevenueDetailListView)
+                       칩은 웹 RevenueFilters 모양(FilterChip .fill/.inverse/.outline), 날짜 칸은 테두리 사각 칸 + 기본 달력, 합계 줄은 탭바 위에 붙음,
+                       '다운로드'는 웹 exportRevenueToExcel 과 같은 칸의 CSV 를 공유 시트로(RevenueExport — 예약만, 충전 매출은 웹처럼 빠짐)
     Settings/          웹 /menu 모양 — 머리 카드 · 매장 관리(안에서 영업시간·휴무) · 적립금 · 회원권 · 쿠폰 · 고객 예약 설정 · 공지 · 서비스 · 담당자 · 고객센터 · 로그아웃(게스트는 확인) · 예약 알림
   Resources/           Assets.xcassets (AppIcon, AccentColor)
 TASTests/              유닛 테스트 (XCTest, @testable import TAS)

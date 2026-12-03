@@ -58,29 +58,21 @@ struct CustomerDetailView: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .reportsSheetHeight(content: contentHeight)
-            .navigationTitle(customer.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            // 웹 고객 상세 머리 — 제목 · 수정 · ×
+            .layerHeader(customer.name, onClose: { dismiss() }) {
                 // 웹 머리의 버튼 줄에 없는 합치기는 "…" 메뉴로(지시자 2026-10-23)
                 if !mergeCandidates.isEmpty {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Menu {
-                            Button("다른 고객과 합치기", systemImage: "arrow.triangle.merge") { showMerge = true }
-                        } label: {
-                            Image(systemName: "ellipsis.circle")
-                        }
-                        .accessibilityLabel("더보기")
+                    Menu {
+                        Button("다른 고객과 합치기", systemImage: "arrow.triangle.merge") { showMerge = true }
+                    } label: {
+                        Image(systemName: "ellipsis").expandedTapArea(vertical: 0, horizontal: 6)
                     }
+                    .menuStyle(.button)
+                    .accessibilityLabel("더보기")
                 }
                 if let onEdit {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        // dismiss() 없이 상위 sheet(item:) 값만 .edit로 바꿔 시트를 교체.
-                        Button("수정") { onEdit(customer) }
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }
-                        .accessibilityLabel("닫기")
+                    // dismiss() 없이 상위 sheet(item:) 값만 .edit로 바꿔 시트를 교체.
+                    Button("수정") { onEdit(customer) }
                 }
             }
             .sheet(isPresented: $showPointAdjust) {
@@ -219,7 +211,6 @@ struct CustomerDetailView: View {
     /// 예약 내역 — 5건씩 더보기(웹 `CustomerReservationCards`).
     @ViewBuilder private var reservationSection: some View {
         let list = CustomerStats.sortedFutureFirst(reservations) // 최근 방문이 먼저(세 플랫폼 공통)
-        let today = KST.dayKey.string(from: Date())
         VStack(alignment: .leading, spacing: 8) {
             title("예약 내역 (\(list.count))")
             if list.isEmpty { empty }
@@ -234,9 +225,8 @@ struct CustomerDetailView: View {
                         assigneeName: rowAssignee?.name,
                         assigneeColor: Color(hex: rowAssignee?.color),
                         showDate: true,
-                        showPrice: true,
-                        // 날짜로 판정한 상태로 덮는다 — `displayState`는 날짜를 몰라 지난 예약도 '예약'으로 그린다.
-                        statusOverride: CustomerStats.effectiveStatus(reservation, today: today)
+                        showPrice: true
+                        // 배지는 웹 ReservationInfoCard 그대로(`displayState` — 결제했으면 '결제완료', 아니면 '예약'·취소·노쇼·신청)
                     )
                 }
                 .buttonStyle(.plain)

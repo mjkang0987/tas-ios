@@ -45,6 +45,9 @@ struct ReservationCreateView: View {
     @State private var endTime = Date()
     @State private var isEndManual = false
     @State private var price = 0
+    /// 서비스 상자 — 웹 max-height 200(글자 크기를 따라 늘린다), 처음엔 최대로 두고 내용 높이를 재 줄인다.
+    @ScaledMetric(relativeTo: .body) private var serviceBoxHeight: CGFloat = 200
+    @State private var serviceContentHeight: CGFloat = 200
     @State private var isPriceManual = false
     @State private var memo = ""
     /// 웹 예약경로 — 기본 전화예약, 경로가 없던 옛 예약도 전화예약으로 본다(웹 reservationDetailUtils 와 같다).
@@ -114,19 +117,14 @@ struct ReservationCreateView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(editing == nil ? "예약 추가" : "예약 변경")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("취소") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    // 웹 저장 버튼처럼 보라 채움
-                    Button("저장") { attemptSave() }
-                        .primaryToolbarButton()
-                        .disabled(isSaving)
+            // 웹 예약 추가 레이어 — 머리는 제목 · ×, 취소·저장은 바닥 줄
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                LayerFooter {
+                    Button("취소") { dismiss() }.buttonStyle(.action())
+                    Button("저장") { attemptSave() }.buttonStyle(.action(.primary)).disabled(isSaving)
                 }
             }
+            .layerHeader(editing == nil ? "예약 추가" : "예약 변경", onClose: { dismiss() })
             .onAppear(perform: setupInitial)
             .alert("\(labels.assignee) 겹침", isPresented: $showConflictConfirm) {
                 Button("취소", role: .cancel) {}
@@ -258,29 +256,11 @@ struct ReservationCreateView: View {
     // MARK: - 서비스
 
     /// 서비스 목록을 카테고리 헤더 + 항목으로 평탄화(웹 예약폼: 카테고리별 그룹).
-    private enum ServiceRow: Identifiable {
-        case header(String)
-        case item(ServiceItem)
-        var id: String {
-            switch self {
-            case .header(let c): return "h-\(c)"
-            case .item(let s): return "s-\(s.name)"
-            }
-        }
-    }
-
-    private var serviceRows: [ServiceRow] {
-        var seen = Set<String>()
+    /// 카테고리 차례(처음 나온 순서) → 그 안 서비스 — 웹 ServiceFields 묶음.
+    private var serviceSections: [(category: String, items: [ServiceItem])] {
         var categories: [String] = []
-        for item in catalog where !seen.contains(item.category) {
-            seen.insert(item.category); categories.append(item.category)
-        }
-        var rows: [ServiceRow] = []
-        for category in categories {
-            rows.append(.header(category))
-            for item in catalog where item.category == category { rows.append(.item(item)) }
-        }
-        return rows
+        for item in catalog where !categories.contains(item.category) { categories.append(item.category) }
+        return categories.map { c in (c, catalog.filter { $0.category == c }) }
     }
 
     private var serviceSection: some View {
@@ -289,35 +269,43 @@ struct ReservationCreateView: View {
                 Text("\(labels.service)").font(.tasMedium).foregroundStyle(Color.textSecondary)
                 Spacer()
                 if !selectedServices.isEmpty {
-                    Text("\(totalDuration)분 · \(formatWon(totalPrice))")
+                    Text("\(formatDuration(totalDuration)) / \(formatWon(totalPrice))")   // 웹 요약 '1시간30분 / 50,000원'
                         .font(.tasSmall).foregroundStyle(Color.textSecondary)
                 }
             }
-            // 웹: 테두리 상자 안에 카테고리별 체크 목록
-            VStack(alignment: .leading, spacing: 0) {
+            // 웹: 테두리 상자(최대 높이 200, 안에서 스크롤) 안에 카테고리별 체크 목록, 카테고리 머리는 위에 붙는다
+            ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                 if catalog.isEmpty {
                     Text("등록된 \(labels.service.josa(.iGa)) 없습니다. 설정에서 먼저 추가해주세요.")
                         .font(.tasMedium).foregroundStyle(Color.textSecondary)
                         .padding(.vertical, 10)
                 } else {
-                    ForEach(serviceRows) { row in
-                        switch row {
-                        case .header(let category):
-                            Text(category)
-                                .font(.tasSmall.weight(.semibold))
+                    ForEach(serviceSections, id: \.category) { section in
+                        Section {
+                            ForEach(section.items, id: \.name) { serviceItemRow($0).padding(.horizontal, 8) }
+                        } header: {
+                            // 웹 카테고리 머리 — 11 굵게 회색, 아래 1px 선, 위에 붙음(반투명 흰 바탕)
+                            Text(section.category)
+                                .font(.tasXSmall.weight(.semibold))
                                 .foregroundStyle(Color.textSecondary)
-                                .padding(.top, 8)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(8)
+                                .background(Color(.systemBackground).opacity(0.92))   // 웹 rgba(255,255,255,.7)+blur
+                                .overlay(alignment: .bottom) { Rectangle().fill(Color.dividerLine).frame(height: 1) }
                                 .accessibilityAddTraits(.isHeader)
-                        case .item(let item):
-                            serviceItemRow(item)
                         }
                     }
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.bottom, 4)
+            // 목록이 짧으면 상자도 그만큼만(웹 max-height) — 내용 높이를 재서 200 과 작은 쪽
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { serviceContentHeight = $0 }
+            }
+            .frame(height: min(serviceContentHeight, serviceBoxHeight))
+            .scrollBounceBehavior(.basedOnSize)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.borderLine))
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.dividerLine))
         }
     }
 
@@ -335,8 +323,12 @@ struct ReservationCreateView: View {
                     font: .tasBody
                 )
                 Spacer()
-                Text("\(formatWon(item.price)) · \(item.durationMinutes)분")
-                    .font(.tasSmall).foregroundStyle(Color.textSecondary)
+                // 웹 메타 — 가격(0원이면 생략)과 소요시간을 띄어 쓴다('50,000원 1시간30분')
+                HStack(spacing: 6) {
+                    if item.price > 0 { Text(formatWon(item.price)) }
+                    Text(formatDuration(item.durationMinutes))
+                }
+                .font(.tasXSmall).foregroundStyle(Color.textSecondary)
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -445,7 +437,16 @@ struct ReservationCreateView: View {
     private var priceSection: some View {
         FormField(label: "가격") {
             HStack {
-                TextField("가격", value: $price, format: .number, prompt: Text("0"))
+                // 웹처럼 0 이면 빈칸(자리 글자 없음), 숫자만 받고 비우면 0
+                TextField("가격", text: Binding(
+                    get: { price == 0 ? "" : String(price) },
+                    // ASCII 숫자만(전각·분수 제외). 자릿수가 넘쳐 못 읽으면 이전 값을 둔다 — 0으로 지우지 않게
+                    set: { text in
+                        let digits = text.filter { $0.isASCII && $0.isNumber }
+                        if digits.isEmpty { price = 0 } else if let v = Int(digits) { price = v }
+                    }
+                ), prompt: Text(""))
+                    .multilineTextAlignment(.trailing)
                     .keyboardType(.numberPad)
                     .focused($focusedField, equals: .price)
                     .onChange(of: price) { _, _ in
