@@ -25,6 +25,7 @@ struct SettingsView: View {
     /// 웹 `isSettingsMenuVisible` — 로그인한 직원(오너 아님)은 관리 메뉴를 보지 않는다.
     private var isLoggedInStaff: Bool { session.user.map { $0.role != .owner } ?? false }
     @State private var confirmGuestLogout = false
+    @State private var showGuide = false
 
     var body: some View {
         NavigationStack {
@@ -47,28 +48,35 @@ struct SettingsView: View {
                     .menuCard()
 
                     // 웹 `SETTINGS_SUBMENU` 차례·이름·노출 조건(매출·고객 명단은 아래 탭에 있어 뺀다 — 웹 HIDDEN_IN_MENU)
-                    if !isLoggedInStaff {
+                    // 멤버(스태프)는 웹처럼 계정 관리만 본다
+                    if !isLoggedInStaff || session.user != nil {
                         menuGroup {
-                            menuButton("매장 관리", systemImage: "storefront") { showStoreEdit = true }
-                                .disabled(session.currentStore == nil)
-                            if session.currentStore?.usePointSystem == true {
-                                NavigationLink { PointManageView() } label: { menuRow("적립금 관리", systemImage: "wonsign.circle") }
+                            if !isLoggedInStaff {
+                                menuButton("매장 관리", systemImage: "storefront") { showStoreEdit = true }
+                                    .disabled(session.currentStore == nil)
+                                if session.currentStore?.usePointSystem == true {
+                                    NavigationLink { PointManageView() } label: { menuRow("적립금 관리", systemImage: "wonsign.circle") }
+                                }
+                                if serverFeaturesAvailable, session.currentStore?.useMembershipSystem == true {
+                                    NavigationLink { MembershipsView() } label: { menuRow("회원권 관리", systemImage: "creditcard") }
+                                }
+                                if serverFeaturesAvailable, session.currentStore?.useCouponSystem == true {
+                                    NavigationLink { CouponsView() } label: { menuRow("쿠폰 관리", systemImage: "ticket") }
+                                }
+                                if serverFeaturesAvailable, session.currentStore?.useOnlineBooking == true {
+                                    menuButton("고객 예약 설정", systemImage: "calendar.badge.clock",
+                                               // 토글만 켜고 주소·연락처를 비워두면 공개 예약 페이지가 열리지 않는다.
+                                               note: bookingNeedsSetup ? "설정 필요" : nil) { showBookingSettings = true }
+                                    // 웹처럼 공지는 고객 예약 페이지에 나가는 것이라 온라인예약을 켰을 때만
+                                    NavigationLink { NoticesView() } label: { menuRow("공지사항 관리", systemImage: "megaphone") }
+                                }
+                                NavigationLink { ServicesView() } label: { menuRow("\(session.labels.service) 관리", systemImage: "menucard") }
+                                NavigationLink { AssigneesView() } label: { menuRow("\(session.labels.assignee) 관리", systemImage: "person.text.rectangle") }
                             }
-                            if serverFeaturesAvailable, session.currentStore?.useMembershipSystem == true {
-                                NavigationLink { MembershipsView() } label: { menuRow("회원권 관리", systemImage: "creditcard") }
+                            // 웹 `/mypage` — 로그인한 사람만(게스트는 계정이 없다)
+                            if session.user != nil {
+                                NavigationLink { AccountView() } label: { menuRow("계정 관리", systemImage: "person.crop.circle") }
                             }
-                            if serverFeaturesAvailable, session.currentStore?.useCouponSystem == true {
-                                NavigationLink { CouponsView() } label: { menuRow("쿠폰 관리", systemImage: "ticket") }
-                            }
-                            if serverFeaturesAvailable, session.currentStore?.useOnlineBooking == true {
-                                menuButton("고객 예약 설정", systemImage: "calendar.badge.clock",
-                                           // 토글만 켜고 주소·연락처를 비워두면 공개 예약 페이지가 열리지 않는다.
-                                           note: bookingNeedsSetup ? "설정 필요" : nil) { showBookingSettings = true }
-                                // 웹처럼 공지는 고객 예약 페이지에 나가는 것이라 온라인예약을 켰을 때만
-                                NavigationLink { NoticesView() } label: { menuRow("공지사항 관리", systemImage: "megaphone") }
-                            }
-                            NavigationLink { ServicesView() } label: { menuRow("\(session.labels.service) 관리", systemImage: "menucard") }
-                            NavigationLink { AssigneesView() } label: { menuRow("\(session.labels.assignee) 관리", systemImage: "person.text.rectangle") }
                         }
                     }
 
@@ -78,6 +86,8 @@ struct SettingsView: View {
                                 menuRow("고객센터", systemImage: "envelope")
                             }
                             .accessibilityHint("웹 페이지 열기")
+                            // 웹 '사용 안내' — 캘린더 화면 투어(MAIN_TOUR_STEPS)를 한 장으로
+                            menuButton("사용 안내", systemImage: "questionmark.circle") { showGuide = true }
                             if session.user != nil {
                                 Button { session.signOut() } label: { menuRow("로그아웃", systemImage: "rectangle.portrait.and.arrow.forward", chevron: false) }
                             } else if session.isGuest {
@@ -150,6 +160,7 @@ struct SettingsView: View {
             .tabHeader("설정")
             .toast($toast)
             .task { notificationsDenied = !(await reminders.requestAuthorizationIfNeeded()) }
+            .sheet(isPresented: $showGuide) { GuideView() }
             .sheet(isPresented: $showStoreEdit) {
                 StoreSettingsEditView(onSaved: { toast = Toast(text: $0) }).environment(session)
             }
@@ -208,7 +219,7 @@ extension SettingsView {
     }
 }
 
-private extension View {
+extension View {
     /// 웹 `StyledHeaderCard`·`StyledGroup` — 흰 바탕(어두우면 한 단 밝은 회색) · 1px 옅은 테두리 · 둥글기 8.
     func menuCard() -> some View {
         background(Color(.secondarySystemGroupedBackground))

@@ -85,6 +85,7 @@
 		7C9FD023D3A7B561D6091239 /* DetailStackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 136BA0E72CEE1E8E34A7443C /* DetailStackTests.swift */; };
 		8007874DAE4BBC7969BDA64F /* RevenueViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2AD1E18242D8C7F239FAD39 /* RevenueViewModelTests.swift */; };
 		88B959F268D03AEB2000679A /* GuestStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82D5EBE5EF5D294612FE15E4 /* GuestStore.swift */; };
+		8979FB7A5EFAFBEC936AE621 /* GuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C093E1952E8294AF1141A97 /* GuideView.swift */; };
 		8AF88F4AC421AFFF9FD344E6 /* PageHero.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3335BDB0D1767C6E07D6F71F /* PageHero.swift */; };
 		8C0132640D8E321F1CC9334D /* NoticeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26934AF8F7CB34F5FE2C508E /* NoticeTests.swift */; };
 		8E34F199703A8243036A0005 /* StoreSettingsEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D95164D10CF2DB55D0357C3F /* StoreSettingsEditView.swift */; };
@@ -120,6 +121,7 @@
 		C21A79335B9D978A661EA866 /* ServiceFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E6BB84325151ADD2585D1C5 /* ServiceFormView.swift */; };
 		C4DA301CABC2EF9488A76AED /* MembershipDecodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41B6725465CCDF4C2B5FF161 /* MembershipDecodingTests.swift */; };
 		C90824AC42EF1ECB66E7501F /* TimelineLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE2CD3F7B25215BC1C3A6F7A /* TimelineLayout.swift */; };
+		CA49DF4D1A0C41A2F4F4D0AC /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6437301B859EBD506C493248 /* AccountView.swift */; };
 		CC0DF281A27D513AECB5A6CD /* StoreClosedKindTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79FED8EF6AEAA8E71BE59ADA /* StoreClosedKindTests.swift */; };
 		CE54A8110A20C2410B15FC43 /* FormField.swift in Sources */ = {isa = PBXBuildFile; fileRef = D92680AEED4412E299A69F67 /* FormField.swift */; };
 		CEEE6EE70E3DB98E43B228D1 /* ShopCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47AD35A2930D324720B6ADC8 /* ShopCatalogTests.swift */; };
@@ -167,6 +169,7 @@
 		046BEA357F5697D26285D7F6 /* CalendarMonthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarMonthTests.swift; sourceTree = "<group>"; };
 		0512EA40D355CBDEB8419763 /* StoreClosedStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreClosedStyle.swift; sourceTree = "<group>"; };
 		059A19B44DD79D4C892071E8 /* WeekdayLabelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekdayLabelTests.swift; sourceTree = "<group>"; };
+		0C093E1952E8294AF1141A97 /* GuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideView.swift; sourceTree = "<group>"; };
 		0D5111A10AA59B3865CBEAF5 /* ReservationOverlap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReservationOverlap.swift; sourceTree = "<group>"; };
 		0E70948A9623C035F04F625E /* Reservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reservation.swift; sourceTree = "<group>"; };
 		0F2817DFDCDCDA67A6A0D3D1 /* APIError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIError.swift; sourceTree = "<group>"; };
@@ -216,6 +219,7 @@
 		5F82486F8ECE5C22233EA8BA /* GoogleSignInManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleSignInManager.swift; sourceTree = "<group>"; };
 		6343948F5BDEC4D17DB1612D /* ActionButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionButtonStyle.swift; sourceTree = "<group>"; };
 		63A7021216C257BC7D810457 /* NameSort.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameSort.swift; sourceTree = "<group>"; };
+		6437301B859EBD506C493248 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
 		69AFD8F98987BF68E1DD6DB8 /* ReservationDiffTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReservationDiffTests.swift; sourceTree = "<group>"; };
 		6B71C7A5CA9DB9CEBC6387C1 /* Chosung.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chosung.swift; sourceTree = "<group>"; };
 		6BA3D186ED7933CC3D3B0F66 /* CouponDecodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CouponDecodingTests.swift; sourceTree = "<group>"; };
@@ -462,7 +466,9 @@
 		4A5A5844573A7AEDF33080E8 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				6437301B859EBD506C493248 /* AccountView.swift */,
 				94351DE366FFFDEF2A694141 /* BookingSettingsEditView.swift */,
+				0C093E1952E8294AF1141A97 /* GuideView.swift */,
 				BFFC9F153269AE4FF6C7A605 /* PointManageView.swift */,
 				6E68D54449A4BD8C0297045F /* PointSettingsEditView.swift */,
 				97CCFF3BC11879CFF36EA585 /* SettingsView.swift */,
@@ -838,6 +844,7 @@
 			files = (
 				F6880DFF82246134274EE68D /* APIClient.swift in Sources */,
 				739E9BBDA21C8FC0021C93EF /* APIError.swift in Sources */,
+				CA49DF4D1A0C41A2F4F4D0AC /* AccountView.swift in Sources */,
 				F37AAD6467F33B87DA17C618 /* ActionButtonStyle.swift in Sources */,
 				A8535371AD003926CD36CBDA /* AppConfig.swift in Sources */,
 				52A4DC9CE16031CCCE28E1E9 /* Assignee.swift in Sources */,
@@ -875,6 +882,7 @@
 				43850F60BEC3DB844DB906FE /* GuestOnboardingView.swift in Sources */,
 				AAFE2E14ECABA89290E06D8A /* GuestSnapshot.swift in Sources */,
 				88B959F268D03AEB2000679A /* GuestStore.swift in Sources */,
+				8979FB7A5EFAFBEC936AE621 /* GuideView.swift in Sources */,
 				C06BEDEDEBF9B334D59FD406 /* KST.swift in Sources */,
 				EEC7C4CC23B3A3702C03BA7E /* KeychainTokenStore.swift in Sources */,
 				B8899F3C142898BFF166B5EF /* Loadable.swift in Sources */,
@@ -997,7 +1005,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.35.0;
+				MARKETING_VERSION = 0.36.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1079,7 +1087,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.35.0;
+				MARKETING_VERSION = 0.36.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

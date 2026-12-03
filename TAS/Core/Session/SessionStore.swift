@@ -262,6 +262,18 @@ final class SessionStore {
     }
 
     /// 토큰으로 매장을 조회해 세션 확정. 401이면 토큰 폐기·로그아웃.
+    /// 별명·이메일 채우기 — 웹 세션의 `user.name`(=별명)·`email` 과 같은 값. 실패하면 그대로 둔다(화면은 '-').
+    func refreshProfile() async {
+        guard let current = user, let me = try? await service.fetchMe() else { return }
+        // 기다리는 사이 로그아웃·다른 계정 로그인이 끼면 덮지 않는다
+        guard user?.id == current.id else { return }
+        var updated = current
+        updated.name = me.nickname
+        updated.nickname = me.nickname
+        updated.email = me.email
+        state = .signedIn(updated)
+    }
+
     private func loadSession() async {
         do {
             let store = try await service.fetchStore()
@@ -272,6 +284,8 @@ final class SessionStore {
                 storeId: claims?.storeId ?? store.id,
                 role: claims?.role ?? .staff
             ))
+            // 로그인·이관 흐름이 내 정보 응답을 기다리지 않게 따로 채운다
+            Task { await refreshProfile() }
         } catch APIError.unauthorized {
             keychain.clear()
             currentStore = nil

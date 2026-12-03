@@ -4,6 +4,13 @@ import XCTest
 /// 도메인 모델 디코딩·파생값 테스트 — Store 디코딩(웹 스키마 매핑)과 고객/예약 헬퍼.
 final class ModelDecodingTests: XCTestCase {
 
+    /// GET /api/account/me — 이메일 없는 SNS 계정(null)도 받아야 계정 관리가 '-'로 그린다.
+    func testAccountMeDecodes() throws {
+        let json = Data(#"{"id":"u1","nickname":"별명","email":null,"storeId":"s1","role":"owner"}"#.utf8)
+        let me = try JSONDecoder().decode(AccountMe.self, from: json)
+        XCTAssertEqual(me, AccountMe(id: "u1", nickname: "별명", email: nil, storeId: "s1", role: .owner))
+    }
+
     func testStoreDecodesStoreNameToName() throws {
         let json = Data(#"{"storeName":"테스트샵","shopType":"hair","usePointSystem":true}"#.utf8)
         let store = try JSONDecoder().decode(Store.self, from: json)
