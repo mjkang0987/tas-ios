@@ -79,6 +79,11 @@ struct TASService {
         try await client.get("api/account/me")
     }
 
+    /// 처리위탁 동의 기록 — POST /api/consent(Bearer). 서버가 지금 약관 버전으로 적는다(웹 `/consent`).
+    func agreeToTerms() async throws {
+        let _: OkResponse = try await client.post("api/consent", body: [String: String]())
+    }
+
     // MARK: - Customers — /api/customers
     func fetchCustomers() async throws -> CustomersResponse {
         if guest.isActive { return guest.customersResponse }
@@ -558,13 +563,19 @@ struct ReservationUpdateEnvelope: Decodable {
 }
 
 /// `{ ok: true }` 형태 응답.
-/// GET /api/account/me 응답(`{ id, nickname, email, storeId, role }`).
+/// GET /api/account/me 응답(`{ id, nickname, email, agreedTermsVersion, currentTermsVersion, storeId, role }`).
 struct AccountMe: Decodable, Equatable {
     var id: String
     var nickname: String?
     var email: String?
+    var agreedTermsVersion: String?
+    var currentTermsVersion: String?
     var storeId: String
     var role: AppRole
+
+    /// 손님 데이터를 서버에 올리기 전에 처리위탁 동의를 받아야 하는지(웹 `_app` termsVersion 비교).
+    /// 서버가 버전을 안 주면(옛 서버) 동의 기록을 확인할 수 없으니 받는다.
+    var needsTermsConsent: Bool { agreedTermsVersion == nil || agreedTermsVersion != currentTermsVersion }
 }
 
 struct OkResponse: Decodable {
