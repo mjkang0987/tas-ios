@@ -50,6 +50,62 @@ private struct TabHeaderModifier<Trailing: View>: ViewModifier {
     }
 }
 
+extension View {
+    /// 레이어(시트) 머리 — 웹 `Layer` 머리: 왼쪽 제목(16 굵게) · 오른쪽 테두리 버튼(`trailing`, `.action()` 모양) · 테두리 ×, 아래 1px 선.
+    /// 탭 머리와 같은 이유로 툴바 대신 그린다. 시트 안에서 밀어 들어간 화면은 원래 툴바(뒤로 가기).
+    func layerHeader<Trailing: View>(_ title: String, onClose: @escaping () -> Void,
+                                     @ViewBuilder trailing: () -> Trailing = { EmptyView() }) -> some View {
+        modifier(LayerHeaderModifier(title: title, onClose: onClose, trailing: trailing()))
+    }
+}
+
+private struct LayerHeaderModifier<Trailing: View>: ViewModifier {
+    let title: String
+    let onClose: () -> Void
+    let trailing: Trailing
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                HStack(spacing: 6) {
+                    Text(title)
+                        .font(.tasLarge.weight(.bold))
+                        .foregroundStyle(Color.textPrimary)
+                        .lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 8)
+                    trailing.buttonStyle(.action())
+                    Button(action: onClose) {
+                        Image(systemName: "xmark").font(.tasMedium.weight(.semibold))
+                    }
+                    .buttonStyle(.action())
+                    .accessibilityLabel("닫기")
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 2) // 버튼이 위아래 6씩 누름 여백을 가져 웹 8에서 그만큼 뺀다
+                .background(Color(.systemBackground))
+                .overlay(alignment: .bottom) { Rectangle().fill(Color.dividerLine).frame(height: 1) }
+            }
+    }
+}
+
+/// 레이어 바닥 버튼 줄 — 웹 `Layer` footer: 오른쪽 정렬, 간격 6, 위 1px 선. `.safeAreaInset(edge: .bottom)`에 넣는다.
+struct LayerFooter<Buttons: View>: View {
+    @ViewBuilder let buttons: Buttons
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Spacer(minLength: 0)
+            buttons
+        }
+        // 버튼이 위아래 6씩 누름 여백을 가져 웹 10 14 14에서 그만큼 뺀다
+        .padding(.horizontal, 14).padding(.top, 4).padding(.bottom, 8)
+        .background(Color(.systemBackground))
+        .overlay(alignment: .top) { Rectangle().fill(Color.dividerLine).frame(height: 1) }
+    }
+}
+
 /// 웹 `StyledMobileAddPill` — 머리 오른쪽 보라 알약('＋ 예약'·'＋ 고객'). 캘린더 '＋ 예약'과 같은 모양.
 struct AddPillButton: View {
     let title: String

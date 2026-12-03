@@ -189,23 +189,22 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// [content]·[bottomBar] 는 재어 둔 높이, 머리(끌기 손잡이 + 제목 줄)는 시트마다 같아 상수.
+    /// [content]·[bottomBar] 는 재어 둔 높이, 머리(끌기 손잡이 + `layerHeader`)는 글자 크기만 따라 같다.
     /// 홈 표시줄 자리는 더하지 않는다 — UIKit 시트 높이 칸은 아래 안전 영역을 뺀 값이다.
     func reportsSheetHeight(content: CGFloat, bottomBar: CGFloat = 0) -> some View {
-        modifier(SheetHeightReporter(total: content > 0 ? content + bottomBar + sheetHeaderHeight : 0))
+        modifier(SheetHeightReporter(measured: content > 0 ? content + bottomBar : 0))
     }
 }
 
 private struct SheetHeightReporter: ViewModifier {
-    let total: CGFloat
+    let measured: CGFloat
+    /// 시트 머리 — 끌기 손잡이 자리 + `layerHeader` 줄(실측 46). 머리 버튼 글자(.footnote)를 따라 커진다.
+    @ScaledMetric(relativeTo: .footnote) private var header: CGFloat = 46
     @Environment(\.reportSheetHeight) private var report
     func body(content: Content) -> some View {
-        content.onChange(of: total, initial: true) { _, value in if value > 0 { report(value) } }
+        content.onChange(of: measured > 0 ? measured + header : 0, initial: true) { _, value in if value > 0 { report(value) } }
     }
 }
-
-/// 시트 머리 — 끌기 손잡이 자리 + 가운데 제목 줄(iOS 26 시트 실측 70).
-private let sheetHeaderHeight: CGFloat = 70
 
 /// 시트를 내용 높이 칸 + 전체 칸으로 — 사장님이 끌어 올려 전체로 본 뒤엔 그대로 둔다.
 /// 키보드가 뜨면 전체로 올린다(낮은 칸이면 키보드가 아래 입력칸을 덮는다).
