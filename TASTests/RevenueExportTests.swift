@@ -24,4 +24,13 @@ final class RevenueExportTests: XCTestCase {
         XCTAssertEqual(lines[1], "2026-12-03,목,09:00~10:00,나,\"펌, \"\"특\"\"\",,50000,,완료,")
         XCTAssertEqual(lines[2], "2026-12-01,화,10:00~11:00,가,커트,,40000,\"카드 30,000원, 현금 10,000원\",예약,")
     }
+
+    func testFormulaLikeTextIsNeutralized() {
+        XCTAssertEqual(RevenueExport.plain("=HYPERLINK(\"x\")"), "'=HYPERLINK(\"x\")")
+        XCTAssertEqual(RevenueExport.plain("+82 10"), "'+82 10")
+        XCTAssertEqual(RevenueExport.plain("-1"), "'-1")
+        XCTAssertEqual(RevenueExport.plain("@a"), "'@a")
+        XCTAssertEqual(RevenueExport.plain("홍길동"), "홍길동")
+        XCTAssertEqual(RevenueExport.plain(""), "")
+    }
 }

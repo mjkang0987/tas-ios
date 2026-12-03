@@ -22,9 +22,10 @@ enum RevenueExport {
         for r in sorted {
             let assignee: String = r.assigneeId.map(assigneeName) ?? ""
             let status: String = statusLabels[r.status ?? .active] ?? ""
+            // 사람이 적은 글(고객명·시술·담당자·결제)은 수식으로 읽히지 않게 — 금액은 숫자 그대로
             let line: [String] = [
-                r.date, weekday(r.date), "\(r.startTime)~\(r.endTime)", customerName(r.customerId), r.service,
-                assignee, String(amount(r)), payment(r), status, r.channel?.rawValue ?? "",
+                r.date, weekday(r.date), "\(r.startTime)~\(r.endTime)", plain(customerName(r.customerId)), plain(r.service),
+                plain(assignee), String(amount(r)), plain(payment(r)), status, r.channel?.rawValue ?? "",
             ]
             lines.append(line)
         }
@@ -42,6 +43,12 @@ enum RevenueExport {
             return entries.map { "\($0.method.rawValue) \(formatWon($0.amount))" }.joined(separator: ", ")
         }
         return r.paymentMethod?.rawValue ?? ""
+    }
+
+    /// CSV 수식 주입 막기(OWASP) — `= + - @` 나 탭·CR 로 시작하면 앞에 ' 를 붙여 엑셀이 글로 읽게 한다.
+    static func plain(_ text: String) -> String {
+        guard let first = text.first, "=+-@\t\r".contains(first) else { return text }
+        return "'" + text
     }
 
     private static func escape(_ field: String) -> String {
