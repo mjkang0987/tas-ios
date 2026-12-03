@@ -19,7 +19,8 @@ extension EnvironmentValues {
 }
 
 /// 웹 PC 왼쪽 메뉴 — `Aside.tsx`·`Aside.styles.ts` 를 옮겼다(폭 200, 어두운 바탕, 고른 항목 보라 채움, 예약관리·설정 접기).
-/// 줄 높이는 웹(36·32)보다 큰 44: 손가락으로 누르는 앱이라 누르는 자리 44 를 지킨다(보라 채움은 웹 높이 그대로).
+/// 줄 높이·간격은 웹 그대로: 큰 항목 36, 하위 32, 사이 2 (누르는 자리도 이 높이, 사용자 요청으로 iPad 메뉴만 44 대신 웹 값).
+/// 가로 맞춤: 메뉴 안쪽 좌우 `inset`, 줄 안 `itemPad` → 글자·아이콘 시작선 하나(`textStart`), 하위만 `subIndent` 들임.
 struct WebAside: View {
     @Binding var destination: AsideDestination
     let calendarMode: CalendarView.Mode
@@ -38,6 +39,11 @@ struct WebAside: View {
 
     // 웹 globalStyle `--aside-*`
     static let width: CGFloat = 200
+    private static let inset: CGFloat = 10
+    private static let itemPad: CGFloat = 8
+    private static let textStart = inset + itemPad
+    private static let subIndent: CGFloat = 20 // 웹 StyledSubNavLink padding-left
+    private static let gap: CGFloat = 2 // 웹 StyledNav gap
     private static let background = Color(hex: "#1C1C1E") ?? .black
     private static let text = Color(hex: "#F5F5F7") ?? .white
     private static let divider = Color.white.opacity(0.12)
@@ -50,14 +56,14 @@ struct WebAside: View {
             Image("LogoWhite")
                 .resizable().scaledToFit()
                 .frame(height: 30)
-                .padding(.horizontal, 10)
+                .padding(.leading, Self.textStart - 4) // 로고 SVG 안쪽 왼쪽 빈자리(약 4) 만큼 당겨 글자 시작선에 맞춤
                 .frame(height: 48, alignment: .leading)
                 .accessibilityLabel("TAS")
             identity
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     nav
-                    divider
+                    divider.padding(.horizontal, Self.inset)
                     bottomItems
                 }
             }
@@ -84,7 +90,8 @@ struct WebAside: View {
             Text(name)
                 .font(.tasXSmall.weight(.medium))
                 .opacity(0.6)
-                .padding(.horizontal, 10)
+                .padding(.leading, Self.textStart)
+                .padding(.trailing, Self.inset)
                 .padding(.bottom, 6)
         }
         VStack(alignment: .leading, spacing: 2) {
@@ -94,18 +101,21 @@ struct WebAside: View {
                 Text(email).font(.tasXSmall).opacity(0.7).lineLimit(1)
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.leading, Self.textStart)
+        .padding(.trailing, Self.inset)
         .padding(.bottom, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .bottom) {
-            if session.user != nil { Rectangle().fill(Self.divider).frame(height: 1) }
+            if session.user != nil {
+                Rectangle().fill(Self.divider).frame(height: 1).padding(.horizontal, Self.inset)
+            }
         }
     }
 
-    // MARK: 메뉴 (웹 StyledNav: 위 8, 오른쪽 10, 왼쪽 0)
+    // MARK: 메뉴 (웹 StyledNav 위 8. 웹은 왼쪽 0 이지만 앱은 보라 칸이 양옆에서 뜨게 좌우 같은 inset)
 
     private var nav: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Self.gap) {
             accordion("예약관리", icon: "calendarManage", isOpen: $reservationOpen) {
                 ForEach(CalendarView.Mode.allCases, id: \.self) { mode in
                     subItem(Self.modeTitle(mode), icon: Self.modeIcon(mode),
@@ -117,11 +127,11 @@ struct WebAside: View {
             }
             divider
             // 웹 StyledCreateButton — 채움 없이 흰 글자
-            plainItem("예약추가", icon: "create", leading: 8, dimmed: false) {
+            plainItem("예약추가", icon: "create", dimmed: false) {
                 destination = .calendar
                 onCreateReservation()
             }
-            plainItem("고객추가", icon: "customerAdd", leading: 8, dimmed: false) {
+            plainItem("고객추가", icon: "customerAdd", dimmed: false) {
                 destination = .customers
                 onCreateCustomer()
             }
@@ -129,7 +139,7 @@ struct WebAside: View {
             accordion("설정", icon: "settings", isOpen: $settingsOpen) { settingsItems }
         }
         .padding(.top, 8)
-        .padding(.trailing, 10)
+        .padding(.horizontal, Self.inset)
     }
 
     /// 웹 `SETTINGS_SUBMENU` 차례·노출 조건(`isSettingsMenuVisible`). 앱에 화면이 없는 안내 메시지·네이버·SNS·멤버는 뺀다.
@@ -166,14 +176,14 @@ struct WebAside: View {
     // MARK: 아래 (웹 StyledInquiryLink · StyledHelpButton · StyledLogoutButton · StyledLegalLinks)
 
     private var bottomItems: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Self.gap) {
             Link(destination: AppConfig.apiBaseURL.appending(path: "inquiry")) {
-                rowLabel("고객센터", icon: "inquiry", leading: 10)
+                rowLabel("고객센터", icon: "inquiry")
             }
             .opacity(0.7)
             .accessibilityHint("웹 페이지 열기")
-            plainItem("사용 안내", icon: "guide", leading: 10, dimmed: true) { showGuide = true }
-            plainItem("로그아웃", icon: "logout", leading: 10, dimmed: true) {
+            plainItem("사용 안내", icon: "guide", dimmed: true) { showGuide = true }
+            plainItem("로그아웃", icon: "logout", dimmed: true) {
                 if session.isGuest { confirmGuestLogout = true } else { session.signOut() }
             }
             // 웹 AsideGuestLogout 문구 — 게스트 데이터는 이 기기에만 있어 지우면 되돌릴 수 없다
@@ -191,6 +201,7 @@ struct WebAside: View {
             .padding(.top, 6)
             .padding(.bottom, 12)
         }
+        .padding(.horizontal, Self.inset)
     }
 
     // MARK: 줄 모양
@@ -202,7 +213,7 @@ struct WebAside: View {
     /// 웹 StyledAccordionToggle — 왼쪽 아이콘·이름, 오른쪽 꺾쇠(펼치면 위, 접으면 아래).
     private func accordion<Content: View>(_ title: String, icon: String, isOpen: Binding<Bool>,
                                           @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Self.gap) {
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) { isOpen.wrappedValue.toggle() }
             } label: {
@@ -215,8 +226,8 @@ struct WebAside: View {
                         .rotationEffect(.degrees(isOpen.wrappedValue ? 270 : 90))
                 }
                 .font(.tasSmall.weight(.medium))
-                .padding(.horizontal, 8)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .padding(.horizontal, Self.itemPad)
+                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -225,7 +236,7 @@ struct WebAside: View {
         }
     }
 
-    /// 웹 StyledSubNavLink — 왼쪽 20 들임, 고르면 보라 채움·흰 글자, 아니면 흐리게(0.8).
+    /// 웹 StyledSubNavLink — 높이 32, 왼쪽 20 들임, 고르면 보라 채움·흰 글자, 아니면 흐리게(0.8).
     private func subItem(_ title: String, icon: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
@@ -233,33 +244,31 @@ struct WebAside: View {
                 Text(title).lineLimit(1)
             }
             .font(.tasSmall.weight(.medium))
-            .padding(.leading, 20)
-            .padding(.trailing, 8)
+            .padding(.leading, Self.subIndent)
+            .padding(.trailing, Self.itemPad)
             .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
             .background(active ? Color.brandFill : .clear, in: RoundedRectangle(cornerRadius: 6))
             .opacity(active ? 1 : 0.8)
-            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 
-    private func plainItem(_ title: String, icon: String, leading: CGFloat, dimmed: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) { rowLabel(title, icon: icon, leading: leading) }
+    private func plainItem(_ title: String, icon: String, dimmed: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) { rowLabel(title, icon: icon) }
             .buttonStyle(.plain)
             .opacity(dimmed ? 0.7 : 1)
     }
 
-    private func rowLabel(_ title: String, icon: String, leading: CGFloat) -> some View {
+    private func rowLabel(_ title: String, icon: String) -> some View {
         HStack(spacing: 8) {
             menuIcon(icon)
             Text(title).lineLimit(1)
         }
         .font(.tasSmall.weight(.medium))
-        .padding(.leading, leading)
-        .padding(.trailing, 8)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .padding(.horizontal, Self.itemPad)
+        .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
         .contentShape(Rectangle())
     }
 
@@ -268,7 +277,7 @@ struct WebAside: View {
             Text(title)
                 .font(.tasTiny)
                 .opacity(0.55)
-                .padding(.horizontal, 10)
+                .padding(.horizontal, Self.itemPad)
                 .frame(minHeight: 32, alignment: .leading)
                 .contentShape(Rectangle())
         }
