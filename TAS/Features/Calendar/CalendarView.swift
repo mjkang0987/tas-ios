@@ -19,6 +19,8 @@ struct CalendarView: View {
     @State private var monthListDate: Date?
     /// 달력 화면 폭 — 넓으면 월·연 목록을 오른쪽 기둥으로(`calendarAndList`).
     @State private var contentWidth: CGFloat = 0
+    /// 오른쪽 기둥일 때 달력 칸의 보이는 높이 — 월 보기 줄이 이 높이를 나눠 채운다(웹 `1fr`).
+    @State private var calendarHeight: CGFloat = 0
     private var listDate: Date { monthListDate ?? selectedDate }
 
     /// 매장 적립률(%) — 판정은 `Store.effectivePointRate` 한 곳에서만 한다.
@@ -262,6 +264,8 @@ struct CalendarView: View {
         let cal = KST.calendar
         let firstOfMonth = cal.date(from: cal.dateComponents([.year, .month], from: selectedDate)) ?? selectedDate
         let month = cal.component(.month, from: firstOfMonth)
+        let dates = Self.monthGridDates(firstOfMonth)
+        let cellHeight = monthCellHeight(rows: max(1, dates.count / 7))
 
         calendarAndList {
             LazyVGrid(columns: gridColumns, spacing: 4) {
@@ -275,12 +279,13 @@ struct CalendarView: View {
             .padding(.horizontal, 12)
 
             LazyVGrid(columns: gridColumns, spacing: 4) {
-                ForEach(Self.monthGridDates(firstOfMonth), id: \.self) { date in
+                ForEach(dates, id: \.self) { date in
                     let key = KST.dayKey.string(from: date)
                     monthDayCell(date: date, key: key,
                                  inMonth: cal.component(.month, from: date) == month,
                                  isToday: cal.isDateInToday(date),
-                                 isSelected: cal.isDate(date, inSameDayAs: listDate))
+                                 isSelected: cal.isDate(date, inSameDayAs: listDate),
+                                 minHeight: cellHeight)
                         .storeClosed(closedKind(key))
                 }
             }
@@ -298,6 +303,7 @@ struct CalendarView: View {
             HStack(spacing: 0) {
                 ScrollView { VStack(spacing: 8) { calendar() }.padding(.bottom, 16) }
                     .frame(maxWidth: .infinity)   // 남는 폭은 달력이 — 안 주면 둘이 가운데로 몰린다
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { calendarHeight = $0 }
                 Divider()
                 list().frame(width: min(max(contentWidth * 0.3, 200), 280))
             }
@@ -308,6 +314,14 @@ struct CalendarView: View {
                 list()
             }
         }
+    }
+
+    /// 월 보기 칸 높이 — 오른쪽 기둥이 있으면 줄이 남은 높이를 똑같이 나눈다(웹·안드로이드 `1fr`).
+    /// 요일 줄·간격 몫(약 48pt)을 빼고 나눈다. 휴대폰 세로(기둥 없음)는 44 그대로.
+    private func monthCellHeight(rows: Int) -> CGFloat {
+        guard contentWidth >= 641, calendarHeight > 0 else { return 44 }
+        let spare = calendarHeight - 48 - 4 * CGFloat(rows - 1)
+        return max(44, (spare / CGFloat(rows)).rounded(.down))
     }
 
     /// 달력 칸 날짜 — 1일이 든 주의 일요일부터 말일이 든 주의 토요일까지(4~6주). 앞뒤 달 날짜도 채운다(웹 `Days`·안드로이드 `monthGrid`).
@@ -323,24 +337,26 @@ struct CalendarView: View {
 
     /// 칸 하나 — 웹 `Num`·`ReservationList`(모바일 이름 1개): 예약 1건이면 고객명 태그(누르면 그 예약), 2건 이상이면 건수.
     /// 앞뒤 달 날짜는 'M/D' 흐린 글자 — 누르면 아래 목록만 그날로.
-    private func monthDayCell(date: Date, key: String, inMonth: Bool, isToday: Bool, isSelected: Bool) -> some View {
+    private func monthDayCell(date: Date, key: String, inMonth: Bool, isToday: Bool, isSelected: Bool,
+                              minHeight: CGFloat = 44) -> some View {
         let cal = KST.calendar
         let items = viewModel.reservations(on: key, assigneeId: selectedAssigneeId)
         let day = cal.component(.day, from: date)
         let month = cal.component(.month, from: date)
         let single = items.count == 1 ? items.first : nil
+        let dayNumber = Text(inMonth ? "\(day)" : "\(month)/\(day)")
+            .font(.tasBody.weight(isSelected ? .bold : .regular))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .padding(.horizontal, inMonth ? 0 : 4)
+            .frame(minWidth: 28, minHeight: 28)
+            .background(isSelected ? Color.brandFill : (isToday ? Color.accentColor.opacity(0.18) : Color.clear), in: Capsule())
+            .foregroundStyle(isSelected ? Color.white : (inMonth ? Color.textPrimary : Color.textSecondary))
         return Button {
             if inMonth { selectedDate = date; monthListDate = nil } else { monthListDate = date }
         } label: {
             VStack(spacing: 2) {
-                Text(inMonth ? "\(day)" : "\(month)/\(day)")
-                    .font(.tasBody.weight(isSelected ? .bold : .regular))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .padding(.horizontal, inMonth ? 0 : 4)
-                    .frame(minWidth: 28, minHeight: 28)
-                    .background(isSelected ? Color.brandFill : (isToday ? Color.accentColor.opacity(0.18) : Color.clear), in: Capsule())
-                    .foregroundStyle(isSelected ? Color.white : (inMonth ? Color.textPrimary : Color.textSecondary))
+                dayNumber
                 if items.count > 1 {
                     Text("\(items.count)").font(.caption2.weight(.semibold)).foregroundStyle(Color.accentColor)
                 } else if let single {
@@ -350,18 +366,22 @@ struct CalendarView: View {
                     Text(" ").font(.caption2)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .top)
+            .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .top)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(month)월 \(day)일" + (items.isEmpty ? "" : ", 예약 \(items.count)건"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .overlay(alignment: .bottom) {
+        .overlay(alignment: .top) {
             if let single {
-                Button { activeSheet = .detail(single.id) } label: { monthNameTag(single) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(viewModel.customerName(single.customerId)) 예약" + (single.isInactive ? ", \(single.isNoshow ? "노쇼" : "취소")" : ""))
-                    .accessibilityHint("예약 상세 열기")
+                // 칸이 길어져도(넓은 화면) 태그는 날짜 바로 밑 — 날짜 자리만큼 비우고 얹는다
+                VStack(spacing: 2) {
+                    dayNumber.hidden()
+                    Button { activeSheet = .detail(single.id) } label: { monthNameTag(single) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(viewModel.customerName(single.customerId)) 예약" + (single.isInactive ? ", \(single.isNoshow ? "노쇼" : "취소")" : ""))
+                        .accessibilityHint("예약 상세 열기")
+                }
             }
         }
     }
