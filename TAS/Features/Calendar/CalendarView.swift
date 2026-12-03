@@ -433,6 +433,8 @@ struct CalendarView: View {
                 Text(formatWon(s.total)).font(.caption2).foregroundStyle(Color.textSecondary).lineLimit(1).minimumScaleFactor(0.7)
             } else {
                 Text("–").font(.caption2).foregroundStyle(Color.textSecondary)
+                // 예약 있는 달과 같은 줄 수 — 한 줄에 섞이면 짧은 카드가 가운데 떠 보인다(iPad 연 보기)
+                Text(" ").font(.caption2).accessibilityHidden(true)
             }
         }
         .padding(.top, 6)
