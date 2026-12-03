@@ -6,7 +6,6 @@ struct SettingsView: View {
     @Environment(ReminderScheduler.self) private var reminders
     @State private var notificationsDenied = false
     @State private var showStoreEdit = false
-    @State private var showHoursEdit = false
     @State private var showBookingSettings = false
     @State private var toast: Toast?
 
@@ -55,9 +54,6 @@ struct SettingsView: View {
                             if !isLoggedInStaff {
                                 menuButton("매장 관리", systemImage: "storefront") { showStoreEdit = true }
                                     .disabled(session.currentStore == nil)
-                                // 웹은 매장 관리 한 화면에 영업시간·휴무까지 — 앱은 편집 화면이 둘이라 바로 아래에 둔다
-                                menuButton("영업시간·휴무", systemImage: "clock") { showHoursEdit = true }
-                                    .disabled(session.currentStore == nil)
                                 if session.currentStore?.usePointSystem == true {
                                     NavigationLink { PointManageView() } label: { menuRow("적립금 관리", systemImage: "wonsign.circle") }
                                 }
@@ -98,9 +94,12 @@ struct SettingsView: View {
                                 // 웹처럼 한 번 묻는다 — 게스트 데이터는 이 기기에만 있어 지우면 되돌릴 수 없다
                                 Button { confirmGuestLogout = true } label: { menuRow("로그아웃", systemImage: "rectangle.portrait.and.arrow.forward", chevron: false) }
                                     // 누른 줄에 붙여야 묻는 창이 그 줄을 가리킨다
-                                    .confirmationDialog("게스트 데이터를 모두 지우고 로그아웃할까요?", isPresented: $confirmGuestLogout, titleVisibility: .visible) {
-                                        Button("삭제하고 로그아웃", role: .destructive) { session.logoutGuest() }
+                                    // 웹 AsideGuestLogout 문구
+                                    .alert("로그아웃할까요?", isPresented: $confirmGuestLogout) {
                                         Button("취소", role: .cancel) {}
+                                        Button("로그아웃", role: .destructive) { session.logoutGuest() }
+                                    } message: {
+                                        Text("이 기기에 저장된 예약·서비스·담당자·고객명단이 모두 삭제되며, 되돌릴 수 없습니다.")
                                     }
                             }
                         }
@@ -165,9 +164,6 @@ struct SettingsView: View {
             .sheet(isPresented: $showStoreEdit) {
                 StoreSettingsEditView(onSaved: { toast = Toast(text: $0) }).environment(session)
             }
-            .sheet(isPresented: $showHoursEdit) {
-                StoreHoursEditView(onSaved: { toast = Toast(text: $0) }).environment(session)
-            }
             .sheet(isPresented: $showBookingSettings) {
                 BookingSettingsEditView().environment(session)
             }
@@ -179,7 +175,7 @@ extension SettingsView {
     /// 웹 `StyledRowIcon` — 30pt 연보라 네모(둥글기 6) 안 보라 아이콘.
     private func menuIcon(_ systemImage: String) -> some View {
         Image(systemName: systemImage)
-            .font(.system(size: 16))
+            .font(.system(size: 17)) // 웹 18px 선 아이콘 — SF 는 같은 크기에서 더 커 보여 한 단계 낮춘다
             .foregroundStyle(Color.accentColor)
             .frame(width: 30, height: 30)
             .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))

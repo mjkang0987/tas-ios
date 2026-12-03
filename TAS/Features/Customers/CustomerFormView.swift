@@ -28,6 +28,7 @@ struct CustomerFormView: View {
     private static let telPattern = "^01[016789]\\d{7,8}$"
 
     @State private var contentHeight: CGFloat = 0
+    @State private var footerHeight: CGFloat = 0
 
     var body: some View {
         NavigationStack {
@@ -67,21 +68,18 @@ struct CustomerFormView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
-            // 상세에서 열면 내용 높이만큼(고객 상세와 같은 시트)
-            .reportsSheetHeight(content: contentHeight)
-            .navigationTitle(editing == nil ? "고객 등록" : "고객 수정")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("취소") { dismiss() }
+            // 웹 고객 추가 레이어 — 머리는 제목 · ×, 취소·추가(저장)는 바닥 줄
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                LayerFooter {
+                    Button("취소") { dismiss() }.buttonStyle(.action())
+                    Button(editing == nil ? "추가" : "저장") { Task { await save() } }
+                        .buttonStyle(.action(.primary)).disabled(isSaving)
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    // 웹 저장 버튼처럼 보라 채움
-                    Button("저장") { Task { await save() } }
-                        .primaryToolbarButton()
-                        .disabled(isSaving)
-                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
             }
+            // 상세에서 열면 내용 높이만큼(고객 상세와 같은 시트)
+            .reportsSheetHeight(content: contentHeight, bottomBar: footerHeight)
+            .layerHeader(editing == nil ? "고객 등록" : "고객 수정", onClose: { dismiss() })
             .onAppear(perform: setup)
         }
     }

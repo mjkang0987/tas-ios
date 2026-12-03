@@ -20,6 +20,9 @@ struct StoreSettingsEditView: View {
     @State private var useOnlineBooking = false
     @State private var errorMessage: String?
     @State private var isSaving = false
+    @State private var showHours = false
+    /// 영업시간 저장 결과는 이 시트 위에 띄운다 — 설정 화면은 이 시트 뒤라 안 보인다.
+    @State private var toast: Toast?
 
     var body: some View {
         NavigationStack {
@@ -36,6 +39,16 @@ struct StoreSettingsEditView: View {
                             }
                         }
                     }
+                }
+
+                // 웹은 매장 관리 한 화면 안에 영업시간·휴무 — 앱은 편집이 따로라 여기서 연다
+                Section {
+                    Button { showHours = true } label: {
+                        LabeledContent("영업시간·휴무") { Image(systemName: "chevron.right").foregroundStyle(Color.textTertiary).accessibilityHidden(true) }
+                    }
+                    .foregroundStyle(Color.textPrimary)
+                } footer: {
+                    Text("영업시간과 휴업일을 설정합니다.")
                 }
 
                 Section {
@@ -61,7 +74,7 @@ struct StoreSettingsEditView: View {
                     Section { Text(errorMessage).font(.footnote).foregroundStyle(Color.dangerText) }
                 }
             }
-            .navigationTitle("매장 정보")
+            .navigationTitle("매장 관리") // 웹 메뉴 이름과 같게
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -73,6 +86,10 @@ struct StoreSettingsEditView: View {
                 }
             }
             .onAppear(perform: setup)
+            .toast($toast)
+            .sheet(isPresented: $showHours) {
+                StoreHoursEditView(onSaved: { toast = Toast(text: $0) }).environment(session)
+            }
         }
     }
 
