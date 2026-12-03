@@ -16,9 +16,12 @@ struct DayTimelineView: View {
     var isNewCustomer: (Reservation) -> Bool = { _ in false }
     /// 오늘이면 현재 시각 선을 얹는다.
     var isToday: Bool = false
+    /// 휴무면 시간축 바탕에 틴트(웹 `Timeline` storeClosedCss — 표시 전용).
+    var closedKind: StoreClosedKind?
 
     // 칸·블록 치수는 글자 크기를 따라간다 — 고정이면 큰 글자에서 시각·이름이 블록 밖으로 잘린다.
-    @ScaledMetric(relativeTo: .caption2) private var hourHeight: CGFloat = 56
+    // 웹 시간당 100px(timeline-scale `hourHeightForUnit`, 15분 이상 단위)
+    @ScaledMetric(relativeTo: .caption2) private var hourHeight: CGFloat = 100
     private let gutterWidth: CGFloat = 40
     private let laneSpacing: CGFloat = 3
     /// 레인 하나가 가질 최소 폭. 겹침이 많아 이보다 좁아져야 할 상황이면 좁히지 않고
@@ -26,8 +29,8 @@ struct DayTimelineView: View {
     /// 아무 정보도 없는 말줄임이 되어, 한 줄을 먹으면서 읽히지는 않는다.
     @ScaledMetric(relativeTo: .caption2) private var minLaneWidth: CGFloat = 104
     @ScaledMetric(relativeTo: .caption2) private var minBlockHeight: CGFloat = 26
-    /// 칩 줄까지 보이는 블록 높이 — 글자가 커지면 같이 커진다.
-    @ScaledMetric(relativeTo: .caption2) private var chipMinHeight: CGFloat = 54
+    /// 칩 줄까지 보이는 블록 높이 — 웹 `FULL_MIN_HEIGHT`(50): 가장 흔한 30분 카드(50pt)에도 칩이 든다. 글자가 커지면 같이 커진다.
+    @ScaledMetric(relativeTo: .caption2) private var chipMinHeight: CGFloat = 48
     private var ptPerMin: CGFloat { hourHeight / 60 }
     private var axisStartMin: Int { startHour * 60 }
     private var totalHeight: CGFloat { CGFloat(max(1, endHour - startHour)) * hourHeight }
@@ -42,6 +45,8 @@ struct DayTimelineView: View {
                     // 다 들어가는 날은 내용 폭 = 화면 폭이라 스크롤이 생기지 않는다.
                     ScrollView(.horizontal, showsIndicators: false) {
                         ZStack(alignment: .topLeading) {
+                            Color.clear.frame(width: width, height: totalHeight)
+                                .storeClosed(closedKind, cornerRadius: 0)
                             // 시간 구분선
                             ForEach(0...(endHour - startHour), id: \.self) { i in
                                 Rectangle()

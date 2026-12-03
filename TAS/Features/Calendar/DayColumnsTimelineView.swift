@@ -23,7 +23,8 @@ struct DayColumnsTimelineView: View {
     var onSelectDay: ((String) -> Void)? = nil
 
     // 칸·블록 치수는 글자 크기를 따라간다 — 고정이면 큰 글자에서 시각·이름이 블록 밖으로 잘린다.
-    @ScaledMetric(relativeTo: .caption2) private var hourHeight: CGFloat = 56
+    // 웹 시간당 100px(일 뷰와 같은 눈금)
+    @ScaledMetric(relativeTo: .caption2) private var hourHeight: CGFloat = 100
     private let gutterWidth: CGFloat = 40
     @ScaledMetric(relativeTo: .caption2) private var laneWidth: CGFloat = 64         // 한글 세 글자가 말줄임 없이 들어가는 폭
     private let laneSpacing: CGFloat = 2
@@ -106,9 +107,10 @@ struct DayColumnsTimelineView: View {
             Button {
                 onSelectDay?(key)
             } label: {
+                // 웹 주 머리 — 굵은 검정, 오늘 보라, 지난 날 회색
                 Text(header(key, index))
-                    .font(.caption2.weight(key == todayKey ? .bold : .regular))
-                    .foregroundStyle(key == todayKey ? Color.accentColor : Color.textSecondary)
+                    .font(.tasMedium.weight(.bold))
+                    .foregroundStyle(key == todayKey ? Color.accentColor : (key < todayKey ? Color.textTertiary : Color.textPrimary))
                     .lineLimit(1)
                     .frame(width: width, height: headerHeight)
                     .contentShape(Rectangle())

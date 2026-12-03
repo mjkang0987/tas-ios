@@ -6,13 +6,15 @@ struct CalendarView: View {
 
     @Environment(SessionStore.self) private var session
     @Environment(ReminderScheduler.self) private var reminders
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(HeaderHub.self) private var hub
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel = CalendarViewModel()
     @State private var selectedDate = Date()
     @State private var selectedAssigneeId: Int?
     @State private var mode: Mode = .day
+    @State private var showDatePicker = false
+    /// 월 목록 머리 '＋'로 연 등록의 날짜(그날로 연다) — 없으면 보고 있는 날짜.
+    @State private var createDate: Date?
     @State private var activeSheet: ActiveSheet?
     /// 알림 종의 예약 요청 — 툴바 버튼의 `.task` 는 안 돌 때가 있어(UIKit 바 버튼 호스팅) 캘린더가 들고 읽는다.
     @State private var bookingRequests = BookingRequestsViewModel()
@@ -60,11 +62,10 @@ struct CalendarView: View {
 
     var body: some View {
         NavigationStack {
-            LoadableView(state: viewModel.state, loadingText: "예약 불러오는 중…") { _ in
-                VStack(spacing: 0) {
-                    if periodInContent && !periodInFilterRow { periodBar }
-                    modePicker
-                    assigneeFilterBar
+            // 머리는 불러오는 중·실패에도 남긴다(종·날짜 이동) — 툴바였을 때와 같다
+            VStack(spacing: 0) {
+                calendarHeader
+                LoadableView(state: viewModel.state, loadingText: "예약 불러오는 중…") { _ in
                     switch mode {
                     case .day: dayList
                     case .three: threeList
@@ -73,29 +74,11 @@ struct CalendarView: View {
                     case .year: yearView
                     }
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
+                .frame(maxHeight: .infinity)
             }
-            // 큰 제목을 두지 않는다 — 하단 탭바가 이미 '캘린더'라고 말하고 있어 같은 말이
-            // 두 번이고, 달력이 세로를 많이 쓰는 화면이라 그 높이가 아깝다.
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                // 웹 헤더처럼 좌우 이동을 날짜 왼쪽에 둔다 — 뷰마다 따로 머리줄을 두면
-                // 같은 조작이 화면마다 다른 자리에 있고 세로도 그만큼 먹는다.
-                // 툴바가 ⋯ 로 접히면 그 메뉴엔 '오늘'만 남아 이전·다음·날짜에 못 닿는다 — 그럴 땐 화면 맨 위 줄(periodBar)로 내린다.
-                if !periodInContent {
-                    ToolbarItemGroup(placement: .topBarLeading) { periodControls }
-                }
-                // 알림 종(웹 헤더와 같은 자리) — 곧 시작은 게스트도 보여 늘 둔다. 1분마다 다시 센다.
-                ToolbarItem(placement: .topBarTrailing) {
-                    TimelineView(.everyMinute) { context in
-                        let soon = UpcomingReservations.compute(viewModel.allReservations, now: context.date).soon.count
-                        let todo = showsBookingRequests ? bookingRequests.pendingCount : 0
-                        let indicator = UpcomingReservations.bellIndicator(todo: todo, soon: soon)
-                        NotificationBellButton(count: indicator.count, dot: indicator.dot) { activeSheet = .notifications }
-                    }
-                }
-            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
+            // 머리는 화면 안에 그린다(웹 `Header` 세 줄) — iOS 26 툴바는 버튼을 유리 알약에 담고 좁으면 ⋯ 로 접어 웹과 달라진다
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $activeSheet) { sheet in
                 switch sheet {
                 case .detail(let id):
@@ -131,7 +114,7 @@ struct CalendarView: View {
                         serviceColorMap: viewModel.serviceColorMap,
                         existingReservations: viewModel.allReservations,
                         pointRate: pointRate,
-                        initialDate: selectedDate,
+                        initialDate: createDate ?? selectedDate,
                         nextReservationId: viewModel.nextReservationId,
                         nextCustomerId: viewModel.nextCustomerId,
                         onSaved: { Task { await viewModel.reload() } }
@@ -144,6 +127,8 @@ struct CalendarView: View {
         // 날짜를 옮기거나(이전·다음·오늘·날짜 선택) 뷰를 바꾸면 앞뒤 달 목록 고르기는 풀린다
         .onChange(of: selectedDate) { _, _ in monthListDate = nil }
         .onChange(of: mode) { _, _ in monthListDate = nil }
+        // 기본 달력에서 날을 고르면 닫는다(웹 네이티브 date input 과 같이)
+        .onChange(of: selectedDate) { _, _ in showDatePicker = false }
         // 예약 알림을 눌러 들어오면 그 예약 상세 — 아직 불러오는 중이면 다 불러온 뒤에 연다
         .onChange(of: reminders.pendingReservationId, initial: true) { _, _ in openPendingReminder() }
         .onChange(of: viewModel.state.value?.reservations.count) { _, _ in openPendingReminder() }
@@ -178,97 +163,172 @@ struct CalendarView: View {
         activeSheet = .detail(reservation.id)
     }
 
-    // MARK: - 담당자 필터 바 (공용 FilterChip)
+    // MARK: - 머리 (웹 `Header` 휴대폰: ① 오늘·‹·›·날짜 제목·'＋ 예약' ② 담당자 고르기·종·돋보기 ③ 일~년 탭)
 
-    /// 웹 헤더 둘째 줄 — '전체보기' 고르기(네이티브 select) · '+ 예약'(보라 채움).
-    /// '+ 예약'은 웹에선 첫 줄이지만 휴대폰 툴바엔 오늘·이전·다음·날짜로 자리가 없어 ⋯ 안으로 숨는다 — 이 줄 오른쪽에 둔다.
-    private var assigneeFilterBar: some View {
-        let assignees = viewModel.assignees
-        return HStack {
-            // 넓은 화면은 툴바 대신 이 줄 맨 앞(웹 데스크톱 헤더처럼 날짜 이동이 왼쪽) — 줄을 하나 더 쓰지 않는다
-            if periodInFilterRow {
-                periodButtons(inContent: true)
-                datePicker.padding(.trailing, 8)
+    private var calendarHeader: some View {
+        VStack(spacing: 8) {
+            // 넓으면(웹 641px 이상) ①② 한 줄, 휴대폰은 두 줄, 접근성 큰 글자는 날짜 제목을 따로 한 줄
+            if dynamicTypeSize.isAccessibilitySize {
+                HStack(spacing: 4) { periodButtons; Spacer(minLength: 4); addButton }
+                headingButton.frame(maxWidth: .infinity, alignment: .leading)
+                filterRow
+            } else if contentWidth >= 641 {
+                HStack(spacing: 8) { navRow; filterRow }
+            } else {
+                navRow
+                filterRow
             }
-            if !assignees.isEmpty {
-                Picker(session.labels.assignee, selection: $selectedAssigneeId) {
-                    Text("전체보기").tag(Int?.none)
-                    ForEach(assignees) { assignee in
-                        Text(assignee.name).tag(Int?.some(assignee.id))
+            modePicker
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
+        .background(Color(.systemBackground))
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.dividerLine).frame(height: 1) }
+    }
+
+    private var navRow: some View {
+        HStack(spacing: 4) {
+            periodButtons
+            Spacer(minLength: 4)
+            headingButton   // 자리가 모자라면 제목 글자가 줄어든다(minimumScaleFactor), 버튼들은 제 크기
+            Spacer(minLength: 4)
+            addButton
+        }
+    }
+
+    /// 담당자 고르기(테두리 칸) · 종 · 돋보기 — 종·돋보기는 다른 탭 머리(`tabHeader`)와 같은 자리·같은 동작.
+    private var filterRow: some View {
+        HStack(spacing: 4) {
+            if !viewModel.assignees.isEmpty {
+                SelectMenu(title: session.labels.assignee, value: selectedAssigneeName) {
+                    Picker(session.labels.assignee, selection: $selectedAssigneeId) {
+                        Text("전체보기").tag(Int?.none)
+                        ForEach(viewModel.assignees) { assignee in
+                            Text(assignee.name).tag(Int?.some(assignee.id))
+                        }
                     }
                 }
-                .pickerStyle(.menu)
-                .tint(Color.textPrimary)
+                .font(.tasBody)
+                .padding(.horizontal, 10)
+                .fixedSize()
+                .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.borderLine))
+                .frame(minHeight: 44)
             }
             Spacer(minLength: 0)
-            AddPillButton(title: "예약") { activeSheet = .create }
-                .disabled(viewModel.state.value == nil)
-        }
-        .padding(.horizontal, 8)
-        .padding(.trailing, 8)
-        .padding(.vertical, 4)
-    }
-
-    // MARK: - 뷰 모드 선택 (일/주/월/년)
-
-    /// 웹 `CalendarDirection`·안드로이드 헤더의 '오늘' — 어느 뷰든 오늘이 든 칸으로 간다(늘 누를 수 있다).
-    /// `inContent` — 툴바 밖(화면 맨 위 줄)이면 툴바가 주던 44pt 누르는 자리를 직접 준다.
-    @ViewBuilder private func periodButtons(inContent: Bool) -> some View {
-        let minSide: CGFloat = inContent ? 44 : 0
-        Button { selectedDate = Date() } label: {
-            Text("오늘").frame(minWidth: minSide, minHeight: minSide).contentShape(Rectangle())
-        }
-        Button { shiftPeriod(-1) } label: {
-            Image(systemName: "chevron.left").frame(minWidth: minSide, minHeight: minSide).contentShape(Rectangle())
-        }
-        .accessibilityLabel("이전")
-        Button { shiftPeriod(1) } label: {
-            Image(systemName: "chevron.right").frame(minWidth: minSide, minHeight: minSide).contentShape(Rectangle())
-        }
-        .accessibilityLabel("다음")
-    }
-
-    private var datePicker: some View {
-        DatePicker("날짜", selection: $selectedDate, displayedComponents: .date).labelsHidden()
-    }
-
-    @ViewBuilder private var periodControls: some View {
-        periodButtons(inContent: false)
-        datePicker
-    }
-
-    /// 툴바 대신 화면 안에 둘 때 — 큰 글자(접근성 크기)는 툴바가 ⋯ 로 접히고, iPad 는 위쪽 탭 막대(넓은 창)나
-    /// 창 조절 단추(좁은 창)가 툴바 왼쪽 자리를 먹어 접힌다. 접힌 ⋯ 엔 '오늘'만 남아 이전·다음·날짜에 못 닿는다.
-    private var periodInContent: Bool {
-        dynamicTypeSize.isAccessibilitySize || UIDevice.current.userInterfaceIdiom == .pad
-    }
-
-    /// 넓은 iPad 는 담당자 줄 맨 앞(웹 데스크톱 헤더처럼) — 줄을 하나 더 쓰지 않는다. 나머지는 그 위 따로 한 줄(periodBar).
-    private var periodInFilterRow: Bool {
-        periodInContent && horizontalSizeClass == .regular && !dynamicTypeSize.isAccessibilitySize
-    }
-
-    /// 화면 맨 위 줄 — 한 줄에 들어가면 한 줄, 큰 글자처럼 안 들어가면 날짜를 아랫줄로 내린다.
-    private var periodBar: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 4) { periodButtons(inContent: true); datePicker.padding(.leading, 4) }
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 4) { periodButtons(inContent: true) }
-                datePicker
+            NotificationBellButton(count: hub.bellCount, dot: hub.bellDot) { activeSheet = .notifications }
+                .frame(minWidth: 44, minHeight: 44)
+            Button { hub.pending = .search } label: {
+                Image(systemName: "magnifyingglass").frame(minWidth: 44, minHeight: 44)
             }
+            .accessibilityLabel("고객검색")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 6)
+        .foregroundStyle(Color.textPrimary)
+    }
+
+    private var selectedAssigneeName: String {
+        selectedAssigneeId.flatMap { viewModel.assignee($0)?.name } ?? "전체보기"
+    }
+
+    private var addButton: some View {
+        AddPillButton(title: "예약") { createDate = nil; activeSheet = .create }
+            .disabled(viewModel.state.value == nil)
+            .fixedSize()
+    }
+
+    /// 웹 `CalendarDirection` — '오늘' 테두리 알약 + ‹ › 테두리 32 네모. 누르는 자리는 44.
+    /// '오늘'은 어느 뷰든 오늘이 든 칸으로 간다(늘 누를 수 있다).
+    @ViewBuilder private var periodButtons: some View {
+        Button { selectedDate = Date() } label: {
+            Text("오늘").font(.tasBody).fixedSize()
+                .padding(.horizontal, 12)
+                .frame(minHeight: 32)
+                .overlay(Capsule().strokeBorder(Color.borderLine))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .foregroundStyle(Color.textPrimary)
+        periodArrow("chevron.left", label: "이전") { shiftPeriod(-1) }
+        periodArrow("chevron.right", label: "다음") { shiftPeriod(1) }
+    }
+
+    private func periodArrow(_ systemImage: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage).font(.system(size: 14, weight: .semibold))
+                .frame(width: 32, height: 32)
+                .overlay(Capsule().strokeBorder(Color.borderLine))
+                .frame(minWidth: 40, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .foregroundStyle(Color.textPrimary)
+        .accessibilityLabel(label)
+    }
+
+    /// 웹 `CalendarHeading` — 회색 알약 '2026 / 12 / 3 ⌄'. 누르면 기본 달력(웹은 네이티브 date input).
+    private var headingButton: some View {
+        Button { showDatePicker = true } label: {
+            HStack(spacing: 4) {
+                // 걸친 주('2025 / 12 - 2026 / 1')처럼 길면 줄여 한 줄에 — 웹도 한 단계 작은 글자로 내린다
+                Text(Self.headingLabel(mode: mode, selected: selectedDate, range: headingRange))
+                    .font(.tasLarge.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.textTertiary)
+            }
+            .padding(.leading, 10)
+            .padding(.trailing, 6)
+            .frame(minHeight: 32)
+            .background(Color(.tertiarySystemFill), in: Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .foregroundStyle(Color.textPrimary)
+        .accessibilityLabel("날짜 선택")
+        .accessibilityValue(Self.headingLabel(mode: mode, selected: selectedDate, range: headingRange))
+        .popover(isPresented: $showDatePicker) {
+            DatePicker("날짜", selection: $selectedDate, displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .padding()
+                .frame(minWidth: 320)
+                .presentationCompactAdaptation(.popover)
+        }
+    }
+
+    /// 3일·주는 칸을 그리는 것과 같은 날짜 범위로 제목을 낸다(웹 `getRangeDates`).
+    private var headingRange: [String] {
+        switch mode {
+        case .three: return threeDayKeys
+        case .week: return weekDayKeys
+        default: return []
+        }
+    }
+
+    /// 웹 `CalendarHeading` 글자 — 일 '2026 / 12 / 3', 월 '2026 / 12', 3일·주 '2026 / 12' 또는 달을 걸치면
+    /// '2026 / 11 - 12', 해를 걸치면 '2025 / 12 - 2026 / 1', 년 '2026'.
+    static func headingLabel(mode: Mode, selected: Date, range: [String]) -> String {
+        let c = KST.calendar.dateComponents([.year, .month, .day], from: selected)
+        let y = c.year ?? 0, m = c.month ?? 0
+        switch mode {
+        case .year: return "\(y)"
+        case .day: return "\(y) / \(m) / \(c.day ?? 0)"
+        case .month: return "\(y) / \(m)"
+        case .three, .week:
+            guard let first = range.first.flatMap({ KST.dayKey.date(from: $0) }),
+                  let last = range.last.flatMap({ KST.dayKey.date(from: $0) }) else { return "\(y) / \(m)" }
+            let a = KST.calendar.dateComponents([.year, .month], from: first)
+            let b = KST.calendar.dateComponents([.year, .month], from: last)
+            if a.year != b.year { return "\(a.year ?? 0) / \(a.month ?? 0) - \(b.year ?? 0) / \(b.month ?? 0)" }
+            if a.month != b.month { return "\(y) / \(a.month ?? 0) - \(b.month ?? 0)" }
+            return "\(y) / \(a.month ?? 0)"
+        }
     }
 
     private var modePicker: some View {
-        Picker("", selection: $mode) {
+        Picker("보기", selection: $mode) {
             ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }
         .pickerStyle(.segmented)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 6)
     }
 
     // MARK: - 월(Month) 뷰
@@ -351,6 +411,7 @@ struct CalendarView: View {
     }
 
     /// 칸 하나 — 웹 `Num`·`ReservationList`(모바일 이름 1개): 예약 1건이면 고객명 태그(누르면 그 예약), 2건 이상이면 건수.
+    /// 넓은 화면(641pt 이상)은 칸에 고객 이름을 모두 쌓는다(지시자 결정 — 웹 데스크톱 달력처럼).
     /// 앞뒤 달 날짜는 'M/D' 흐린 글자 — 누르면 아래 목록만 그날로.
     private func monthDayCell(date: Date, key: String, inMonth: Bool, isToday: Bool, isSelected: Bool,
                               minHeight: CGFloat = 44) -> some View {
@@ -358,7 +419,8 @@ struct CalendarView: View {
         let items = viewModel.reservations(on: key, assigneeId: selectedAssigneeId)
         let day = cal.component(.day, from: date)
         let month = cal.component(.month, from: date)
-        let single = items.count == 1 ? items.first : nil
+        // 이름 태그로 보일 예약 — 넓으면 전부, 아니면 1건일 때만
+        let tags: [Reservation] = contentWidth >= 641 ? items : (items.count == 1 ? items : [])
         let dayNumber = Text(inMonth ? "\(day)" : "\(month)/\(day)")
             .font(.tasBody.weight(isSelected ? .bold : .regular))
             .lineLimit(1)
@@ -372,11 +434,11 @@ struct CalendarView: View {
         } label: {
             VStack(spacing: 2) {
                 dayNumber
-                if items.count > 1 {
-                    Text("\(items.count)").font(.caption2.weight(.semibold)).foregroundStyle(Color.accentColor)
-                } else if let single {
+                if !tags.isEmpty {
                     // 자리만 잡는다 — 이름 태그는 따로 누르는 버튼이라 아래 overlay 로 얹는다
-                    monthNameTag(single).hidden()
+                    ForEach(tags) { monthNameTag($0).hidden() }
+                } else if items.count > 1 {
+                    Text("\(items.count)").font(.caption2.weight(.semibold)).foregroundStyle(Color.accentColor)
                 } else {
                     Text(" ").font(.caption2)
                 }
@@ -388,14 +450,16 @@ struct CalendarView: View {
         .accessibilityLabel("\(month)월 \(day)일" + (items.isEmpty ? "" : ", 예약 \(items.count)건"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .overlay(alignment: .top) {
-            if let single {
+            if !tags.isEmpty {
                 // 칸이 길어져도(넓은 화면) 태그는 날짜 바로 밑 — 날짜 자리만큼 비우고 얹는다
                 VStack(spacing: 2) {
                     dayNumber.hidden()
-                    Button { activeSheet = .detail(single.id) } label: { monthNameTag(single) }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("\(viewModel.customerName(single.customerId)) 예약" + (single.isInactive ? ", \(single.isNoshow ? "노쇼" : "취소")" : ""))
-                        .accessibilityHint("예약 상세 열기")
+                    ForEach(tags) { r in
+                        Button { activeSheet = .detail(r.id) } label: { monthNameTag(r) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("\(viewModel.customerName(r.customerId)) 예약" + (r.isInactive ? ", \(r.isNoshow ? "노쇼" : "취소")" : ""))
+                            .accessibilityHint("예약 상세 열기")
+                    }
                 }
             }
         }
@@ -429,16 +493,11 @@ struct CalendarView: View {
         let items = viewModel.reservations(on: listKey, assigneeId: selectedAssigneeId)
         let summary = viewModel.daySummary(on: listKey, assigneeId: selectedAssigneeId)
         VStack(spacing: 0) {
-            HStack {
-                Text(selectedDayLabel).font(.footnote.weight(.semibold))
-                Spacer()
-                if summary.count > 0 {
-                    Text("\(summary.count)건 · \(formatWon(summary.total))").font(.caption).foregroundStyle(Color.textSecondary)
-                }
+            listHeader(selectedDayLabel, count: summary.count, total: summary.total) {
+                // 웹 월 목록 '＋' — 그날 예약 추가
+                createDate = listDate
+                activeSheet = .create
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .background(Color(.secondarySystemBackground))
             if items.isEmpty {
                 Spacer()
                 Text("\(selectedDayLabel) 예약이 없습니다.").font(.footnote).foregroundStyle(Color.textSecondary)
@@ -455,9 +514,34 @@ struct CalendarView: View {
                 .listStyle(.plain)
                 // 머리줄(날짜·건수) 과 첫 카드가 붙어 보인다 — 콘텐츠 상단만 띄운다.
                 // 행 간격(listRowInsets)을 키우면 카드 사이까지 벌어진다.
-                .contentMargins(.top, 10, for: .scrollContent)
+                .contentMargins(.top, 4, for: .scrollContent)
             }
         }
+    }
+
+    /// 웹 목록 머리 — 흰 바탕 · 왼쪽 굵은 작은 제목 · 오른쪽 '5건 · 236,000원'(+ 월 목록은 '＋'). 위 선은 `calendarAndList` 의 Divider.
+    private func listHeader(_ title: String, count: Int, total: Int, onAdd: (() -> Void)? = nil) -> some View {
+        HStack(spacing: 8) {
+            Text(title).font(.tasSmall.weight(.bold)).foregroundStyle(Color.textPrimary)
+            Spacer()
+            if count > 0 {
+                Text("\(count)건 · \(formatWon(total))").font(.tasSmall).foregroundStyle(Color.textSecondary)
+            }
+            if let onAdd {
+                Button(action: onAdd) {
+                    Image(systemName: "plus").font(.system(size: 14, weight: .semibold))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .foregroundStyle(Color.accentColor)
+                .accessibilityLabel("\(title) 예약 추가")
+                .disabled(viewModel.state.value == nil)
+            }
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, onAdd == nil ? 16 : 4)
+        .frame(minHeight: 36)
+        .background(Color(.systemBackground))
     }
 
     private var selectedDayLabel: String {
@@ -467,8 +551,6 @@ struct CalendarView: View {
 
     // MARK: - 년(Year) 뷰
 
-    private var yearColumns: [GridItem] { Array(repeating: GridItem(.flexible(), spacing: 8), count: 3) }
-
     @ViewBuilder private var yearView: some View {
         let cal = KST.calendar
         let year = cal.component(.year, from: selectedDate)
@@ -477,8 +559,11 @@ struct CalendarView: View {
         let monthly = viewModel.monthlySummaries(yearPrefix: yearPrefix, assigneeId: selectedAssigneeId)
 
         calendarAndList {
-            LazyVGrid(columns: yearColumns, spacing: 8) {
-                ForEach(1...12, id: \.self) { m in
+            // Grid — 한 줄의 칸들이 그 줄 가장 큰 칸 높이로 같이 늘어난다(예약 없는 줄은 낮게, 웹과 같이)
+            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                ForEach(0..<4, id: \.self) { row in
+                  GridRow {
+                    ForEach(row * 3 + 1...row * 3 + 3, id: \.self) { m in
                     let key = String(format: "%04d-%02d", year, m)
                     Button {
                         if let d = cal.date(from: DateComponents(year: year, month: m, day: 1)) {
@@ -499,33 +584,39 @@ struct CalendarView: View {
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(m)월 월 보기")
                     }
+                    }
+                  }
                 }
             }
             .padding(.horizontal, 12)
+            .padding(.top, 8)
         } list: {
             selectedMonthList(year: year, month: selMonth)  // 선택 월 예약 리스트
         }
     }
 
+    /// 웹 `Year` 달 칸 — 숫자만(고른 달은 보라 원), 예약 있으면 '3건'(보라 굵게)·금액, 없으면 비움. 아래 '자세히'.
     private func monthCard(month: Int, summary: CalendarViewModel.PeriodSummary?, isSelected: Bool) -> some View {
-        VStack(spacing: 3) {
-            Text("\(month)월").font(.tasBody.weight(.semibold))
+        VStack(spacing: 2) {
+            Text("\(month)")
+                .font(.tasBody.weight(isSelected ? .bold : .regular))
+                .foregroundStyle(isSelected ? Color.white : Color.textPrimary)
+                .frame(width: 28, height: 28)
+                .background { if isSelected { Circle().fill(Color.brandFill) } }
             if let s = summary, s.count > 0 {
-                Text("\(s.count)건").font(.caption2).foregroundStyle(Color.textSecondary)
-                Text(formatWon(s.total)).font(.caption2).foregroundStyle(Color.textSecondary).lineLimit(1).minimumScaleFactor(0.7)
-            } else {
-                Text("–").font(.caption2).foregroundStyle(Color.textSecondary)
-                // 예약 있는 달과 같은 줄 수 — 한 줄에 섞이면 짧은 카드가 가운데 떠 보인다(iPad 연 보기)
-                Text(" ").font(.caption2).accessibilityHidden(true)
+                Text("\(s.count)건").font(.tasXSmall.weight(.bold)).foregroundStyle(Color.accentColor)
+                Text(formatWon(s.total)).font(.tasXSmall).foregroundStyle(Color.textPrimary)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
         }
-        .padding(.top, 6)
-        .padding(.bottom, 24)   // 아래 '자세히' 자리
-        .frame(maxWidth: .infinity, minHeight: 58)
-        .background(isSelected ? Color.accentColor.opacity(0.14) : Color(.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(isSelected ? Color.accentColor : Color.clear, lineWidth: 1.5))
+        .padding(.top, 8)
+        .padding(.bottom, 26)   // 아래 '자세히' 자리
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 6))
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(month)월" + ((summary?.count ?? 0) > 0 ? ", \(summary!.count)건 \(formatWon(summary!.total))" : ""))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     /// 날짜별 묶음 — 웹 목록의 `grouped` 와 같은 규칙(날짜 오름차순, 그 안은 시작시간 순).
@@ -555,17 +646,7 @@ struct CalendarView: View {
         let items = viewModel.reservations(inMonthPrefix: prefix, assigneeId: selectedAssigneeId)
         let summary = viewModel.monthlySummaries(yearPrefix: String(format: "%04d", year), assigneeId: selectedAssigneeId)[prefix]
         VStack(spacing: 0) {
-            HStack {
-                Text("\(month)월").font(.footnote.weight(.semibold))
-                Spacer()
-                // 월 뷰의 같은 자리(선택일 머리줄)는 금액까지 보여준다 — 여기만 건수뿐이면 어긋난다.
-                if let summary, summary.count > 0 {
-                    Text("\(summary.count)건 · \(formatWon(summary.total))").font(.caption).foregroundStyle(Color.textSecondary)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .background(Color(.secondarySystemBackground))
+            listHeader("\(year)년 \(month)월", count: summary?.count ?? 0, total: summary?.total ?? 0)
             if items.isEmpty {
                 Spacer()
                 Text("\(month)월 예약이 없습니다.").font(.footnote).foregroundStyle(Color.textSecondary)
@@ -584,18 +665,24 @@ struct CalendarView: View {
                         } header: {
                             // 붙어 있는 동안 밑으로 지나가는 카드가 글자에 비친다 — 바탕을 깔아 가린다.
                             // (웹 StyledDateTitle 도 같은 이유로 배경을 둔다.)
-                            Text("\(dayLabel(group.date)) · \(group.items.count)건")
-                                .font(.caption.weight(.semibold))
+                            // 웹 `StyledDateTitle` — '2026-12-01 (2)' 테두리 알약
+                            Text("\(group.date) (\(group.items.count))")
+                                .font(.tasMedium.weight(.bold))
+                                .foregroundStyle(Color.textPrimary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 8)
+                                .padding(.horizontal, 12)
+                                .overlay(Capsule().strokeBorder(Color.dividerLine))
                                 .padding(.vertical, 4)
                                 .padding(.horizontal, 16)
                                 .background(Color(.systemBackground))
+                                .accessibilityLabel("\(dayLabel(group.date)) \(group.items.count)건")
                         }
                         .listRowInsets(EdgeInsets())
                     }
                 }
                 .listStyle(.plain)
-                .contentMargins(.top, 10, for: .scrollContent)
+                .contentMargins(.top, 4, for: .scrollContent)
             }
         }
     }
@@ -669,41 +756,22 @@ struct CalendarView: View {
 
     // MARK: - 일(Day) 뷰
 
-    private func daySummaryHeader(count: Int, total: Int) -> some View {
-        HStack {
-            Text("\(count)건").font(.footnote.weight(.semibold))
-            Spacer()
-            Text("매출 \(formatWon(total))").font(.footnote).foregroundStyle(Color.textSecondary)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 5)
-        .background(Color(.secondarySystemBackground))
-        // 가로로 꽉 찬 바라 모서리를 둥글리지 않는다(0). 휴무면 틴트가 회색 배경 위를 덮는다.
-        .storeClosed(closedKind(dateKey), cornerRadius: 0)
-    }
-
+    /// 웹 `Day` — 요약 줄 없이 시간축만. 예약이 없는 날도 빈 시간축(웹과 같이)이고, 휴무는 시간축 바탕 틴트.
     @ViewBuilder private var dayList: some View {
         let items = viewModel.reservations(on: dateKey, assigneeId: selectedAssigneeId)
-        let summary = viewModel.daySummary(on: dateKey, assigneeId: selectedAssigneeId)
-        VStack(spacing: 0) {
-            daySummaryHeader(count: summary.count, total: summary.total)
-            if items.isEmpty {
-                ContentUnavailableView("예약 없음", systemImage: "calendar", description: Text("\(dateKey) 예약이 없습니다."))
-            } else {
-                let range = timelineRange(for: items)
-                DayTimelineView(
-                    reservations: items,
-                    startHour: range.0,
-                    endHour: range.1,
-                    customerName: { viewModel.customerName($0) },
-                    color: { timelineColor($0) },
-                    serviceColorMap: viewModel.serviceColorMap,
-                    onTap: { activeSheet = .detail($0.id) },
-                    isNewCustomer: { viewModel.isNewCustomer($0) },
-                    isToday: dateKey == KST.dayKey.string(from: Date())
-                )
-            }
-        }
+        let range = timelineRange(for: items)
+        DayTimelineView(
+            reservations: items,
+            startHour: range.0,
+            endHour: range.1,
+            customerName: { viewModel.customerName($0) },
+            color: { timelineColor($0) },
+            serviceColorMap: viewModel.serviceColorMap,
+            onTap: { activeSheet = .detail($0.id) },
+            isNewCustomer: { viewModel.isNewCustomer($0) },
+            isToday: dateKey == KST.dayKey.string(from: Date()),
+            closedKind: closedKind(dateKey)
+        )
     }
 
     /// 타임라인 세로 범위(시) — 영업시간 기준 + 당일 예약을 포함하도록 확장.
@@ -782,12 +850,13 @@ struct CalendarView: View {
         .refreshable { await viewModel.load() }
     }
 
-    /// "MM.dd 요일" 헤더. 요일은 칼럼 순서가 아니라 날짜에서 낸다 —
+    /// 웹 주 머리 "12.1 화"(앞 0 없이). 요일은 칼럼 순서가 아니라 날짜에서 낸다 —
     /// 3일 뷰는 기준일부터 시작해 index 와 요일이 어긋난다.
     private func weekdayHeader(_ key: String) -> String {
         let parts = key.split(separator: "-")
-        guard parts.count == 3, let date = KST.dayKey.date(from: key) else { return "" }
-        return "\(parts[1]).\(parts[2]) \(KST.weekdayLabel(for: date))"
+        guard parts.count == 3, let m = Int(parts[1]), let d = Int(parts[2]),
+              let date = KST.dayKey.date(from: key) else { return "" }
+        return "\(m).\(d) \(KST.weekdayLabel(for: date))"
     }
 }
 

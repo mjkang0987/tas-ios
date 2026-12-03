@@ -70,6 +70,8 @@ struct NotificationBellButton: View {
                         Circle().fill(BadgeTone.paid.foreground).frame(width: 8, height: 8).offset(x: 2, y: -2)
                     }
                 }
+                .frame(minWidth: 44, minHeight: 44)   // 누를 자리는 아이콘이 아니라 44pt 칸
+                .contentShape(Rectangle())
         }
         .accessibilityLabel(count > 0 ? "알림, 처리할 일 \(count)건" : dot ? "알림, 곧 시작하는 예약 있음" : "알림")
     }

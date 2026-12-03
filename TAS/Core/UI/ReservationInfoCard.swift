@@ -174,17 +174,33 @@ struct ReservationInfoCard: View {
 
     private var main: some View {
         VStack(alignment: .leading, spacing: 2) {
-            if let customerName {
+            // 웹 첫 줄 — '신규' · 이름 · 시술 칩이 한 줄(이름 아래 칩 줄을 따로 두면 카드가 한 줄 더 높다).
+            // 좁은 칸(넓은 화면 옆 목록·큰 글자)이라 칩이 다 안 들어가면 칩만 다음 줄로 내린다 — 잘린 칩은 안 읽힌다.
+            ViewThatFits(in: .horizontal) {
                 HStack(spacing: 6) {
-                    // 웹과 같은 차례 — 배지가 이름 앞에 선다.
-                    if isNewCustomer { NewCustomerBadge() }
-                    customerNameText(customerName)
+                    nameLine(fixed: true)
+                    ServiceChipList(service: reservation.service, colorMap: serviceColorMap, wraps: false, inactive: isInactive)
+                        .fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    nameLine(fixed: false)
+                    ServiceChipList(service: reservation.service, colorMap: serviceColorMap, wraps: false, inactive: isInactive)
                 }
             }
-            ServiceChipList(service: reservation.service, colorMap: serviceColorMap, wraps: false, inactive: isInactive)
             // 담당자는 다음 줄 — 좁은 칸에서 시술과 같은 줄에 두면 둘이 서로를 민다(웹과 같다).
             if let assigneeName {
                 AssigneeBadge(name: assigneeName, color: assigneeColor)
+            }
+        }
+    }
+
+    /// '신규' · 고객명 — 웹과 같은 차례(배지가 이름 앞).
+    /// `fixed` 는 한 줄 판정용 — 두 줄로 내려간 뒤엔 긴 이름이 칸 안에서 말줄임되게 풀어 둔다.
+    @ViewBuilder private func nameLine(fixed: Bool) -> some View {
+        if let customerName {
+            HStack(spacing: 6) {
+                if isNewCustomer { NewCustomerBadge() }
+                customerNameText(customerName).lineLimit(1).fixedSize(horizontal: fixed, vertical: false)
             }
         }
     }
