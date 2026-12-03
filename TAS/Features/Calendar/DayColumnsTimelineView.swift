@@ -34,6 +34,9 @@ struct DayColumnsTimelineView: View {
 
     /// 가로 스크롤 칸의 보이는 폭 — 칼럼이 다 들어가면 남는 폭만큼 넓혀 꽉 채운다(3일 보기).
     @State private var viewportWidth: CGFloat = 0
+    /// 세로로 밀린 거리 — 날짜 머리를 그만큼 내려 위에 붙여 둔다(웹 `Days` 머리 `position: sticky`).
+    /// 열 때 지금 시각으로 스크롤하므로 고정하지 않으면 머리가 늘 화면 밖이다.
+    @State private var stickY: CGFloat = 0
 
     private var ptPerMin: CGFloat { hourHeight / 60 }
     private var axisStartMin: Int { startHour * 60 }
@@ -47,9 +50,7 @@ struct DayColumnsTimelineView: View {
     var body: some View {
         let placed = placedByDay
         let lanes = laneWidths(placed)
-        // ponytail: 날짜 헤더가 세로 스크롤과 함께 밀려 올라간다. 영업시간 전체가 대체로
-        // 한 화면에 들어와(12시간 x 56pt) 실제로 밀리는 일이 드물어 고정하지 않았다.
-        // 영업시간이 길어 세로 스크롤이 길어지면 헤더를 고정하는 쪽으로 바꾼다.
+        ScrollViewReader { vProxy in
         ScrollView(.vertical) {
             HStack(alignment: .top, spacing: 6) {
                 gutter
@@ -70,9 +71,15 @@ struct DayColumnsTimelineView: View {
                     }
                 }
             }
+            .onGeometryChange(for: CGFloat.self) { max(0, -$0.frame(in: .scrollView).minY) } action: { stickY = $0 }
             .padding(.horizontal, 12)
             .padding(.top, 4)
             .padding(.bottom, 16)
+            // 날짜 머리 높이만큼 내려서 시각 선을 맞춘다
+            .scrollsToNow(dayKeys.contains(todayKey)
+                          ? TimelineNowLine.scrollAnchorY(startHour: startHour, endHour: endHour, ptPerMin: ptPerMin).map { $0 + headerHeight }
+                          : nil, proxy: vProxy)
+        }
         }
     }
 
@@ -118,6 +125,9 @@ struct DayColumnsTimelineView: View {
             .buttonStyle(.plain)
             .disabled(onSelectDay == nil)
             .accessibilityHint(onSelectDay == nil ? "" : "그날 일 보기")
+            .background(Color(.systemBackground))
+            .offset(y: stickY)
+            .zIndex(1)   // 밑으로 지나가는 블록보다 위
 
             ZStack(alignment: .topLeading) {
                 ForEach(0...(endHour - startHour), id: \.self) { i in
@@ -154,6 +164,7 @@ struct DayColumnsTimelineView: View {
             Text(customerName(p.reservation.customerId))
                 .font(.caption2)
                 .lineLimit(1)
+                .strikethrough(p.reservation.isInactive)   // 웹 `.strike` — 취소·노쇼
                 .timelineBlockChrome(color: c, isInactive: p.reservation.isInactive,
                                      isNoshow: p.reservation.isNoshow, isPending: p.reservation.isPending,
                                      width: w, height: height)
