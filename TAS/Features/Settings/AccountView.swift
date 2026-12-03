@@ -118,17 +118,17 @@ struct AccountDeleteView: View {
                 .padding(14)
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("회원탈퇴")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("취소") { dismiss() }.disabled(loading) }
-                ToolbarItem(placement: .confirmationAction) {
-                    // 웹 footer 의 빨간 '회원탈퇴' — 확인 문구를 넣어야 켜진다
-                    Button(loading ? "처리 중..." : "회원탈퇴", role: .destructive) { Task { await delete() } }
-                        .tint(Color.dangerText)
+            .background(Color(.systemBackground)) // 웹 레이어는 머리·본문·바닥 모두 흰 바탕
+            // 웹 AccountDeleteModal footer — 취소 · 빨간 '회원탈퇴'(확인 문구를 넣어야 켜진다)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                LayerFooter {
+                    Button("취소") { dismiss() }.buttonStyle(.action()).disabled(loading)
+                    Button(loading ? "처리 중..." : "회원탈퇴") { Task { await delete() } }
+                        .buttonStyle(.action(.dangerOutline))
                         .disabled(!confirmed || loading)
                 }
             }
+            .layerHeader("회원탈퇴", onClose: { dismiss() })
         }
         .presentationDetents([.medium, .large])
         .interactiveDismissDisabled(loading)

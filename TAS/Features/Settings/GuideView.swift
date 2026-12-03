@@ -49,11 +49,8 @@ struct GuideView: View {
                 }
                 .padding(.horizontal, 14)
             }
-            .navigationTitle("사용 안내")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("확인") { dismiss() } }
-            }
+            .background(Color(.systemBackground))
+            .layerHeader("사용 안내", onClose: { dismiss() })
         }
     }
 }
