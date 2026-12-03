@@ -822,7 +822,7 @@ private struct RevenueTrendChart: View {
             .chartXAxis {
                 AxisMarks(values: axisIndices) { value in
                     AxisGridLine()
-                    AxisValueLabel {
+                    AxisValueLabel(anchor: .top) {   // 숫자 축 기본은 눈금 오른쪽에 붙는다 — 막대 밑 가운데로
                         if let i = value.as(Int.self) { Text(label(i)) }
                     }
                 }
