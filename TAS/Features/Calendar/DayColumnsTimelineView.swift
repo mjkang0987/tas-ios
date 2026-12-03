@@ -164,6 +164,7 @@ struct DayColumnsTimelineView: View {
             Text(customerName(p.reservation.customerId))
                 .font(.caption2)
                 .lineLimit(1)
+                .strikethrough(p.reservation.isInactive)   // 웹 `.strike` — 취소·노쇼
                 .timelineBlockChrome(color: c, isInactive: p.reservation.isInactive,
                                      isNoshow: p.reservation.isNoshow, isPending: p.reservation.isPending,
                                      width: w, height: height)
