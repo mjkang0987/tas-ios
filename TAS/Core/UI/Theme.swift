@@ -57,6 +57,8 @@ extension Font {
     static let tasSmall = scaled(12, .caption)
     /// 11 — 웹 --xsmall-font (= .caption2, 배지)
     static let tasXSmall = scaled(11, .caption2)
+    /// 10 — 웹 --tiny-font(왼쪽 메뉴 약관 링크)
+    static let tasTiny = scaled(10, .caption2)
 }
 
 extension Color {

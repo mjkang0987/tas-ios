@@ -53,13 +53,31 @@ struct CustomersView: View {
         .task { await viewModel.load() }
         // 어느 탭 머리의 돋보기든 이 탭으로 와서 검색칸에 포커스(웹은 고객 검색 레이어, 앱은 명단 위 검색칸에서 같은 검색).
         .onChange(of: hub.pending, initial: true) { _, action in
-            guard action == .search else { return }
-            hub.pending = nil
-            wantsSearchFocus = viewModel.state.errorMessage == nil
+            switch action {
+            case .search:
+                hub.pending = nil
+                wantsSearchFocus = viewModel.state.errorMessage == nil
+            // 넓은 화면 왼쪽 메뉴의 고객추가('＋ 고객' 알약과 같이 다 불러온 뒤에만)
+            case .createCustomer:
+                // 불러오는 중이면 남겨 두었다가 다 불러온 뒤에 연다
+                guard viewModel.state.value != nil else { return }
+                hub.pending = nil
+                activeSheet = .create
+            default: break
+            }
+        }
+        .onChange(of: viewModel.state.value != nil) { _, loaded in
+            if loaded, hub.pending == .createCustomer {
+                hub.pending = nil
+                activeSheet = .create
+            }
         }
         // 불러오기에 실패하면 칸이 없다 — 남은 요청이 나중에(다시 불러온 뒤) 갑자기 키보드를 띄우지 않게 버린다
         .onChange(of: viewModel.state.errorMessage) { _, message in
-            if message != nil { wantsSearchFocus = false }
+            if message != nil {
+                wantsSearchFocus = false
+                if hub.pending == .createCustomer { hub.pending = nil }
+            }
         }
     }
 

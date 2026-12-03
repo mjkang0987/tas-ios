@@ -116,6 +116,7 @@
 		B8BB0743E71CD08ACF98AE41 /* CalendarViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 811AE97D844DE7D95B3C4A4E /* CalendarViewModel.swift */; };
 		B947728497C788BC629EE491 /* MobileToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4787653D278EF16C8135E758 /* MobileToken.swift */; };
 		BA65B22D729CDE02C4A77CD0 /* LoadableView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 262FBC19C4518208D2B68F96 /* LoadableView.swift */; };
+		BAAAC76E793E0A4FFEB2331E /* WebAside.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1EBAD85624627E0CA6C8852 /* WebAside.swift */; };
 		BAB0F434DD2A586082D48263 /* TASService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19DA9227F428A604A20F2C2E /* TASService.swift */; };
 		BCA3CD1C8F254C12E32678AB /* CustomerSaveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE1FC3B13F3CDB07E35F7E04 /* CustomerSaveTests.swift */; };
 		C06BEDEDEBF9B334D59FD406 /* KST.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5A4BD9CAB4AD9E37E3CE6BD /* KST.swift */; };
@@ -287,6 +288,7 @@
 		D0BDE70C5C3ACBA48F331CFA /* BookingSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookingSettingsTests.swift; sourceTree = "<group>"; };
 		D11EA57AEE1D4E84B8C5B9F3 /* NoticeFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoticeFormView.swift; sourceTree = "<group>"; };
 		D1D84647E0906FA30D34B929 /* TimelineLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineLayoutTests.swift; sourceTree = "<group>"; };
+		D1EBAD85624627E0CA6C8852 /* WebAside.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebAside.swift; sourceTree = "<group>"; };
 		D38FA995866932174DBFA12F /* StoreLabelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreLabelsTests.swift; sourceTree = "<group>"; };
 		D5C683C0FC10BE8233CAFF32 /* CouponFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CouponFormView.swift; sourceTree = "<group>"; };
 		D6A90A59320E939D9B195812 /* AssigneesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssigneesView.swift; sourceTree = "<group>"; };
@@ -585,6 +587,7 @@
 				38BD50E7ED486AE0EF89388F /* RootView.swift */,
 				30256CEBB9A45845E7F751F5 /* TabHeader.swift */,
 				F73770FD2D24C7A0EABEFC3E /* TASApp.swift */,
+				D1EBAD85624627E0CA6C8852 /* WebAside.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -950,6 +953,7 @@
 				C90824AC42EF1ECB66E7501F /* TimelineLayout.swift in Sources */,
 				0BB45E2B1674898EBD20641C /* Toast.swift in Sources */,
 				2242BD9FCC779836D8D5804B /* UpcomingReservations.swift in Sources */,
+				BAAAC76E793E0A4FFEB2331E /* WebAside.swift in Sources */,
 				FFF600EE2856527CF23557C7 /* WebAuthSession.swift in Sources */,
 				EE72E34EC6AA21EBD86C0045 /* WrapLayout.swift in Sources */,
 			);
