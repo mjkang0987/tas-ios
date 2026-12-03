@@ -823,7 +823,8 @@ private struct RevenueTrendChart: View {
                 AxisMarks(values: axisIndices) { value in
                     AxisGridLine()
                     AxisValueLabel(anchor: .top) {   // 숫자 축 기본은 눈금 오른쪽에 붙는다 — 막대 밑 가운데로
-                        if let i = value.as(Int.self) { Text(label(i)) }
+                        // 양 끝 칸은 반 칸 폭밖에 없어 가운데 두면 '…' 로 잘린다(30일·iPhone) — 제 폭을 지킨다
+                        if let i = value.as(Int.self) { Text(label(i)).fixedSize() }
                     }
                 }
             }
