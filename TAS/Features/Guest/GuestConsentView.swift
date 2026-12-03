@@ -25,6 +25,8 @@ struct GuestConsentView: View {
                     header
                     consentCard
                 }
+                .frame(maxWidth: 460)   // 온보딩과 같은 폭 — iPad 에서 화면 끝까지 늘어나지 않게
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, 24)
                 .padding(.top, 48)
                 .padding(.bottom, 24)
@@ -83,6 +85,8 @@ struct GuestConsentView: View {
                 .font(.tasBody)
                 .foregroundStyle(Color.textSecondary)
         }
+        .frame(maxWidth: 460)
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 24)
         .padding(.top, 12)
         .padding(.bottom, 20)

@@ -502,6 +502,8 @@ struct RevenueView: View {
     }
 
     @State private var viewTab: ViewTab = .all
+    /// 내용 폭 — 641pt 이상(웹 데스크톱·안드로이드 태블릿)이면 차트를 일별 목록 위로.
+    @State private var contentWidth: CGFloat = 0
     @State private var showsCriteria = false
     /// 펼친 날 — 웹 `RevenueDailyList` 처럼 여럿 동시에.
     @State private var expandedDays: Set<String> = []
@@ -512,15 +514,19 @@ struct RevenueView: View {
         LoadableView(state: viewModel.state, loadingText: "매출 불러오는 중…") { _ in
             // 웹 휴대폰 화면 차례: 거르기 → 숫자 카드 → 일별 목록. 웹은 휴대폰에서 차트를 숨기지만
             // 앱은 막대를 눌러 그날로 가는 길이 있어 맨 아래에 남긴다.
+            // 넓은 화면은 웹 데스크톱처럼 차트가 숫자 카드 바로 밑 — 30일 목록 밑에 깔리면 첫 화면에 안 보인다.
+            let chartsFirst = contentWidth >= 641
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     filters
                     if viewTab == .all { kpiGrid }
+                    if viewTab == .all && chartsFirst { extraCharts }
                     dailyList
-                    if viewTab == .all { extraCharts }
+                    if viewTab == .all && !chartsFirst { extraCharts }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
             }
         }
         // 탭 루트라 @State 뷰모델이 앱 수명 내내 산다 — 로드가 실패하면 .task 가 다시 돌지
@@ -817,11 +823,14 @@ private struct RevenueTrendChart: View {
                 .accessibilityLabel(label(point.index) == "\(point.index)" ? "\(point.index)\(unitLabel)" : label(point.index))
                 .accessibilityValue(formatWon(point.total))
             }
+            // 칸 번호(1~N)는 연속 축이라 그냥 두면 0 에 눈금이 서고(기간 밖 날짜) 마지막 막대가 오른쪽 끝에 붙는다
+            .chartXScale(domain: 0.5...(Double(points.count) + 0.5))
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 6)) { value in
+                AxisMarks(values: axisIndices) { value in
                     AxisGridLine()
-                    AxisValueLabel {
-                        if let i = value.as(Int.self) { Text(label(i)) }
+                    AxisValueLabel(anchor: .top) {   // 숫자 축 기본은 눈금 오른쪽에 붙는다 — 막대 밑 가운데로
+                        // 양 끝 칸은 반 칸 폭밖에 없어 가운데 두면 '…' 로 잘린다(30일·iPhone) — 제 폭을 지킨다
+                        if let i = value.as(Int.self) { Text(label(i)).fixedSize() }
                     }
                 }
             }
@@ -847,6 +856,11 @@ private struct RevenueTrendChart: View {
                 }
             }
         }
+    }
+
+    /// 눈금 칸 — 처음부터 6개 안팎으로 고르게(마지막 칸까지 넘지 않게).
+    private var axisIndices: [Int] {
+        Array(stride(from: 1, through: points.count, by: max(1, Int((Double(points.count) / 6).rounded(.up)))))
     }
 
     /// 축 라벨용 금액 축약(만 단위).

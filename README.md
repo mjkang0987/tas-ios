@@ -102,6 +102,10 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 - `Loadable<Value>` drives idle / loading / loaded / failed UI states.
 - 색·라벨·판정·산식은 하드코딩하지 않고 웹 정의를 이식(`ReservationOverlap`,
   `PointMath`, `ServiceColor` 등 공용화). 자세한 컨벤션은 `CLAUDE.md`.
+- iPad: 캘린더 날짜 이동(오늘·이전·다음·날짜)은 툴바가 ⋯ 로 접혀 못 닿으므로 화면 안에 둔다
+  (넓은 창은 담당자 줄 맨 앞, 좁은 창·큰 글자는 그 위 한 줄). 첫 화면 폭은 묶는다(로그인 380pt, 동의·온보딩 460pt).
+- 넓은 화면(콘텐츠 641pt 이상, 웹 `ReservationListSection` 과 같은 기준): 월·연 보기 예약 목록은 달력 오른쪽 기둥(30%, 200~280pt)이고 월 달력 줄은 남은 높이를 나눠 채운다.
+  매출은 차트가 일별 목록 위(웹 데스크톱 차례).
 
 ## Authentication
 
