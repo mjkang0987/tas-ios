@@ -183,6 +183,8 @@ final class SessionStore {
             return
         }
         guard user?.id == account else { return } // 받는 사이 로그아웃·다른 계정
+        // 웹 `_app`·안드로이드처럼 사장님 계정만 이관한다 — 직원에게 올라가지도 않을 데이터로 동의를 묻지 않는다
+        guard me.role == .owner else { return }
         if me.needsTermsConsent {
             consentError = nil
             pendingConsent = true
@@ -214,7 +216,7 @@ final class SessionStore {
     func declineConsent() {
         guard pendingConsent, !isSubmittingConsent else { return }
         signOut()
-        toast = Toast(text: "처리위탁에 동의하지 않아 로그아웃했어요. 게스트 데이터는 그대로 있어요.", kind: .info)
+        toast = Toast(text: "처리위탁에 동의하지 않아 로그아웃했습니다. 게스트 데이터는 이 기기에 그대로 있습니다.", kind: .info)
     }
 
     /// confirm:false 로 이관 — 빈 매장이면 끝, 이미 매장이 있으면(409) 확인을 받는다.
@@ -225,8 +227,7 @@ final class SessionStore {
             case .alreadySetup: pendingMigration = true
             }
         } catch APIError.forbidden {
-            // owner 아님 → 이관 스킵. 동의 버튼을 눌러 온 길이면 결과를 알린다.
-            if announce { toast = Toast(text: "직원 계정은 게스트 데이터를 옮길 수 없어요. 기기에 그대로 있어요.", kind: .info) }
+            // owner 아님 → 이관 스킵.
         } catch {
             migrationMessage = "게스트 데이터 이관에 실패했습니다. 로컬 데이터는 보존됩니다."
         }
