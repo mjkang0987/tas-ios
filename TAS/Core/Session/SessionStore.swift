@@ -167,14 +167,15 @@ final class SessionStore {
 
     /// 로그인 직후: 게스트 로컬 데이터가 있으면 계정으로 이관 시도(웹 migrate-local).
     /// - 계정에 처리위탁 동의(최신 약관 버전)가 없으면 손님 데이터를 올리기 전에 동의부터 받는다(웹 `_app` ConsentDpaLayer).
-    /// - owner가 아니면(403) 조용히 스킵(로컬 데이터 보존).
+    /// - 사장님(owner) 계정만 이관한다(웹 `_app`·안드로이드). 아니면 동의도 묻지 않고 조용히 스킵(로컬 데이터 보존).
     /// - 이미 매장이 있으면(409) `pendingMigration`을 세워 사용자 확인을 받는다.
     /// - 이관 실패는 로그인 자체를 막지 않는다(로컬 데이터 보존, 재시도 가능).
     /// - Parameter onlyIfConsentNeeded: 앱 시작 때 — 동의가 필요할 때만 시트를 띄우고, 이미 동의했으면 이관하지 않는다
     ///   (이관을 취소해 둔 게스트 데이터를 켤 때마다 다시 묻지 않게). 내 정보를 못 받아도 조용히 넘어간다.
     private func migrateGuestDataIfNeeded(onlyIfConsentNeeded: Bool = false) async {
         guard isSignedIn, GuestStore.shared.snapshot.hasData else { return }
-        guard let account = user?.id else { return }
+        // 직원에게 올라가지도 않을 데이터로 동의를 묻지 않는다 — 역할은 토큰에 있어 내 정보를 받기 전에 거른다
+        guard let account = user?.id, user?.role == .owner else { return }
         let me: AccountMe
         do {
             me = try await service.fetchMe()
@@ -183,8 +184,6 @@ final class SessionStore {
             return
         }
         guard user?.id == account else { return } // 받는 사이 로그아웃·다른 계정
-        // 웹 `_app`·안드로이드처럼 사장님 계정만 이관한다 — 직원에게 올라가지도 않을 데이터로 동의를 묻지 않는다
-        guard me.role == .owner else { return }
         if me.needsTermsConsent {
             consentError = nil
             pendingConsent = true
@@ -227,7 +226,7 @@ final class SessionStore {
             case .alreadySetup: pendingMigration = true
             }
         } catch APIError.forbidden {
-            // owner 아님 → 이관 스킵.
+            // owner 아님(위에서 거르지만 서버가 막은 경우) → 이관 스킵.
         } catch {
             migrationMessage = "게스트 데이터 이관에 실패했습니다. 로컬 데이터는 보존됩니다."
         }

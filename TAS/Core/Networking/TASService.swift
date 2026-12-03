@@ -562,7 +562,6 @@ struct ReservationUpdateEnvelope: Decodable {
     var historyEntry: ReservationHistoryEntry?
 }
 
-/// `{ ok: true }` 형태 응답.
 /// GET /api/account/me 응답(`{ id, nickname, email, agreedTermsVersion, currentTermsVersion, storeId, role }`).
 struct AccountMe: Decodable, Equatable {
     var id: String
@@ -578,6 +577,7 @@ struct AccountMe: Decodable, Equatable {
     var needsTermsConsent: Bool { agreedTermsVersion == nil || agreedTermsVersion != currentTermsVersion }
 }
 
+/// `{ ok: true }` 형태 응답.
 struct OkResponse: Decodable {
     var ok: Bool
 }
