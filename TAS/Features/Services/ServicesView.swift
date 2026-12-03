@@ -310,7 +310,7 @@ private struct ServiceRow: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 1) {
                 Text(formatWon(item.price)).font(.footnote.weight(.medium))
-                Text("\(item.durationMinutes)분").font(.caption2).foregroundStyle(Color.textSecondary)
+                Text(formatDuration(item.durationMinutes)).font(.caption2).foregroundStyle(Color.textSecondary)
             }
         }
         .padding(.vertical, 1)
