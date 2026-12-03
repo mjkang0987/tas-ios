@@ -65,7 +65,7 @@ struct CustomerDetailView: View {
                     Menu {
                         Button("다른 고객과 합치기", systemImage: "arrow.triangle.merge") { showMerge = true }
                     } label: {
-                        Image(systemName: "ellipsis")
+                        Image(systemName: "ellipsis").expandedTapArea(vertical: 0, horizontal: 6)
                     }
                     .menuStyle(.button)
                     .accessibilityLabel("더보기")

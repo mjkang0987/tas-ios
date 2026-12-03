@@ -78,6 +78,7 @@ private struct LayerHeaderModifier<Trailing: View>: ViewModifier {
                     trailing.buttonStyle(.action())
                     Button(action: onClose) {
                         Image(systemName: "xmark").font(.tasMedium.weight(.semibold))
+                            .expandedTapArea(vertical: 0, horizontal: 6) // 아이콘 버튼 폭 37 → 누르는 자리 44 이상
                     }
                     .buttonStyle(.action())
                     .accessibilityLabel("닫기")

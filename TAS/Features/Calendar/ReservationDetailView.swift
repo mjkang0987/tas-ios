@@ -88,7 +88,7 @@ struct ReservationDetailView: View {
                 Menu {
                     Button("삭제", systemImage: "trash", role: .destructive) { confirming = .delete }
                 } label: {
-                    Image(systemName: "ellipsis")
+                    Image(systemName: "ellipsis").expandedTapArea(vertical: 0, horizontal: 6)
                 }
                 .menuStyle(.button)
                 .accessibilityLabel("더보기")
