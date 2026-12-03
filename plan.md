@@ -9,6 +9,17 @@
 
 ---
 
+## 🟡 게스트 이관 전에 처리위탁 동의 (`fix/guest-migrate-consent`, tas #327 필요)
+
+- 문제: 게스트로 쓰다 로그인하면 처리위탁 동의 확인 없이 `migrate-local` 로 손님 데이터를 서버에 올렸다(앱 Bearer 를 서버 `consent` 가 안 받아서 못 했다).
+- 고침(웹 `_app` + `ConsentDpaLayer`, 안드로이드 `GuestMigration` 과 같은 흐름):
+  1. 이관 전에 `GET /api/account/me`(Bearer) — `agreedTermsVersion` 이 없거나 `currentTermsVersion` 과 다르면 '추가 동의 필요' 시트.
+  2. 시트: 웹 문구 그대로(설명·'(필수) 개인정보 처리위탁 동의'·'보기'(웹 `/dpa`)·'동의 안 함'·'동의하고 계속', 체크해야 누를 수 있음, 실패 문구 빨간 상자).
+  3. 동의 → `POST /api/consent`(Bearer) → 이관. 기록 실패면 이관하지 않고 시트에 오류.
+  4. 동의 안 함 → 이관하지 않고 로그아웃(웹·안드로이드), 게스트 데이터는 그대로 + 토스트.
+- 파일: `TASService.swift`(AccountMe 필드·`agreeToTerms`), `SessionStore.swift`, `RootView.swift`, 새 `Features/Guest/ConsentDpaSheet.swift`, 테스트 `AccountMeConsentTests.swift`.
+- 검증: tas `fix/app-consent-bearer` 를 로컬로 띄워 시뮬레이터에서 동의·거절 두 길 모두.
+
 ## 🟡 iOS 화면을 웹에 다시 맞추기 (PM 2026-12-03 — "iOS가 웹이랑 UI가 많이 다르다")
 
 - 방침: iOS 고유로 남기는 건 조작 규칙뿐(탭바·쓸어서 뒤로/닫기·시트·기본 날짜/시간 선택기·스위치·44pt·Dynamic Type·VoiceOver·다크 모드·안전 영역).
