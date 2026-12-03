@@ -108,4 +108,25 @@ final class FillLaneWidthsTests: XCTestCase {
     func testNoDays() {
         XCTAssertEqual(TimelineLayout.fillLaneWidths(lanes: [], viewport: 300, base: 64, laneSpacing: 2, columnSpacing: 1), [])
     }
+
+    // MARK: - 지금 시각으로 스크롤(웹 Timeline scroll-margin-top 72px)
+
+    private func kst(_ hhmm: String) -> Date {
+        let f = DateFormatter(); f.timeZone = TimeZone(identifier: "Asia/Seoul"); f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f.date(from: "2026-12-03 \(hhmm)")!
+    }
+
+    func testScrollAnchorPutsNowLine72ptBelowTop() {
+        // 9시 시작, 분당 1pt → 12:30 은 210pt, 72pt 위가 화면 맨 위
+        XCTAssertEqual(TimelineNowLine.scrollAnchorY(startHour: 9, endHour: 21, ptPerMin: 1, now: kst("12:30")), 138)
+    }
+
+    func testScrollAnchorClampsNearStart() {
+        XCTAssertEqual(TimelineNowLine.scrollAnchorY(startHour: 9, endHour: 21, ptPerMin: 1, now: kst("09:30")), 0)
+    }
+
+    func testScrollAnchorNilOutsideHours() {
+        XCTAssertNil(TimelineNowLine.scrollAnchorY(startHour: 9, endHour: 21, ptPerMin: 1, now: kst("08:59")))
+        XCTAssertNil(TimelineNowLine.scrollAnchorY(startHour: 9, endHour: 21, ptPerMin: 1, now: kst("21:01")))
+    }
 }
