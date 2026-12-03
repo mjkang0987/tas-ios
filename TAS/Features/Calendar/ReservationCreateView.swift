@@ -440,7 +440,11 @@ struct ReservationCreateView: View {
                 // 웹처럼 0 이면 빈칸(자리 글자 없음), 숫자만 받고 비우면 0
                 TextField("가격", text: Binding(
                     get: { price == 0 ? "" : String(price) },
-                    set: { price = Int($0.filter(\.isNumber)) ?? 0 }
+                    // ASCII 숫자만(전각·분수 제외). 자릿수가 넘쳐 못 읽으면 이전 값을 둔다 — 0으로 지우지 않게
+                    set: { text in
+                        let digits = text.filter { $0.isASCII && $0.isNumber }
+                        if digits.isEmpty { price = 0 } else if let v = Int(digits) { price = v }
+                    }
                 ), prompt: Text(""))
                     .multilineTextAlignment(.trailing)
                     .keyboardType(.numberPad)
