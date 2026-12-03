@@ -16,6 +16,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Apple: 2027-04부터 iOS 27 SDK(Xcode 27) 빌드만 업로드 가능 (ITMS-90725)
+      - name: Select Xcode 27
+        run: |
+          x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$x" ]; then echo "::error::러너에 Xcode 27 없음"; ls -d /Applications/Xcode*.app; exit 1; fi
+          sudo xcode-select -s "$x/Contents/Developer"
+          xcodebuild -version
       - name: Build for simulator
         run: |
           xcodebuild build \
