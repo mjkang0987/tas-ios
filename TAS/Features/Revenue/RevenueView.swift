@@ -502,6 +502,8 @@ struct RevenueView: View {
     }
 
     @State private var viewTab: ViewTab = .all
+    /// 내용 폭 — 641pt 이상(웹 데스크톱·안드로이드 태블릿)이면 차트를 일별 목록 위로.
+    @State private var contentWidth: CGFloat = 0
     @State private var showsCriteria = false
     /// 펼친 날 — 웹 `RevenueDailyList` 처럼 여럿 동시에.
     @State private var expandedDays: Set<String> = []
@@ -512,15 +514,19 @@ struct RevenueView: View {
         LoadableView(state: viewModel.state, loadingText: "매출 불러오는 중…") { _ in
             // 웹 휴대폰 화면 차례: 거르기 → 숫자 카드 → 일별 목록. 웹은 휴대폰에서 차트를 숨기지만
             // 앱은 막대를 눌러 그날로 가는 길이 있어 맨 아래에 남긴다.
+            // 넓은 화면은 웹 데스크톱처럼 차트가 숫자 카드 바로 밑 — 30일 목록 밑에 깔리면 첫 화면에 안 보인다.
+            let chartsFirst = contentWidth >= 641
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     filters
                     if viewTab == .all { kpiGrid }
+                    if viewTab == .all && chartsFirst { extraCharts }
                     dailyList
-                    if viewTab == .all { extraCharts }
+                    if viewTab == .all && !chartsFirst { extraCharts }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
             }
         }
         // 탭 루트라 @State 뷰모델이 앱 수명 내내 산다 — 로드가 실패하면 .task 가 다시 돌지
