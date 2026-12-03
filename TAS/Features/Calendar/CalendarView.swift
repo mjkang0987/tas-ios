@@ -57,7 +57,7 @@ struct CalendarView: View {
         NavigationStack {
             LoadableView(state: viewModel.state, loadingText: "예약 불러오는 중…") { _ in
                 VStack(spacing: 0) {
-                    if periodInContent { periodBar }
+                    if dynamicTypeSize.isAccessibilitySize { periodBar }
                     modePicker
                     assigneeFilterBar
                     switch mode {
@@ -159,6 +159,11 @@ struct CalendarView: View {
     private var assigneeFilterBar: some View {
         let assignees = viewModel.assignees
         return HStack {
+            // 넓은 화면은 툴바 대신 이 줄 맨 앞(웹 데스크톱 헤더처럼 날짜 이동이 왼쪽) — 줄을 하나 더 쓰지 않는다
+            if periodInContent && !dynamicTypeSize.isAccessibilitySize {
+                periodButtons(inContent: true)
+                datePicker.padding(.trailing, 8)
+            }
             if !assignees.isEmpty {
                 Picker(session.labels.assignee, selection: $selectedAssigneeId) {
                     Text("전체보기").tag(Int?.none)
@@ -218,12 +223,9 @@ struct CalendarView: View {
         dynamicTypeSize.isAccessibilitySize || horizontalSizeClass == .regular
     }
 
-    /// 툴바 대신 화면 맨 위. 큰 글자는 날짜를 아랫줄로(한 줄엔 안 들어간다), 넓은 화면은 한 줄.
+    /// 큰 글자용 — 툴바 대신 화면 맨 위. 날짜는 아랫줄(한 줄엔 안 들어간다). 넓은 화면은 아래 담당자 줄 맨 앞.
     private var periodBar: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 16))
-        return layout {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 4) { periodButtons(inContent: true) }
             datePicker
         }
