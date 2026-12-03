@@ -452,8 +452,7 @@ private struct CustomerExpandedContent: View {
                             assigneeName: assignee?.name,
                             assigneeColor: Color(hex: assignee?.color),
                             showDate: true,
-                            showPrice: true,
-                            statusOverride: group.status
+                            showPrice: true // 배지는 웹 getReservationState 그대로(묶음은 날짜 판정, 카드는 결제·상태)
                         )
                     }
                     .buttonStyle(.plain)
