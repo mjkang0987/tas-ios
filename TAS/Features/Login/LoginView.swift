@@ -68,20 +68,23 @@ struct LoginView: View {
 
     // MARK: - Brand header
 
-    /// 웹 로그인 로고와 동일 — 브랜드 의자 마크만(워드마크·태그라인 없음).
+    /// 웹 로그인 로고 `logo-black.svg`(높이 88) — 이름과 달리 브랜드 보라(#6526d9)로 칠해져 있어 색을 그대로 쓴다.
     private var brandHeader: some View {
-        Image(systemName: "chair.lounge.fill")
-            .font(.system(size: 64))
-            .foregroundStyle(Color.accentColor)
+        Image("Logo")
+            .resizable()
+            .scaledToFit()
+            .frame(height: 88)
+            .accessibilityLabel("TAS")
     }
 
     // MARK: - Login card
 
     private var card: some View {
         VStack(spacing: 16) {
+            // 웹 14 · dark-gray2
             Text("SNS 계정으로 로그인")
-                .font(.tasLarge.weight(.medium))
-                .foregroundStyle(Color.textSecondary)
+                .font(.tasBody)
+                .foregroundStyle(Color.textTertiary)
 
             inviteSection
 
@@ -103,16 +106,16 @@ struct LoginView: View {
         HStack(spacing: 12) {
             line
             Text("또는")
-                .font(.footnote)
-                .foregroundStyle(Color.textSecondary)
+                .font(.tasMedium)
+                .foregroundStyle(Color.textTertiary)
             line
         }
-        .padding(.top, 8)
+        .padding(.top, 4) // 웹 margin-top 16 — 카드 간격 16에 더해 위가 넓어 보이지 않게
     }
 
     private var line: some View {
         Rectangle()
-            .fill(Color(.separator))
+            .fill(Color.dividerLine)
             .frame(height: 1)
             .frame(maxWidth: .infinity)
     }
@@ -122,19 +125,18 @@ struct LoginView: View {
         Button {
             session.enterGuest()
         } label: {
+            // 웹: 위 12 · 안 12 · 둥글기 8 · 연회색 테두리 · 14 굵게
             Text("게스트로 사용하기")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.tasBody.weight(.semibold))
                 .foregroundStyle(Color.textPrimary)
                 .frame(maxWidth: .infinity)
-                .frame(height: 48)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(Color(.separator), lineWidth: 1)
-                )
+                .frame(minHeight: 44)
+                .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.dividerLine, lineWidth: 1))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(isAuthenticating)
-        .padding(.top, 4)
     }
 
     private func providerButton(_ provider: Provider) -> some View {
@@ -147,16 +149,16 @@ struct LoginView: View {
                         .tint(provider.foreground)
                 } else {
                     Text(provider.label)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.tasLarge.weight(.semibold)) // 웹 16 굵게
                         .foregroundStyle(provider.foreground)
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 52)
+            .frame(minHeight: 46) // 웹 안 12 + 16 글자
             .background(provider.background)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .stroke(provider.border, lineWidth: 1)
             )
         }
@@ -183,10 +185,11 @@ struct LoginView: View {
                 .onSubmit { inviteFocused = false }
                 .frame(height: 46)
                 .frame(maxWidth: .infinity)
-                .background(Color(.secondarySystemBackground))
+                // 웹: 흰 바탕 · 1px 연회색 테두리 · 둥글기 8
+                .background(Color(.systemBackground))
                 .overlay(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(Color(.separator), lineWidth: 1)
+                        .strokeBorder(Color.dividerLine, lineWidth: 1)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .onChange(of: inviteCode) { _, newValue in
