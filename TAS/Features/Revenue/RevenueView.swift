@@ -454,9 +454,11 @@ final class RevenueViewModel {
             async let customers = service.fetchCustomers()
             let (res, asg, svc, cus) = try await (reservations, assignees, services, customers)
             let all = RevenueStats.withResolvedPrices(res.reservations, catalog: svc.services)
+            // 신규 배지: 첫 방문일은 저장값 대신 예약에서 다시 센다(웹 syncCustomerFirstVisitDates)
+            let syncedCustomers = Customer.syncFirstVisitDates(cus.customers, reservations: all)
 
             let assigneesById = Dictionary(asg.assignees.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            let customersById = Dictionary(cus.customers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let customersById = Dictionary(syncedCustomers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             let prices = ServiceColor.buildCatalogMap(svc.services).mapValues(\.price)
             let serviceColorMap = ServiceColor.buildServiceColorMap(catalog: svc.services, storeMap: svc.categoryBaseColors)
 
