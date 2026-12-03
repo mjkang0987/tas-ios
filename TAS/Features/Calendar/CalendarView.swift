@@ -57,7 +57,7 @@ struct CalendarView: View {
         NavigationStack {
             LoadableView(state: viewModel.state, loadingText: "예약 불러오는 중…") { _ in
                 VStack(spacing: 0) {
-                    if dynamicTypeSize.isAccessibilitySize { periodBar }
+                    if periodInContent && !periodInFilterRow { periodBar }
                     modePicker
                     assigneeFilterBar
                     switch mode {
@@ -160,7 +160,7 @@ struct CalendarView: View {
         let assignees = viewModel.assignees
         return HStack {
             // 넓은 화면은 툴바 대신 이 줄 맨 앞(웹 데스크톱 헤더처럼 날짜 이동이 왼쪽) — 줄을 하나 더 쓰지 않는다
-            if periodInContent && !dynamicTypeSize.isAccessibilitySize {
+            if periodInFilterRow {
                 periodButtons(inContent: true)
                 datePicker.padding(.trailing, 8)
             }
@@ -217,17 +217,25 @@ struct CalendarView: View {
         datePicker
     }
 
-    /// 툴바 대신 화면 맨 위 줄에 둘 때 — 큰 글자(접근성 크기)는 툴바가 ⋯ 로 접히고,
-    /// 넓은 화면(iPad)은 위쪽 가운데 탭 막대가 툴바 왼쪽 자리를 먹어 iPad 세로에서 접힌다.
+    /// 툴바 대신 화면 안에 둘 때 — 큰 글자(접근성 크기)는 툴바가 ⋯ 로 접히고, iPad 는 위쪽 탭 막대(넓은 창)나
+    /// 창 조절 단추(좁은 창)가 툴바 왼쪽 자리를 먹어 접힌다. 접힌 ⋯ 엔 '오늘'만 남아 이전·다음·날짜에 못 닿는다.
     private var periodInContent: Bool {
-        dynamicTypeSize.isAccessibilitySize || horizontalSizeClass == .regular
+        dynamicTypeSize.isAccessibilitySize || UIDevice.current.userInterfaceIdiom == .pad
     }
 
-    /// 큰 글자용 — 툴바 대신 화면 맨 위. 날짜는 아랫줄(한 줄엔 안 들어간다). 넓은 화면은 아래 담당자 줄 맨 앞.
+    /// 넓은 iPad 는 담당자 줄 맨 앞(웹 데스크톱 헤더처럼) — 줄을 하나 더 쓰지 않는다. 나머지는 그 위 따로 한 줄(periodBar).
+    private var periodInFilterRow: Bool {
+        periodInContent && horizontalSizeClass == .regular && !dynamicTypeSize.isAccessibilitySize
+    }
+
+    /// 화면 맨 위 줄 — 한 줄에 들어가면 한 줄, 큰 글자처럼 안 들어가면 날짜를 아랫줄로 내린다.
     private var periodBar: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 4) { periodButtons(inContent: true) }
-            datePicker
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) { periodButtons(inContent: true); datePicker.padding(.leading, 4) }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 4) { periodButtons(inContent: true) }
+                datePicker
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
