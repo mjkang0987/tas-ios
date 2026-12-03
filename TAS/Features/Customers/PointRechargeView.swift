@@ -89,19 +89,15 @@ struct PointRechargeView: View {
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .navigationTitle("적립금 충전")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("취소") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    // 웹 충전 버튼처럼 보라 채움
-                    Button("충전") { Task { await save() } }
-                        .primaryToolbarButton()
-                        .disabled(isSaving || amount <= 0)
+            .background(Color(.systemBackground))
+            // 웹 레이어 — 머리는 제목 · ×, 취소·충전은 바닥 줄
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                LayerFooter {
+                    Button("취소") { dismiss() }.buttonStyle(.action())
+                    Button("충전") { Task { await save() } }.buttonStyle(.action(.primary)).disabled(isSaving || amount <= 0)
                 }
             }
+            .layerHeader("적립금 충전", onClose: { dismiss() })
         }
     }
 

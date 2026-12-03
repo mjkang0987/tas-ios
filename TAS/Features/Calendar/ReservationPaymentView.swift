@@ -141,19 +141,15 @@ struct ReservationPaymentView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(reservation.hasCompletedPayment ? "결제수단 변경" : "결제완료")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("취소") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    // 웹 저장 버튼처럼 보라 채움
-                    Button("저장") { Task { await save() } }
-                        .primaryToolbarButton()
-                        .disabled(isSaving)
+            .background(Color(.systemBackground))
+            // 웹 결제 레이어 — 머리는 제목 · ×, 취소·저장은 바닥 줄
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                LayerFooter {
+                    Button("취소") { dismiss() }.buttonStyle(.action())
+                    Button("저장") { Task { await save() } }.buttonStyle(.action(.primary)).disabled(isSaving)
                 }
             }
+            .layerHeader(reservation.hasCompletedPayment ? "결제수단 변경" : "결제완료", onClose: { dismiss() })
             .onAppear(perform: setup)
         }
     }

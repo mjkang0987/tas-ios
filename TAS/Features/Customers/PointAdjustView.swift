@@ -56,18 +56,15 @@ struct PointAdjustView: View {
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .navigationTitle("적립금 조정")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("취소") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("저장") { Task { await save() } }
-                        .primaryToolbarButton()
-                        .disabled(isSaving)
+            .background(Color(.systemBackground))
+            // 웹 레이어 — 머리는 제목 · ×, 취소·저장은 바닥 줄
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                LayerFooter {
+                    Button("취소") { dismiss() }.buttonStyle(.action())
+                    Button("저장") { Task { await save() } }.buttonStyle(.action(.primary)).disabled(isSaving)
                 }
             }
+            .layerHeader("적립금 조정", onClose: { dismiss() })
         }
     }
 

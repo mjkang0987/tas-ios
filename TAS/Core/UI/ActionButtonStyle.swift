@@ -48,15 +48,6 @@ extension ButtonStyle where Self == ActionButtonStyle {
 }
 
 extension View {
-    /// 레이어 머리의 주 버튼(저장·충전) — 웹 저장 버튼처럼 보라 채움 + 흰 글자.
-    /// iOS 26 툴바는 어두운 화면에서 채운 버튼 글자를 검게 칠해(foregroundStyle 도 무시) 보라 위 대비가 2:1 로 떨어진다.
-    /// 이 버튼만 밝은 화면으로 그리면 밝은 화면과 같은 흰 글자가 된다(바탕은 어차피 보라 채움).
-    func primaryToolbarButton() -> some View {
-        buttonStyle(.borderedProminent).tint(.brandFill).environment(\.colorScheme, .light)
-    }
-}
-
-extension View {
     /// 글자 링크(고객명·연락처)처럼 작은 누르는 자리를 넓힌다 — 보이는 크기·배치는 그대로, 위아래로 손가락 크기(44pt 안팎)만큼.
     /// Button·Link 의 label 안쪽에 붙인다(바깥에 붙이면 버튼이 넓어진 자리를 받지 않는다).
     func expandedTapArea(vertical: CGFloat = 14, horizontal: CGFloat = 4) -> some View {
