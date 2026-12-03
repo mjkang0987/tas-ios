@@ -41,11 +41,6 @@ struct ReservationInfoCard: View {
     /// 웹 `accentBar` — 담당자 색 세로 바.
     var accentBar: Bool = true
 
-    /// 상태 배지를 부르는 쪽이 아는 **유효 상태**로 덮는다(지난 예약=완료 등).
-    /// 웹 `getReservationState`는 날짜를 보지 않아 '완료' 그룹에서도 파란 '예약'을 그리는데,
-    /// 앱은 `CustomerStats.effectiveStatus` 판정을 유지한다.
-    var statusOverride: CustomerStats.EffectiveStatus? = nil
-
     // 좌측 칸 폭은 글자 크기를 따라간다 — 고정폭이면 손쉬운 사용의 큰 글자에서
     // "2026-08-31"이 칸에 안 들어가 말줄임된다. (기본값 있는 private 저장 프로퍼티라
     //  memberwise init 에는 나타나지 않는다 — 호출부는 그대로다.)
@@ -212,11 +207,7 @@ struct ReservationInfoCard: View {
     private var trailing: some View {
         VStack(alignment: .trailing, spacing: 2) {
             if showStatus {
-                if let statusOverride {
-                    ToneBadge(tone: statusOverride.tone, text: statusOverride.label)
-                } else {
-                    StatusBadge(state: reservation.displayState)
-                }
+                StatusBadge(state: reservation.displayState)
             }
             if showPrice {
                 Text(formatWon(reservation.price ?? 0))

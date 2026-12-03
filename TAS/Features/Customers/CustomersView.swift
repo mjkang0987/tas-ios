@@ -8,6 +8,9 @@ struct CustomersView: View {
     /// 펼친 행(웹 `AddressCustomerRow` 의 open) — 여럿을 같이 펼칠 수 있다.
     @State private var openIds: Set<Int> = []
     @Environment(HeaderHub.self) private var hub
+    /// 돋보기로 왔을 때 검색칸에 포커스를 줄 차례인가 — 칸은 목록을 불러온 뒤에야 생겨, 칸이 나타날 때 쓴다.
+    @State private var wantsSearchFocus = false
+    @FocusState private var searchFocused: Bool
 
     /// 상세/등록 시트를 하나의 `.sheet(item:)`으로 통합(다중 sheet 충돌 회피).
     /// 고객 수정·예약 상세는 상세 위에 쌓인다(`DetailSheet`).
@@ -48,10 +51,15 @@ struct CustomersView: View {
             }
         }
         .task { await viewModel.load() }
-        // 어느 탭 머리의 돋보기든 이 탭으로 온다(웹은 고객 검색 레이어, 앱은 명단 위 검색칸에서 같은 검색).
-        // shortcut: 탭이 넘어온 직후 검색칸에 포커스를 주면 iOS 가 버린다(지연 줘도 같음), 그래서 탭만 옮긴다.
+        // 어느 탭 머리의 돋보기든 이 탭으로 와서 검색칸에 포커스(웹은 고객 검색 레이어, 앱은 명단 위 검색칸에서 같은 검색).
         .onChange(of: hub.pending, initial: true) { _, action in
-            if action == .search { hub.pending = nil }
+            guard action == .search else { return }
+            hub.pending = nil
+            wantsSearchFocus = viewModel.state.errorMessage == nil
+        }
+        // 불러오기에 실패하면 칸이 없다 — 남은 요청이 나중에(다시 불러온 뒤) 갑자기 키보드를 띄우지 않게 버린다
+        .onChange(of: viewModel.state.errorMessage) { _, message in
+            if message != nil { wantsSearchFocus = false }
         }
     }
 
@@ -64,6 +72,16 @@ struct CustomersView: View {
                     .submitLabel(.search)
                     .autocorrectionDisabled()
                     .accessibilityLabel("고객 검색")
+                    .focused($searchFocused)
+            }
+            // 탭 전환 중이거나 처음 여는 탭(방금 불러와 칸이 막 생김)이면 iOS 가 포커스를 버린다 — 받아들일 때까지 잠깐씩 다시 준다
+            .task(id: wantsSearchFocus) {
+                guard wantsSearchFocus else { return }
+                for _ in 0..<8 where !searchFocused {
+                    do { try await Task.sleep(for: .milliseconds(250)) } catch { break } // 탭을 떠나면 그만
+                    searchFocused = true
+                }
+                wantsSearchFocus = false
             }
         }
     }
@@ -452,8 +470,7 @@ private struct CustomerExpandedContent: View {
                             assigneeName: assignee?.name,
                             assigneeColor: Color(hex: assignee?.color),
                             showDate: true,
-                            showPrice: true,
-                            statusOverride: group.status
+                            showPrice: true // 배지는 웹 getReservationState 그대로(묶음은 날짜 판정, 카드는 결제·상태)
                         )
                     }
                     .buttonStyle(.plain)
