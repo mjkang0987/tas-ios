@@ -83,22 +83,15 @@ struct ReservationDetailView: View {
             }
             .reportsSheetHeight(content: contentHeight, bottomBar: barHeight)
             // 웹 레이어 머리처럼 제목은 고객 이름
-            .navigationTitle(customer?.name ?? "예약 상세")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    // 웹 하단 버튼 줄에 없는 삭제는 "…" 메뉴로(지시자 2026-10-23)
-                    Menu {
-                        Button("삭제", systemImage: "trash", role: .destructive) { confirming = .delete }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                    }
-                    .accessibilityLabel("더보기")
+            .layerHeader(customer?.name ?? "예약 상세", onClose: { dismiss() }) {
+                // 웹 하단 버튼 줄에 없는 삭제는 "…" 메뉴로(지시자 2026-10-23)
+                Menu {
+                    Button("삭제", systemImage: "trash", role: .destructive) { confirming = .delete }
+                } label: {
+                    Image(systemName: "ellipsis")
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }
-                        .accessibilityLabel("닫기")
-                }
+                .menuStyle(.button)
+                .accessibilityLabel("더보기")
             }
             .disabled(isWorking)
             .confirmationDialog(confirmTitle, isPresented: confirmBinding, titleVisibility: .visible) {

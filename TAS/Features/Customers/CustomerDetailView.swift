@@ -58,29 +58,21 @@ struct CustomerDetailView: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .reportsSheetHeight(content: contentHeight)
-            .navigationTitle(customer.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            // 웹 고객 상세 머리 — 제목 · 수정 · ×
+            .layerHeader(customer.name, onClose: { dismiss() }) {
                 // 웹 머리의 버튼 줄에 없는 합치기는 "…" 메뉴로(지시자 2026-10-23)
                 if !mergeCandidates.isEmpty {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Menu {
-                            Button("다른 고객과 합치기", systemImage: "arrow.triangle.merge") { showMerge = true }
-                        } label: {
-                            Image(systemName: "ellipsis.circle")
-                        }
-                        .accessibilityLabel("더보기")
+                    Menu {
+                        Button("다른 고객과 합치기", systemImage: "arrow.triangle.merge") { showMerge = true }
+                    } label: {
+                        Image(systemName: "ellipsis")
                     }
+                    .menuStyle(.button)
+                    .accessibilityLabel("더보기")
                 }
                 if let onEdit {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        // dismiss() 없이 상위 sheet(item:) 값만 .edit로 바꿔 시트를 교체.
-                        Button("수정") { onEdit(customer) }
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }
-                        .accessibilityLabel("닫기")
+                    // dismiss() 없이 상위 sheet(item:) 값만 .edit로 바꿔 시트를 교체.
+                    Button("수정") { onEdit(customer) }
                 }
             }
             .sheet(isPresented: $showPointAdjust) {
