@@ -45,6 +45,7 @@
 		37CA7DC0EF65FF78CD3346AB /* RevenueStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEEBFDC3378C1A15DCB295BE /* RevenueStats.swift */; };
 		3D3CE03DC6A92E84FDDA412A /* ServiceColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CB6FE22CCA04D8D615D63AD /* ServiceColor.swift */; };
 		409886C014E4BF3CC8E209D4 /* ShopIndustry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5846128DFEA3541B8901E98A /* ShopIndustry.swift */; };
+		40D55DAE108229FF1A032A45 /* ConsentDpaSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBE5EEEB12F525F9BD397009 /* ConsentDpaSheet.swift */; };
 		4197DD6E25B6B268BB522086 /* ModelDecodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31E0172FFE064A98E102A455 /* ModelDecodingTests.swift */; };
 		4274E2B3F04D75A8892D4AB4 /* Chosung.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B71C7A5CA9DB9CEBC6387C1 /* Chosung.swift */; };
 		43850F60BEC3DB844DB906FE /* GuestOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3BD43283F97B23CEEBBA93 /* GuestOnboardingView.swift */; };
@@ -83,6 +84,7 @@
 		7C302C1928E1D35A4A2F171C /* AssigneesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6A90A59320E939D9B195812 /* AssigneesView.swift */; };
 		7C8E0F51717C64CA0077A14B /* CustomersViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA8515899316850D4F446B73 /* CustomersViewModelTests.swift */; };
 		7C9FD023D3A7B561D6091239 /* DetailStackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 136BA0E72CEE1E8E34A7443C /* DetailStackTests.swift */; };
+		7E948D00AD31F921DD203DA3 /* AccountMeConsentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE63E2952A2A84770C7B02D /* AccountMeConsentTests.swift */; };
 		8007874DAE4BBC7969BDA64F /* RevenueViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2AD1E18242D8C7F239FAD39 /* RevenueViewModelTests.swift */; };
 		88B959F268D03AEB2000679A /* GuestStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82D5EBE5EF5D294612FE15E4 /* GuestStore.swift */; };
 		8979FB7A5EFAFBEC936AE621 /* GuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C093E1952E8294AF1141A97 /* GuideView.swift */; };
@@ -188,6 +190,7 @@
 		2741E286FBD4183F6124ECF5 /* ServiceColorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceColorTests.swift; sourceTree = "<group>"; };
 		29808F01307A6B34D129D3B8 /* CustomersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomersView.swift; sourceTree = "<group>"; };
 		2AF56333C9FA477A5D20D4E1 /* BookingSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookingSettings.swift; sourceTree = "<group>"; };
+		2EE63E2952A2A84770C7B02D /* AccountMeConsentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountMeConsentTests.swift; sourceTree = "<group>"; };
 		2F9BB730B092AE616EB46B5F /* RevenueExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RevenueExport.swift; sourceTree = "<group>"; };
 		2FD92F31E6695D62BCBA3C13 /* PointRechargeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointRechargeView.swift; sourceTree = "<group>"; };
 		30256CEBB9A45845E7F751F5 /* TabHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabHeader.swift; sourceTree = "<group>"; };
@@ -279,6 +282,7 @@
 		CA5BA520F00C877334F1E45F /* ColorAccents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorAccents.swift; sourceTree = "<group>"; };
 		CA8515899316850D4F446B73 /* CustomersViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomersViewModelTests.swift; sourceTree = "<group>"; };
 		CB3507A5BDD1453F13CB3092 /* CalendarHeadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarHeadingTests.swift; sourceTree = "<group>"; };
+		CBE5EEEB12F525F9BD397009 /* ConsentDpaSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsentDpaSheet.swift; sourceTree = "<group>"; };
 		CCF5F2C4E2A9CF15FB170D7B /* Color+Hex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Hex.swift"; sourceTree = "<group>"; };
 		D0BDE70C5C3ACBA48F331CFA /* BookingSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookingSettingsTests.swift; sourceTree = "<group>"; };
 		D11EA57AEE1D4E84B8C5B9F3 /* NoticeFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoticeFormView.swift; sourceTree = "<group>"; };
@@ -491,6 +495,7 @@
 		4EC52E647B51CD4A9A2B170F /* TASTests */ = {
 			isa = PBXGroup;
 			children = (
+				2EE63E2952A2A84770C7B02D /* AccountMeConsentTests.swift */,
 				BE22BCB16342CDF48D500A49 /* AssigneeScheduleTests.swift */,
 				7EADF2B77E799B25EEC33A1D /* BadgeContrastTests.swift */,
 				D0BDE70C5C3ACBA48F331CFA /* BookingSettingsTests.swift */,
@@ -633,6 +638,7 @@
 		CCF897D1DC5A60BB5229D5FA /* Guest */ = {
 			isa = PBXGroup;
 			children = (
+				CBE5EEEB12F525F9BD397009 /* ConsentDpaSheet.swift */,
 				18ACB22B836E1C4959002C1F /* GuestConsentView.swift */,
 				7E3BD43283F97B23CEEBBA93 /* GuestOnboardingView.swift */,
 			);
@@ -796,6 +802,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7E948D00AD31F921DD203DA3 /* AccountMeConsentTests.swift in Sources */,
 				72FD6A06AFCF994A21FDFDE7 /* AssigneeScheduleTests.swift in Sources */,
 				48BEF0F6EC1B7EACFC6FE6DE /* BadgeContrastTests.swift in Sources */,
 				090C395C290950FE1476962A /* BookingSettingsTests.swift in Sources */,
@@ -861,6 +868,7 @@
 				647C2355C521BD595077EBE5 /* Color+Hex.swift in Sources */,
 				AF35F4514F0C6E9E94AD274B /* ColorAccents.swift in Sources */,
 				D867C02E55033E36DA7F4ED2 /* Common.swift in Sources */,
+				40D55DAE108229FF1A032A45 /* ConsentDpaSheet.swift in Sources */,
 				9B5E6EEA1946C82BC0900E8B /* Coupon.swift in Sources */,
 				EDD5C723D49106810CA08497 /* CouponFormView.swift in Sources */,
 				EA3E3C2CED7E56090574D293 /* CouponsView.swift in Sources */,

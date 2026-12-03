@@ -11,6 +11,10 @@ struct RootView: View {
             .font(.tasBody)
             // 한국어 전용 앱 — 기기 언어가 영어여도 날짜 고르기·요일이 웹처럼 한국어('2026년 10월 24일')로 나오게
             .environment(\.locale, Locale(identifier: "ko_KR"))
+            // 게스트 데이터를 올리기 전에 계정에 처리위탁 동의가 없으면 먼저 받는다(웹 ConsentDpaLayer).
+            .sheet(isPresented: consentBinding) { ConsentDpaSheet() }
+            // 동의 안 함으로 로그아웃한 결과 등 — 화면이 바뀌어도 보이게 맨 위에 붙인다
+            .toast(Binding(get: { session.toast }, set: { session.toast = $0 }))
             // 로그인 직후 게스트 데이터가 있고 계정에 이미 매장이 있으면 이관 확인.
             .alert("게스트 데이터 이관", isPresented: migrationConfirmBinding) {
                 Button("취소", role: .cancel) { session.cancelMigration() }
@@ -53,6 +57,11 @@ struct RootView: View {
             // 이관·병합이 끝나면 새로 만들어 서버 데이터를 다시 받는다(웹 clearLocalAndReload)
             MainTabView().id(session.dataEpoch)
         }
+    }
+
+    /// 닫기는 시트 버튼(동의·동의 안 함)만 한다 — 쓸어 내리기는 시트가 막는다.
+    private var consentBinding: Binding<Bool> {
+        Binding(get: { session.pendingConsent }, set: { _ in })
     }
 
     private var migrationConfirmBinding: Binding<Bool> {
