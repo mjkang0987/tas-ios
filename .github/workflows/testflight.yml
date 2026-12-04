@@ -20,7 +20,7 @@ on:
 
 jobs:
   upload:
-    runs-on: macos-latest
+    runs-on: xcode-27  # Xcode 27(iOS 27 SDK) — ITMS-90725, 2027-04부터 필수
     # 수동 실행은 항상, push는 커밋 메시지에 [tf]가 있을 때만 업로드.
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[tf]')
     steps:
