@@ -1,31 +1,33 @@
 import SwiftUI
 
-/// 계정 관리 — 웹 `/mypage`(로그인한 사용자): '사용 상태' 카드 · '로그인 계정' 카드(로그아웃 · 회원탈퇴).
+/// 계정 관리 — 웹 `/mypage`(로그인한 사용자): '사용 상태' 카드(별명 수정) · '로그인 계정' 카드(로그아웃 · 회원탈퇴).
 /// 앱에서 가입하므로 앱 안에서 탈퇴할 수 있어야 한다(App Store 심사 5.1.1(v)).
 struct AccountView: View {
     @Environment(SessionStore.self) private var session
+    var service = TASService()
     @State private var showDelete = false
+    @State private var isEditingNickname = false
+    @State private var nicknameInput = ""
+    @State private var nicknameError: String?
+    @State private var nicknameSuggestions: [String] = []
+    @State private var nicknameLoading = false
+    @State private var toast: Toast?
+    @FocusState private var nicknameFocused: Bool
 
-    /// 웹 `ROLE_LABELS` — 없는 값은 그대로.
-    private var roleLabel: String {
-        guard let role = session.user?.role else { return "없음" }
-        switch role {
-        case .owner: return "오너"
-        case .staff: return "멤버"
-        default: return role.rawValue
-        }
-    }
+    /// 웹 `ROLE_LABELS`.
+    private var roleLabel: String { session.user?.role.label ?? "없음" }
+    private var nickname: String { session.user?.nickname ?? session.user?.name ?? "-" }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                card("사용 상태") {
+                SettingsCard(title: "사용 상태") {
                     row("세션 상태", "로그인됨")
-                    row("별명", session.user?.nickname ?? session.user?.name ?? "-")
+                    nicknameRow
                     row("이메일", session.user?.email ?? "-")
                     row("권한", roleLabel)
                 }
-                card("로그인 계정") {
+                SettingsCard(title: "로그인 계정") {
                     HStack(spacing: 6) {
                         Button("로그아웃") { session.signOut() }.buttonStyle(.action())
                         Button("회원탈퇴") { showDelete = true }.buttonStyle(.action(.dangerOutline))
@@ -41,6 +43,7 @@ struct AccountView: View {
         .background(Color(.systemBackground))
         // 웹 /mypage 처럼 열 때마다 최신 별명·이메일
         .task { await session.refreshProfile() }
+        .toast($toast)
         .navigationTitle("계정 관리")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showDelete) {
@@ -49,19 +52,101 @@ struct AccountView: View {
         }
     }
 
-    /// 웹 `StyledCard` + `StyledCardTitle`.
-    private func card<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .font(.tasBody.weight(.bold))
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-            content()
+    /// 웹 mypage 별명 줄 — 보기: 별명 · '수정' / 고치기: 입력(2~20자) · 저장 · 취소, 아래 오류 · 추천 닉네임.
+    @ViewBuilder private var nicknameRow: some View {
+        if isEditingNickname {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("별명").font(.tasMedium).foregroundStyle(Color.textTertiary)
+                HStack(spacing: 6) {
+                    FormField(label: nil) {
+                        TextField("2~20자", text: $nicknameInput)
+                            .focused($nicknameFocused)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                            .submitLabel(.done)
+                            .onSubmit { Task { await saveNickname() } }
+                            .onChange(of: nicknameInput) { _, value in
+                                if value.count > 20 { nicknameInput = String(value.prefix(20)) } // 웹 maxLength
+                                nicknameError = nil
+                            }
+                            .disabled(nicknameLoading)
+                            .accessibilityLabel("별명")
+                    }
+                    Button(nicknameLoading ? "..." : "저장") { Task { await saveNickname() } }
+                        .buttonStyle(.action(.primary))
+                        .disabled(nicknameLoading)
+                    Button("취소") { cancelNickname() }.buttonStyle(.action())
+                }
+                if let nicknameError {
+                    Text(nicknameError).font(.tasSmall).foregroundStyle(Color.dangerText)
+                }
+                if !nicknameSuggestions.isEmpty {
+                    Text("추천 닉네임").font(.tasSmall.weight(.semibold)).foregroundStyle(Color.textSecondary)
+                    WrapLayout(spacing: 6) {
+                        ForEach(nicknameSuggestions, id: \.self) { suggestion in
+                            Button(suggestion) {
+                                nicknameInput = suggestion
+                                nicknameError = nil
+                                nicknameSuggestions = []
+                            }
+                            .buttonStyle(.action())
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 10)
+            .menuRowFrame()
+        } else {
+            HStack(alignment: .center, spacing: 12) {
+                Text("별명").font(.tasMedium).foregroundStyle(Color.textTertiary)
+                Spacer(minLength: 8)
+                Text(nickname).font(.tasBody).foregroundStyle(Color.textPrimary).multilineTextAlignment(.trailing)
+                Button("수정") {
+                    nicknameInput = session.user?.nickname ?? session.user?.name ?? ""
+                    isEditingNickname = true
+                    nicknameFocused = true
+                }
+                .buttonStyle(.action())
+                .accessibilityLabel("별명 수정")
+            }
+            .menuRowFrame()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .menuCard()
+    }
+
+    private func cancelNickname() {
+        isEditingNickname = false
+        nicknameError = nil
+        nicknameSuggestions = []
+    }
+
+    /// 웹 `handleSaveNickname` — 문구도 같다. 저장되면 별명을 다시 읽어 설정 머리 카드까지 바뀐다.
+    private func saveNickname() async {
+        guard !nicknameLoading else { return }
+        let trimmed = nicknameInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.count < 2 {
+            nicknameError = "닉네임은 2자 이상 입력해 주세요."
+            return
+        }
+        nicknameLoading = true
+        nicknameError = nil
+        nicknameSuggestions = []
+        defer { nicknameLoading = false }
+        do {
+            switch try await service.updateNickname(trimmed) {
+            case .saved:
+                await session.refreshProfile()
+                isEditingNickname = false
+                toast = Toast(text: "별명을 바꿨습니다.")
+            case let .duplicate(suggestions):
+                nicknameError = "이미 사용 중인 닉네임입니다."
+                nicknameSuggestions = suggestions
+            case let .failed(message):
+                nicknameError = message ?? "오류가 발생했습니다."
+            }
+        } catch {
+            nicknameError = APIError.userMessage(error, fallback: "오류가 발생했습니다.")
+        }
+        if let nicknameError { AccessibilityNotification.Announcement(nicknameError).post() }
     }
 
     /// 웹 `StyledRow` — 왼쪽 이름(회색) · 오른쪽 값.
