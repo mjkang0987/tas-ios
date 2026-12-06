@@ -84,6 +84,75 @@ struct TASService {
         let _: OkResponse = try await client.post("api/consent", body: [String: String]())
     }
 
+    // MARK: - SNS 연동 — /api/account/linked·unlink·link
+
+    /// 연결된 SNS 목록 — GET /api/account/linked.
+    func fetchLinkedAccounts() async throws -> [LinkedAccount] {
+        try await client.get("api/account/linked")
+    }
+
+    /// 연결 해제 — DELETE /api/account/unlink `{ provider }`. 마지막 하나는 서버가 400 으로 막는다.
+    func unlinkAccount(provider: String) async throws {
+        struct Body: Encodable { let provider: String }
+        let _: OkResponse = try await client.delete("api/account/unlink", body: Body(provider: provider))
+    }
+
+    /// 연결 시작 주소 — POST /api/account/link(Bearer). 앱 밖 웹 로그인 창으로 열 주소(서버 기준 경로)를 받는다.
+    func startAccountLink(provider: String) async throws -> URL {
+        struct Body: Encodable { let provider: String; let app: String }
+        struct Resp: Decodable { let url: String }
+        let resp: Resp = try await client.post("api/account/link", body: Body(provider: provider, app: "ios"))
+        guard let url = URL(string: resp.url, relativeTo: AppConfig.apiBaseURL)?.absoluteURL else { throw APIError.invalidURL }
+        return url
+    }
+
+    // MARK: - 별명 — /api/user/nickname
+
+    /// 별명 바꾸기 — PATCH /api/user/nickname. 겹치면 409 와 추천 목록(웹 mypage).
+    func updateNickname(_ nickname: String) async throws -> NicknameResult {
+        struct Body: Encodable { let nickname: String }
+        struct Resp: Decodable { let nickname: String?; let error: String?; let suggestions: [String]? }
+        let (status, data) = try await client.sendRaw("api/user/nickname", method: "PATCH", body: Body(nickname: nickname))
+        let resp = try? JSONDecoder().decode(Resp.self, from: data)
+        if status == 409 { return .duplicate(suggestions: resp?.suggestions ?? []) }
+        if (200...299).contains(status) { return .saved(resp?.nickname ?? nickname) }
+        return .failed(resp?.error)
+    }
+
+    // MARK: - 멤버 관리 — /api/members·/api/invites (오너)
+
+    func fetchMembers() async throws -> [StoreMember] {
+        try await client.get("api/members")
+    }
+
+    /// 역할 변경 — PATCH /api/members `{ membershipId, role }`.
+    func changeMemberRole(membershipId: String, role: AppRole) async throws {
+        struct Body: Encodable { let membershipId: String; let role: AppRole }
+        let _: OkResponse = try await client.patch("api/members", body: Body(membershipId: membershipId, role: role))
+    }
+
+    /// 멤버 제거 — DELETE /api/members `{ membershipId }`.
+    func removeMember(membershipId: String) async throws {
+        struct Body: Encodable { let membershipId: String }
+        let _: OkResponse = try await client.delete("api/members", body: Body(membershipId: membershipId))
+    }
+
+    func fetchInvites() async throws -> [StoreInvite] {
+        try await client.get("api/invites")
+    }
+
+    /// 초대코드 생성 — POST /api/invites `{ role }`.
+    func createInvite(role: AppRole) async throws {
+        struct Body: Encodable { let role: AppRole }
+        let _: EmptyResponse = try await client.post("api/invites", body: Body(role: role))
+    }
+
+    /// 초대코드 취소 — DELETE /api/invites `{ id }`. 쓰인 코드는 서버가 막는다.
+    func deleteInvite(id: String) async throws {
+        struct Body: Encodable { let id: String }
+        let _: OkResponse = try await client.delete("api/invites", body: Body(id: id))
+    }
+
     // MARK: - Customers — /api/customers
     func fetchCustomers() async throws -> CustomersResponse {
         if guest.isActive { return guest.customersResponse }

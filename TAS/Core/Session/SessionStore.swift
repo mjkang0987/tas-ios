@@ -129,7 +129,7 @@ final class SessionStore {
                 await migrateGuestDataIfNeeded()
             case let .error(reason):
                 lastError = Self.message(for: reason)
-            case nil:
+            case .linked, nil:
                 lastError = "로그인 응답을 해석하지 못했습니다."
             }
         } catch {

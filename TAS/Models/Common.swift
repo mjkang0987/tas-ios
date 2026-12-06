@@ -62,3 +62,23 @@ enum AppRole: String, Codable, Hashable {
     case manager
     case staff
 }
+
+extension AppRole: CaseIterable {
+    /// 웹 `ROLE_LABELS`.
+    var label: String {
+        switch self {
+        case .owner: return "오너"
+        case .manager: return "매니저"
+        case .staff: return "멤버"
+        }
+    }
+
+    /// 웹 `ROLE_TONE` — 오너 보라 · 매니저 파랑 · 멤버 회색.
+    var badgeTone: BadgeTone {
+        switch self {
+        case .owner: return .paid
+        case .manager: return .booked
+        case .staff: return .cancelled
+        }
+    }
+}
