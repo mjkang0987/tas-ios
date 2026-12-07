@@ -26,6 +26,12 @@ struct ReservationDetailView: View {
     /// 고객명을 누르면 그 고객 상세(웹·안드로이드와 같은 링크). 없으면 글자만.
     var onCustomerTap: ((Int) -> Void)? = nil
 
+    /// 웹 `ReservationDetail` `canDelete` — 사장·매니저만(서버 DELETE 도 manager 이상).
+    /// 게스트는 혼자 쓰는 사장님 기기라 그대로 둔다.
+    private var canDelete: Bool {
+        session.isGuest || session.user?.role == .owner || session.user?.role == .manager
+    }
+
     @Environment(\.dismiss) private var dismiss
     @State private var confirming: Confirm?
     @State private var isWorking = false
@@ -84,14 +90,16 @@ struct ReservationDetailView: View {
             .reportsSheetHeight(content: contentHeight, bottomBar: barHeight)
             // 웹 레이어 머리처럼 제목은 고객 이름
             .layerHeader(customer?.name ?? "예약 상세", onClose: { dismiss() }) {
-                // 웹 하단 버튼 줄에 없는 삭제는 "…" 메뉴로(지시자 2026-10-23)
-                Menu {
-                    Button("삭제", systemImage: "trash", role: .destructive) { confirming = .delete }
-                } label: {
-                    Image(systemName: "ellipsis").expandedTapArea(vertical: 0, horizontal: 6)
+                // 웹 하단 버튼 줄에 없는 삭제는 "…" 메뉴로(지시자 2026-10-23). 메뉴에 삭제뿐이라 못 지우면 메뉴째 숨긴다.
+                if canDelete {
+                    Menu {
+                        Button("삭제", systemImage: "trash", role: .destructive) { confirming = .delete }
+                    } label: {
+                        Image(systemName: "ellipsis").expandedTapArea(vertical: 0, horizontal: 6)
+                    }
+                    .menuStyle(.button)
+                    .accessibilityLabel("더보기")
                 }
-                .menuStyle(.button)
-                .accessibilityLabel("더보기")
             }
             .disabled(isWorking)
             .confirmationDialog(confirmTitle, isPresented: confirmBinding, titleVisibility: .visible) {
