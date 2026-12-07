@@ -18,6 +18,8 @@ struct MembersView: View {
     @State private var roleSaving: String?
     @State private var copied: String?
     @State private var toast: Toast?
+    /// 처음 받기 전엔 '없음' 대신 '불러오는 중' — 늦게 오면 비어 있는 것처럼 보였다.
+    @State private var loaded = false
 
     private var isOwner: Bool { session.user?.role == .owner }
     private var myUserId: String? { session.user?.id }
@@ -151,13 +153,14 @@ struct MembersView: View {
 
     // MARK: 줄
 
-    /// 웹 `StyledCodeBlock` — 굵은 고정폭 코드 · 역할 배지.
+    /// 웹 `StyledCodeBlock` — 굵은 고정폭 코드(보라, 자간 넓게, 쓴·끝난 건 회색) · 역할 배지.
     private func codeLine(_ invite: StoreInvite, dimmed: Bool = false) -> some View {
         HStack(spacing: 8) {
             Text(invite.code)
-                .font(.system(.body, design: .monospaced).weight(.bold))
-                .foregroundStyle(dimmed ? Color.textTertiary : Color.textPrimary)
-                .strikethrough(dimmed)
+                .font(.system(.title3, design: .monospaced).weight(.bold))
+                .tracking(3)
+                .foregroundStyle(dimmed ? Color.textTertiary : Color.accentColor)
+                .textSelection(.enabled)
             ToneBadge(tone: invite.role.badgeTone, text: invite.role.label)
         }
     }
@@ -171,12 +174,13 @@ struct MembersView: View {
                 HStack(spacing: 6) {
                     Text(member.user.nickname).font(.tasBody.weight(.semibold)).foregroundStyle(Color.textPrimary)
                     if isSelf {
+                        // 웹 `StyledSelfTag` — 옅은 회색 칩
                         Text("나")
-                            .font(.tasXSmall.weight(.bold))
-                            .foregroundStyle(Color.blueText)
+                            .font(.tasXSmall.weight(.medium))
+                            .foregroundStyle(Color.textTertiary)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 1)
-                            .overlay(Capsule().strokeBorder(Color.blueText.opacity(0.5)))
+                            .background(Color(.tertiarySystemFill), in: Capsule())
                     }
                 }
                 if let email = member.user.email, !email.isEmpty {
@@ -222,7 +226,7 @@ struct MembersView: View {
     }
 
     private var empty: some View {
-        Text("등록된 데이터가 없습니다")
+        Text(loaded ? "등록된 데이터가 없습니다" : "불러오는 중...")
             .font(.tasMedium)
             .foregroundStyle(Color.textTertiary)
             .padding(.horizontal, 14)
@@ -238,6 +242,7 @@ struct MembersView: View {
     private func load() async {
         async let fetchedMembers = service.fetchMembers()
         async let fetchedInvites = service.fetchInvites()
+        defer { loaded = true }
         do {
             members = try await fetchedMembers
             invites = try await fetchedInvites
