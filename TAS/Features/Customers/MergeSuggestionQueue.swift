@@ -86,7 +86,7 @@ final class MergeSuggestionQueue {
 
     /// X — 남은 제안을 모두 닫는다(고객이 바뀌면 다시 감지된다).
     func dismiss() {
-        guard !isMerging else { return }  // 병합 요청 중 X 는 무시(웹 모달도 병합 중엔 닫지 않는다)
+        guard !isMerging else { return }  // 병합 요청 중 X 는 무시 — 큐를 비우면 결과 안내가 창 밖으로 밀린다
         pairs = []
         index = 0
     }
