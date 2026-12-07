@@ -66,7 +66,15 @@ struct AccountView: View {
                             .submitLabel(.done)
                             .onSubmit { Task { await saveNickname() } }
                             .onChange(of: nicknameInput) { _, value in
-                                if value.count > 20 { nicknameInput = String(value.prefix(20)) } // 웹 maxLength
+                                // 웹 maxLength·서버 길이는 UTF-16 단위(이모지는 2) — 앞에서부터 20 이 넘지 않게 자른다
+                                if value.utf16.count > 20 {
+                                    var cut = ""
+                                    for ch in value {
+                                        if cut.utf16.count + String(ch).utf16.count > 20 { break }
+                                        cut.append(ch)
+                                    }
+                                    nicknameInput = cut
+                                }
                                 nicknameError = nil
                             }
                             .disabled(nicknameLoading)
@@ -123,7 +131,7 @@ struct AccountView: View {
     private func saveNickname() async {
         guard !nicknameLoading else { return }
         let trimmed = nicknameInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.count < 2 {
+        if trimmed.utf16.count < 2 { // 웹 trimmed.length 와 같은 단위
             nicknameError = "닉네임은 2자 이상 입력해 주세요."
             return
         }
