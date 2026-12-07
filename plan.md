@@ -9,6 +9,12 @@
 
 ---
 
+## 🟡 예약 삭제는 사장·매니저만 (`fix/reservation-delete-role`)
+- 요구(PM 2026-12-07): iOS 는 예약 상세 '…' 삭제가 모든 역할에 보였는데 웹은 사장·매니저만(`ReservationDetail.tsx` `canDelete`). 서버 DELETE 도 manager 이상.
+- 구현: `ReservationDetailView.canDelete` = 게스트 또는 owner·manager. 메뉴에 삭제뿐이라 못 지우면 '…' 메뉴째 숨김.
+  웹 게스트는 세션이 없어 삭제 버튼이 없다 — 게스트를 웹처럼 숨길지 PM 확인 중(지금은 보임).
+- 검증: 로컬 서버로 멤버(없음)·매니저(있음) 확인 `~/Desktop/TAS캡처/iOS-예약삭제권한/`.
+
 ## ✅ iPad 왼쪽 메뉴 여백 다듬기 (`feat/ipad-aside-spacing`, v0.38.1)
 - 요구(PM 2026-12-04, 사용자 "태블릿 메뉴 여백만 좀 더 손봐줘"): 고른 보라 칸이 메뉴 왼쪽 끝에 붙음, 왼쪽 시작선이 제각각, 줄 간격이 웹보다 성김, 구분선 끝 여백.
 - 구현(`WebAside.swift`만): 메뉴 안쪽 좌우 10(`inset`) + 줄 안 8(`itemPad`) → 로고·매장명·게스트·큰 항목·고객센터 등·약관 링크가 한 시작선(18), 하위 항목만 20 들임(웹 `StyledSubNavLink`).
