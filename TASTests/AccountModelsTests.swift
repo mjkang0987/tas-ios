@@ -45,10 +45,21 @@ final class AccountModelsTests: XCTestCase {
     }
 
     func testLinkCallbackParses() {
-        XCTAssertEqual(AuthDeepLink.parse(URL(string: "tasios://auth/callback?linked=1")!), .linked)
+        XCTAssertEqual(AuthDeepLink.parse(URL(string: "tasios://auth/callback?link_result=abc.def")!), .linkResult("abc.def"))
+        XCTAssertNil(AuthDeepLink.parse(URL(string: "tasios://auth/callback?link_result=")!))
         XCTAssertEqual(AuthDeepLink.parse(URL(string: "tasios://auth/callback?error=already_linked")!), .error("already_linked"))
         XCTAssertEqual(AuthDeepLink.parse(URL(string: "tasios://auth/callback?code=x")!), .code("x"))
-        XCTAssertNil(AuthDeepLink.parse(URL(string: "tasios://auth/callback?linked=0")!))
+    }
+
+    /// 서버(node createHash sha256 base64url)와 같은 challenge — 다르면 연결 확인이 늘 400.
+    func testLinkChallengeMatchesServer() {
+        XCTAssertEqual(AccountLinkSecret(verifier: String(repeating: "v", count: 43)).challenge,
+                       "7w_YNF9DSfIdPf_pRjSq646_kPr-2-o9NAl16JGghdM")
+        let a = AccountLinkSecret.make(), b = AccountLinkSecret.make()
+        XCTAssertEqual(a.verifier.count, 43) // 서버는 32~128자, challenge 는 43자만 받는다
+        XCTAssertEqual(a.challenge.count, 43)
+        XCTAssertNotEqual(a.verifier, b.verifier)
+        XCTAssertNil(a.verifier.rangeOfCharacter(from: CharacterSet(charactersIn: "+/=")))
     }
 
     func testProvidersInWebOrder() {
