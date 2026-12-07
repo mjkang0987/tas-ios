@@ -210,6 +210,8 @@ struct MainTabView: View {
         case .notice: NoticesView()
         case .service: ServicesView()
         case .assignee: AssigneesView()
+        case .sns: SNSLinkingView()
+        case .member: MembersView()
         case .account: AccountView()
         default: EmptyView()
         }
