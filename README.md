@@ -91,7 +91,7 @@ TAS/
     Revenue/           매출(웹 휴대폰 배치 — 오늘·7일·30일·기간 · 담당자 · 예약완료/예약매출 · 숫자 카드 2열 · 일별 목록 펼치기 · 아래 추이·담당자별) — 숫자 카드를 누르면 근거 목록(RevenueDetailListView)
                        칩은 웹 RevenueFilters 모양(FilterChip .fill/.inverse/.outline), 날짜 칸은 테두리 사각 칸 + 기본 달력, 합계 줄은 탭바 위에 붙음,
                        '다운로드'는 웹 exportRevenueToExcel 과 같은 칸의 CSV 를 공유 시트로(RevenueExport — 예약만, 충전 매출은 웹처럼 빠짐)
-    Settings/          웹 /menu 모양 — 머리 카드 · 매장 관리(안에서 영업시간·휴무) · 적립금 · 회원권 · 쿠폰 · 고객 예약 설정 · 공지 · 서비스 · 담당자 · 계정 관리(로그인 · 회원탈퇴) · 고객센터 · 사용 안내 · 로그아웃(게스트는 확인) · 예약 알림
+    Settings/          웹 /menu 모양 — 머리 카드 · 매장 관리(안에서 영업시간·휴무) · 적립금 · 회원권 · 쿠폰 · 고객 예약 설정 · 공지 · 서비스 · 담당자 · 계정 관리(로그인 · 별명 수정 · 회원탈퇴) · SNS 연동 · 멤버 관리(오너만) · 고객센터 · 사용 안내 · 로그아웃(게스트는 확인) · 예약 알림
   Resources/           Assets.xcassets (AppIcon, AccentColor)
 TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 ```
@@ -132,6 +132,10 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
   계정에 이관(이미 매장이 있으면 확인 후 진행). 이관으로 생긴 담당자가 기존 담당자와 이름이 같으면
   쌍마다 병합/따로 유지를 묻는다(웹 `GuestMigrationLayer`).
 
+- **SNS 추가 연결** — 앱이 비밀값(verifier)과 그 해시(challenge)를 만들어 `/api/account/link`(Bearer)로 시작 →
+  웹 인증창에서 그 SNS 로그인 → `tasios://auth/callback?link_result=` → `/api/account/link-confirm`(Bearer + verifier)에서 붙인다.
+  인증창 안에서는 아무것도 붙지 않아서, 남이 만든 연결 주소를 열어도 그 사람 계정에 붙지 않는다.
+
 > ⚠️ **백엔드/키 의존**: 웹 위임은 `tas`의 `/api/mobile-auth/*`가, 네이티브 Google은
 > iOS OAuth 클라이언트 ID + `/api/mobile-auth/google`가 준비되어야 실제 로그인이 된다.
 > 커스텀 스킴 `tasios`(+ Google 리버스 클라이언트 ID)는 `TAS/Info.plist`에 등록.
@@ -149,6 +153,8 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 | 매장   | `/api/store`(`?checkSlug=`·`bookingSettings` 포함), `/api/user/stores` | GET · PATCH · PUT |
 | 예약 요청 | `/api/book-requests`(신청·변경·취소 승인 대기) | GET · POST (로그인 전용) |
 | 인증   | `/api/mobile-auth/{exchange,google}`, `/api/migrate-local`, `/api/consent` | POST |
+| 계정·SNS | `/api/account/{linked,unlink,link,link-confirm}`(연결 목록·해제·연결 시작·연결 확인), `/api/user/nickname`(별명) | GET · DELETE · POST · PATCH (로그인 전용) |
+| 멤버·초대 | `/api/members`, `/api/invites`(오너 전용) | GET · POST · PATCH · DELETE |
 
 ## Testing
 
@@ -163,7 +169,8 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 근무시간 요약(`DaySchedule.summarize` — 구간 묶기·결손 스케줄) · 이름 정렬(`NameSort`) ·
 한글 초성 검색(`Chosung`) · 검색 매치 하이라이트 구간(`SearchHighlight`) ·
 고객 검색 필터·매치된 메모 태그 산출(`CustomersViewModel.filterResult`) ·
-예약 알림 대상·시각·내용·한도(`ReservationReminder`).
+예약 알림 대상·시각·내용·한도(`ReservationReminder`) ·
+초대코드 남은 시간·멤버 디코딩·SNS 연결 콜백과 challenge(`AccountModelsTests`).
 
 ```bash
 xcodebuild test -project TAS.xcodeproj -scheme TAS \
@@ -181,7 +188,7 @@ xcodebuild test -project TAS.xcodeproj -scheme TAS \
 진행 상황·다음 작업의 소스오브트루스는 [`plan.md`](plan.md). 요약:
 
 - 🔒 로그인 활성화: iOS OAuth 클라이언트 ID + 백엔드 `/api/mobile-auth/*` 배포
-- 🔒 로그인 전용: SNS 연동 · 멤버/초대 · 네이버 예약 동기화(**허용 매장 한정** — `/api/store`의 `naverBookingEnabled` 참조)
+- 🔒 로그인 전용: 네이버 예약 동기화(**허용 매장 한정** — `/api/store`의 `naverBookingEnabled` 참조)
 - 🔒 백엔드 신설: 쿠폰·회원권 발급/차감, 온라인 예약 유입
 - 출시 준비(App Store Connect), 접근성/다크모드 재점검
 

@@ -9,6 +9,18 @@
 
 ---
 
+## 🟡 SNS 연동 · 멤버 관리 · 별명 수정 (`feature/sns-member-nickname`)
+- 요구(PM 2026-12-07): 웹에 있고 iOS 에 없던 세 기능을 웹과 같은 배치·문구·순서로. 서버는 tas PR #329(앱 Bearer 토큰으로 계정 API·SNS 연결).
+- SNS 연동(`SNSLinkingView`, 웹 `/settings/sns`): Google·Kakao·Naver 줄, 연결됨 배지, 연결하기/연결 해제(확인 창), 마지막 하나는 해제 막고 안내.
+  연결은 앱이 비밀값(verifier)과 해시(challenge)를 만들어 `/api/account/link` 로 시작 → 웹 인증창에서 SNS 로그인 →
+  `link_result` → `/api/account/link-confirm`(Bearer + verifier)에서 붙인다. 인증창 안에서는 아무것도 붙지 않음(남이 보낸 연결 주소로 로그인 CSRF 막기).
+  다른 계정에 이미 붙은 SNS 는 웹은 '계정 병합' 창, 앱은 안내만("이미 다른 계정에 연결된 SNS입니다.").
+- 멤버 관리(`MembersView`, 웹 `/settings/member`, 오너만): 초대코드 생성(역할 선택) · 사용 가능한 초대코드(코드·링크 복사, 남은 시간, 취소) · 현재 멤버(역할 변경, 제거) · 사용/만료된 코드.
+- 별명 수정(`AccountView`, 웹 `/mypage`): 2~20자(서버처럼 UTF-16 로 셈), 겹치면 추천 별명 칩.
+- 메뉴: 휴대폰 설정 목록 담당자 관리 아래, iPad 왼쪽 메뉴는 웹 차례대로 고객 명단 다음. 둘 다 오너만(웹 `isSettingsMenuVisible`).
+- 검증: 유닛 테스트(`AccountModelsTests`), 코드리뷰·검증 3회, 로컬 서버(tas PR #329 브랜치)로 시뮬레이터 확인 `~/Desktop/TAS캡처/iOS-빠진3기능/`.
+  실제 네이버 로그인 끝까지는 로컬 주소가 네이버에 등록돼 있지 않아 못 함(인증창이 nid.naver.com 까지 가는 것과 취소만 확인). 연결 확인 API 는 curl 로 확인.
+
 ## ✅ iPad 왼쪽 메뉴 여백 다듬기 (`feat/ipad-aside-spacing`, v0.38.1)
 - 요구(PM 2026-12-04, 사용자 "태블릿 메뉴 여백만 좀 더 손봐줘"): 고른 보라 칸이 메뉴 왼쪽 끝에 붙음, 왼쪽 시작선이 제각각, 줄 간격이 웹보다 성김, 구분선 끝 여백.
 - 구현(`WebAside.swift`만): 메뉴 안쪽 좌우 10(`inset`) + 줄 안 8(`itemPad`) → 로고·매장명·게스트·큰 항목·고객센터 등·약관 링크가 한 시작선(18), 하위 항목만 20 들임(웹 `StyledSubNavLink`).
@@ -742,8 +754,8 @@
 
 ## P2 — 로그인 전용 연동 🔒
 
-- ⬜ SNS 계정 연동 `/api/account/link` (소셜 provider 키)
-- ⬜ 멤버 관리·초대코드 `/api/members`·`/api/invites` (로그인 owner)
+- ✅ SNS 계정 연동 `/api/account/link` → `link-confirm`(위 "SNS 연동 · 멤버 관리 · 별명 수정")
+- ✅ 멤버 관리·초대코드 `/api/members`·`/api/invites` (로그인 owner)
 - ⬜ 네이버 예약 동기화 — **Gmail OAuth**(`AUTH_GOOGLE_ID/SECRET`+Gmail 범위) + `/api/gmail/*`·`/api/naver-booking-sync`
   - ⚠️ **전 매장 공개 기능이 아니다.** 웹은 허용 매장에만 노출하도록 게이트를 걸었다(tas `server/naver-access.ts` —
     허용 슬러그 목록 **또는** 기존 `GmailConnection` 보유). 이식할 땐 **`GET /api/store`의 `naverBookingEnabled`가
