@@ -11,11 +11,13 @@
 		033ED8CF89C06527535755BA /* guest-seed.json in Resources */ = {isa = PBXBuildFile; fileRef = 7B60114B9CFF3934D85F501C /* guest-seed.json */; };
 		04161CD7F6FFE3AB64567616 /* UpcomingReservationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA0C03F28DE0EA73F8728158 /* UpcomingReservationsTests.swift */; };
 		06C3D4846283DFD9D873C22F /* MemoTagEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD885A5E97F8304BFD9B75CE /* MemoTagEditor.swift */; };
+		0723776939E2F4FEB266078D /* MergeSuggestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 729FDA23E7E01135207AD55A /* MergeSuggestion.swift */; };
 		07DEDC4F637E6F8DF0BD0075 /* CustomerMergePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F79019AC369D68AA13E1DF61 /* CustomerMergePicker.swift */; };
 		090C395C290950FE1476962A /* BookingSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0BDE70C5C3ACBA48F331CFA /* BookingSettingsTests.swift */; };
 		09CAC210B448DA6AE0E15687 /* AssigneeFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCD2D16CFF565866C3C0BD4 /* AssigneeFormView.swift */; };
 		0AC55A08C06AEFF96C22F712 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E51BBDE4C4999C42A0D18652 /* SessionStore.swift */; };
 		0BB45E2B1674898EBD20641C /* Toast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 984B55239DEA946A51E651EC /* Toast.swift */; };
+		0C268EE0BF85EEF365420F5A /* MergeSuggestionQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A164E5A99143C1E082FC372F /* MergeSuggestionQueue.swift */; };
 		0C61A4F0920A725EC3DA2130 /* Formatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49CBDB6E8945CB07A4C47224 /* Formatting.swift */; };
 		11AFC25660487EE05381799F /* ServiceRename.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC7DF60039AE525848EFB875 /* ServiceRename.swift */; };
 		122D104886F6A1E1A03A45BE /* PointManageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFFC9F153269AE4FF6C7A605 /* PointManageView.swift */; };
@@ -28,6 +30,7 @@
 		1B6DEDD5B3CBC045D86E8814 /* ReservationReminderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7172449E52DD28D2239F1F9E /* ReservationReminderTests.swift */; };
 		1C9E8938A41565EC531ECC84 /* CustomerFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9350C6C4B6ADD3047556F1D7 /* CustomerFormView.swift */; };
 		1D548C9EDE1A45747B953E69 /* ReservationInfoCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4700BCC8AEE04DF358C279AC /* ReservationInfoCard.swift */; };
+		1EB588581FE0D45B78E192DE /* MergeSuggestionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42ACDBD931B6EC82F73823E1 /* MergeSuggestionTests.swift */; };
 		217109D7F0F38933E19FF834 /* RevenueView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97F669FC46E7A3354DA52710 /* RevenueView.swift */; };
 		223D56BA56F54F9E75B7176D /* WeekdayLabelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 059A19B44DD79D4C892071E8 /* WeekdayLabelTests.swift */; };
 		2242BD9FCC779836D8D5804B /* UpcomingReservations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 789EAFBC9A0056F8F1E80CA8 /* UpcomingReservations.swift */; };
@@ -206,6 +209,7 @@
 		40EBCD58D5F98E32419ADE6F /* Badges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Badges.swift; sourceTree = "<group>"; };
 		415459BE4E986E005BAB578B /* Customer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Customer.swift; sourceTree = "<group>"; };
 		41B6725465CCDF4C2B5FF161 /* MembershipDecodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipDecodingTests.swift; sourceTree = "<group>"; };
+		42ACDBD931B6EC82F73823E1 /* MergeSuggestionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MergeSuggestionTests.swift; sourceTree = "<group>"; };
 		4700BCC8AEE04DF358C279AC /* ReservationInfoCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReservationInfoCard.swift; sourceTree = "<group>"; };
 		4787653D278EF16C8135E758 /* MobileToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileToken.swift; sourceTree = "<group>"; };
 		47AD35A2930D324720B6ADC8 /* ShopCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopCatalogTests.swift; sourceTree = "<group>"; };
@@ -232,6 +236,7 @@
 		7116065DD27F67F4639D0F61 /* SearchHighlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchHighlight.swift; sourceTree = "<group>"; };
 		7166A5CAD053D006FEFFCD79 /* GuestSeedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestSeedTests.swift; sourceTree = "<group>"; };
 		7172449E52DD28D2239F1F9E /* ReservationReminderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReservationReminderTests.swift; sourceTree = "<group>"; };
+		729FDA23E7E01135207AD55A /* MergeSuggestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MergeSuggestion.swift; sourceTree = "<group>"; };
 		789EAFBC9A0056F8F1E80CA8 /* UpcomingReservations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpcomingReservations.swift; sourceTree = "<group>"; };
 		79FED8EF6AEAA8E71BE59ADA /* StoreClosedKindTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreClosedKindTests.swift; sourceTree = "<group>"; };
 		7B60114B9CFF3934D85F501C /* guest-seed.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "guest-seed.json"; sourceTree = "<group>"; };
@@ -257,6 +262,7 @@
 		9B6210FDC1C5EBF89BDC54DF /* MembershipFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipFormView.swift; sourceTree = "<group>"; };
 		9DB5B643968739DB91B14D49 /* KeychainTokenStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainTokenStore.swift; sourceTree = "<group>"; };
 		9DDACAFEA7844A1E0F6817B5 /* Notice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notice.swift; sourceTree = "<group>"; };
+		A164E5A99143C1E082FC372F /* MergeSuggestionQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MergeSuggestionQueue.swift; sourceTree = "<group>"; };
 		A28DC00A6F4615988ADDC9DA /* StoreHoursEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreHoursEditView.swift; sourceTree = "<group>"; };
 		A338E76FD5EF1AE7FAE5D696 /* FirstVisitSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstVisitSyncTests.swift; sourceTree = "<group>"; };
 		A5A4BD9CAB4AD9E37E3CE6BD /* KST.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KST.swift; sourceTree = "<group>"; };
@@ -338,6 +344,7 @@
 				6B71C7A5CA9DB9CEBC6387C1 /* Chosung.swift */,
 				91156A41378FEE2418108FF0 /* CustomerStats.swift */,
 				A5A4BD9CAB4AD9E37E3CE6BD /* KST.swift */,
+				729FDA23E7E01135207AD55A /* MergeSuggestion.swift */,
 				63A7021216C257BC7D810457 /* NameSort.swift */,
 				C35B233C8966E45F530E48D9 /* PointMath.swift */,
 				C8F32DDB54C8E8C51C67E054 /* ReservationDiff.swift */,
@@ -402,6 +409,7 @@
 				F79019AC369D68AA13E1DF61 /* CustomerMergePicker.swift */,
 				29808F01307A6B34D129D3B8 /* CustomersView.swift */,
 				6E6A3CACE17ED28BF2DFE290 /* CustomersViewModel.swift */,
+				A164E5A99143C1E082FC372F /* MergeSuggestionQueue.swift */,
 				81ACDA8EFA9FB096F37B0912 /* PointAdjustView.swift */,
 				2FD92F31E6695D62BCBA3C13 /* PointRechargeView.swift */,
 			);
@@ -515,6 +523,7 @@
 				FE3032986950DC3F02D3691A /* GuestStoreTests.swift */,
 				41B6725465CCDF4C2B5FF161 /* MembershipDecodingTests.swift */,
 				5491FFCBE0E54798ABD7011E /* MemoTagEditorTests.swift */,
+				42ACDBD931B6EC82F73823E1 /* MergeSuggestionTests.swift */,
 				4B57BCAA45089C727E9C4E99 /* MigrateLocalBodyTests.swift */,
 				31E0172FFE064A98E102A455 /* ModelDecodingTests.swift */,
 				93EE5F6FCD8758D6355E9E30 /* NameSortTests.swift */,
@@ -823,6 +832,7 @@
 				53EDAA6A23E45485F5E7B6F4 /* GuestStoreTests.swift in Sources */,
 				C4DA301CABC2EF9488A76AED /* MembershipDecodingTests.swift in Sources */,
 				FEAC5ECF8EFF363116FC857D /* MemoTagEditorTests.swift in Sources */,
+				1EB588581FE0D45B78E192DE /* MergeSuggestionTests.swift in Sources */,
 				7A48996DC8CC211E4F24E542 /* MigrateLocalBodyTests.swift in Sources */,
 				4197DD6E25B6B268BB522086 /* ModelDecodingTests.swift in Sources */,
 				6CE7531247DC2E77D4E138A6 /* NameSortTests.swift in Sources */,
@@ -904,6 +914,8 @@
 				D68835A703D235D807A92BF5 /* MembershipFormView.swift in Sources */,
 				1941CE47F89887C75196C912 /* MembershipsView.swift in Sources */,
 				06C3D4846283DFD9D873C22F /* MemoTagEditor.swift in Sources */,
+				0723776939E2F4FEB266078D /* MergeSuggestion.swift in Sources */,
+				0C268EE0BF85EEF365420F5A /* MergeSuggestionQueue.swift in Sources */,
 				B947728497C788BC629EE491 /* MobileToken.swift in Sources */,
 				EB6420C8D0F839E547601C86 /* NameSort.swift in Sources */,
 				2A7BECC23C689BF80FA68EB0 /* Notice.swift in Sources */,
