@@ -20,6 +20,8 @@ struct CalendarView: View {
     @State private var activeSheet: ActiveSheet?
     /// 알림 종의 예약 요청 — 툴바 버튼의 `.task` 는 안 돌 때가 있어(UIKit 바 버튼 호스팅) 캘린더가 들고 읽는다.
     @State private var bookingRequests = BookingRequestsViewModel()
+    /// 네이버 마스킹 이름 고객 병합 추천 — 웹은 머리(Header)가 어느 화면에서나 띄우고, 앱은 늘 살아 있는 캘린더가 맡는다.
+    @State private var mergeQueue = MergeSuggestionQueue()
     /// 월 뷰에서 앞뒤 달 날짜를 누르면 아래 목록만 그날로 — 달력은 보던 달 그대로(안드로이드 `listDateKey`). nil 이면 선택한 날.
     @State private var monthListDate: Date?
     /// 달력 화면 폭 — 넓으면 월·연 목록을 오른쪽 기둥으로(`calendarAndList`).
@@ -39,17 +41,76 @@ struct CalendarView: View {
         case customer(Int)        // 고객 id — 예약 카드의 고객명(웹 `onCustomerClick`)
         case create
         case notifications
+        case mergeSuggestion
         var id: String {
             switch self {
             case .detail(let id): return "detail-\(id)"
             case .customer(let id): return "customer-\(id)"
             case .create: return "create"
             case .notifications: return "notifications"
+            case .mergeSuggestion: return "merge-suggestion"
             }
         }
     }
 
     private var dateKey: String { KST.dayKey.string(from: selectedDate) }
+
+    // MARK: - 병합 추천
+
+    /// 다시 불러오는 동안(`state` 가 loading)에도 남는 마지막 데이터 — 병합 뒤 다시 읽는 사이 추천 창이 닫히지 않게.
+    private var mergeCustomers: [Customer] { Array((viewModel.detailData?.customersById ?? [:]).values) }
+
+    private var mergeSignature: String {
+        session.isGuest ? "" : MergeSuggestionQueue.signature(mergeCustomers)
+    }
+
+    /// 큐의 지금 제안 — 병합·삭제로 두 고객 중 하나라도 사라졌으면 없는 것으로 본다(웹 `currentSuggestion`).
+    private var currentMergePair: MergeSuggestion.Pair? {
+        guard let pair = mergeQueue.current, let byId = viewModel.detailData?.customersById,
+              byId[pair.maskedId] != nil, byId[pair.candidateId] != nil else { return nil }
+        return pair
+    }
+
+    /// 제안이 있고 다른 시트가 없으면 띄우고, 제안이 끝나면 닫는다.
+    /// 병합 중엔 닫지 않는다 — 다시 불러오는 사이 합쳐진 고객이 빠져 잠깐 제안이 비어도 창이 깜빡이지 않게.
+    private func syncMergeSheet() {
+        if currentMergePair != nil {
+            if activeSheet == nil { activeSheet = .mergeSuggestion }
+        } else if case .mergeSuggestion = activeSheet, !mergeQueue.isMerging {
+            activeSheet = nil
+            // 창 안에 걸린 알림('병합 완료' 등)은 창과 함께 사라지지 않게 앱 맨 위로 옮긴다
+            if let toast = mergeQueue.toast { session.toast = toast; mergeQueue.toast = nil }
+        }
+    }
+
+    private var mergeSuggestionSheet: some View {
+        Group { mergeSuggestionContent }
+            .toast(Binding(get: { mergeQueue.toast }, set: { mergeQueue.toast = $0 }))
+    }
+
+    @ViewBuilder private var mergeSuggestionContent: some View {
+        if let pair = currentMergePair, let data = viewModel.detailData,
+           let masked = data.customersById[pair.maskedId], let target = data.customersById[pair.candidateId] {
+            let ids = [masked.id, target.id]
+            CustomerMergePicker(
+                source: masked,
+                reservationCounts: Dictionary(uniqueKeysWithValues: ids.map { id in (id, data.reservations.filter { $0.customerId == id }.count) }),
+                suggestion: .init(
+                    target: target,
+                    latestReservations: Dictionary(uniqueKeysWithValues: ids.compactMap { id in
+                        MergeSuggestion.latestReservation(of: id, in: data.reservations).map { (id, $0) }
+                    }),
+                    isMerging: mergeQueue.isMerging,
+                    onSkip: { mergeQueue.skip(pair) },
+                    onMerge: { Task { await mergeQueue.merge(pair) { await viewModel.reload() } } },
+                    onClose: { mergeQueue.dismiss() }
+                )
+            )
+        } else {
+            // 병합 직후 다시 감지하기 전 한순간 — 빈 시트 대신
+            ProgressView()
+        }
+    }
 
     /// 해당 날짜의 휴무 종류(임시 휴업일 / 정기 휴무). 매장 정보가 없으면 nil.
     private func closedKind(_ key: String) -> StoreClosedKind? {
@@ -81,7 +142,8 @@ struct CalendarView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
             // 머리는 화면 안에 그린다(웹 `Header` 세 줄) — iOS 26 툴바는 버튼을 유리 알약에 담고 좁으면 ⋯ 로 접어 웹과 달라진다
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(item: $activeSheet) { sheet in
+            // 다른 시트가 닫히면 기다리던 병합 추천을 띄운다
+            .sheet(item: $activeSheet, onDismiss: syncMergeSheet) { sheet in
                 switch sheet {
                 case .detail(let id):
                     if let data = viewModel.detailData {
@@ -107,6 +169,8 @@ struct CalendarView: View {
                             }
                         }
                     )
+                case .mergeSuggestion:
+                    mergeSuggestionSheet
                 case .create:
                     ReservationCreateView(
                         service: TASService(),
@@ -125,6 +189,14 @@ struct CalendarView: View {
             }
         }
         .task { await viewModel.load() }
+        // 고객 id·이름·연락처가 바뀔 때마다 다시 감지(웹 signature). 게스트는 서버 기능이라 띄우지 않는다.
+        .task(id: mergeSignature) {
+            guard !session.isGuest else { return }
+            mergeQueue.showToastOutside = { session.toast = $0 }
+            await mergeQueue.refresh(customers: mergeCustomers)
+        }
+        .onChange(of: currentMergePair) { _, _ in syncMergeSheet() }
+        .onChange(of: mergeQueue.isMerging) { _, _ in syncMergeSheet() }
         .task(id: showsBookingRequests) { if showsBookingRequests { await bookingRequests.load() } }
         // 날짜를 옮기거나(이전·다음·오늘·날짜 선택) 뷰를 바꾸면 앞뒤 달 목록 고르기는 풀린다
         .onChange(of: selectedDate) { _, _ in monthListDate = nil }

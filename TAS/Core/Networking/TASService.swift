@@ -207,6 +207,21 @@ struct TASService {
         return resp.merged ?? true
     }
 
+    /// 병합 추천에서 '다른 사람'이라 건너뛴 쌍 — GET /api/customer-merge-skip. `skipKey` 꼴(`마스킹id-후보id`)로 돌려준다.
+    func fetchMergeSkips() async throws -> Set<String> {
+        struct Skip: Decodable { let maskedId: Int; let candidateId: Int }
+        struct Resp: Decodable { let skips: [Skip]? }
+        let resp: Resp = try await client.get("api/customer-merge-skip")
+        return Set((resp.skips ?? []).map { MergeSuggestion.Pair(maskedId: $0.maskedId, candidateId: $0.candidateId).skipKey })
+    }
+
+    /// 병합 추천 건너뛰기 기록 — POST /api/customer-merge-skip. 기기·사람이 달라도 다시 뜨지 않게 서버에 남긴다.
+    func skipMergeSuggestion(_ pair: MergeSuggestion.Pair) async throws {
+        struct Body: Encodable { let maskedId: Int; let candidateId: Int }
+        struct Resp: Decodable {}
+        let _: Resp = try await client.post("api/customer-merge-skip", body: Body(maskedId: pair.maskedId, candidateId: pair.candidateId))
+    }
+
     // MARK: - Services — /api/services
     func fetchServices() async throws -> ServicesResponse {
         if guest.isActive { return guest.servicesResponse }

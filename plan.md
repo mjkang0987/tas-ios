@@ -9,7 +9,23 @@
 
 ---
 
-## 🟡 SNS 연동 · 멤버 관리 · 별명 수정 (`feature/sns-member-nickname`)
+## ✅ 고객 자동 병합 추천 (`feature/customer-merge-suggestion`)
+- 요구(PM 2026-12-07): 네이버 예약이 들어오는 매장은 웹처럼 '같은 고객인가요?' 추천이 떠야 하는데 iOS 에 없다.
+  웹 기준 `useCustomerMergeSuggestion.ts` + `features/customers/merge-suggestion.ts`, 머리에서 큐로 하나씩 `CustomerMergeSuggestionModal`.
+- 규칙(`Core/MergeSuggestion.swift`, 단위 테스트): 이름에 `*` 있으면 마스킹. `*` 자리를 빼고 같으면 짝.
+  마스킹 1명 : 실명 1명씩 따로 낸다. 마스킹끼리 안 묶고 이어서 합치지 않는다. 지운(익명) 고객과 서버에 건너뛴 쌍은 뺀다.
+- 큐(`MergeSuggestionQueue`): 로그인(게스트 아님)·캘린더가 고객을 불러온 뒤, 고객 id·이름·연락처가 바뀔 때마다 다시 감지.
+  건너뛴 쌍은 `GET /api/customer-merge-skip` 로 받고(못 받으면 안 띄움), 건너뛰기는 먼저 넘기고 `POST` 로 남김(실패하면 안내, 다음에 다시 뜸).
+  병합은 `POST /api/customers/merge` 뒤 다시 불러옴, '병합 완료'. X 는 남은 큐를 비움. 서버는 이미 Bearer(staff) 를 받아 바꿀 것 없음.
+- 화면: 기존 `CustomerMergePicker` 에 추천 모드를 더함(웹 문구 '같은 고객인가요?', 위 고객 → '병합 기준 고객', 안내 한 줄, 건너뛰기·병합).
+- 범위 밖·웹과 다른 점:
+  - 웹은 어느 화면에서나 뜨지만 앱은 캘린더(첫 탭, 늘 살아 있음)에서만 띄운다.
+  - 웹은 공용 고객 목록을 봐서 어디서 고쳐도 다시 감지하지만, 앱은 캘린더가 다시 불러올 때만 감지한다(고객 탭에서 이름을 고치거나 직접 합친 건 그때 반영). 이미 합친 쌍이 큐에 남아 있으면 그 병합은 '병합 실패' 안내로 끝난다.
+- 리뷰 1회차 고침: 병합 중 창 깜빡임(다시 불러오는 사이 닫힘), 건너뛰기 두 번 누름, 병합 중 X.
+- 리뷰 3회차 고침: 창이 닫힐 때 '병합 완료' 안내를 앱 위로 옮김, 병합 중 X 비활성.
+- 검증: 단위 테스트 12건(`MergeSuggestionTests`), 로컬 서버로 건너뛰기·병합·다시 켜도 건너뛴 쌍 안 뜸·병합/건너뛰기 실패 안내·다크 모드 `~/Desktop/TAS캡처/iOS-병합추천/`.
+
+## ✅ SNS 연동 · 멤버 관리 · 별명 수정 (`feature/sns-member-nickname`, #88 머지 df6ab9d, v0.39.0)
 - 요구(PM 2026-12-07): 웹에 있고 iOS 에 없던 세 기능을 웹과 같은 배치·문구·순서로. 서버는 tas PR #329(앱 Bearer 토큰으로 계정 API·SNS 연결).
 - SNS 연동(`SNSLinkingView`, 웹 `/settings/sns`): Google·Kakao·Naver 줄, 연결됨 배지, 연결하기/연결 해제(확인 창), 마지막 하나는 해제 막고 안내.
   연결은 앱이 비밀값(verifier)과 해시(challenge)를 만들어 `/api/account/link` 로 시작 → 웹 인증창에서 SNS 로그인 →
@@ -21,10 +37,10 @@
 - 검증: 유닛 테스트(`AccountModelsTests`), 코드리뷰·검증 3회, 로컬 서버(tas PR #329 브랜치)로 시뮬레이터 확인 `~/Desktop/TAS캡처/iOS-빠진3기능/`.
   실제 네이버 로그인 끝까지는 로컬 주소가 네이버에 등록돼 있지 않아 못 함(인증창이 nid.naver.com 까지 가는 것과 취소만 확인). 연결 확인 API 는 curl 로 확인.
 
-## 🟡 예약 삭제는 사장·매니저만 (`fix/reservation-delete-role`)
+## ✅ 예약 삭제는 사장·매니저만 (`fix/reservation-delete-role`, #89 머지 936a013)
 - 요구(PM 2026-12-07): iOS 는 예약 상세 '…' 삭제가 모든 역할에 보였는데 웹은 사장·매니저만(`ReservationDetail.tsx` `canDelete`). 서버 DELETE 도 manager 이상.
 - 구현: `ReservationDetailView.canDelete` = 게스트 또는 owner·manager. 메뉴에 삭제뿐이라 못 지우면 '…' 메뉴째 숨김.
-  웹 게스트는 세션이 없어 삭제 버튼이 없다 — 게스트를 웹처럼 숨길지 PM 확인 중(지금은 보임).
+  웹 게스트는 세션이 없어 삭제 버튼이 없다 — 게스트는 혼자 쓰는 기기라 보이게 둔다(사용자 결정 2026-12-07).
 - 검증: 로컬 서버로 멤버(없음)·매니저(있음) 확인 `~/Desktop/TAS캡처/iOS-예약삭제권한/`.
 
 ## ✅ iPad 왼쪽 메뉴 여백 다듬기 (`feat/ipad-aside-spacing`, v0.38.1)

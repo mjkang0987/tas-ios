@@ -50,6 +50,8 @@ struct Customer: Codable, Identifiable, Hashable {
     var firstVisitDate: String? = nil
     var pointHistories: [PointHistoryEntry]? = nil
     var memoTags: [CustomerMemoTag]? = nil
+    /// 지운 고객(이름은 '삭제된 고객'으로 익명 처리돼 남는다) — 서버가 지운 고객에만 `true` 를 싣는다.
+    var deleted: Bool? = nil
     // allergyNote·claimNote·preferenceNote는 웹에서 제거됐다(tas #168, 마이그레이션 0018로
     // 컬럼 드롭). 입력 UI 없이 표시만 하던 임포트 시절 레거시라 앱에서도 배선을 지운다.
 

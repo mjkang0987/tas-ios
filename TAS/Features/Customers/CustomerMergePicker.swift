@@ -3,15 +3,28 @@ import SwiftUI
 /// 고객 병합 대상 선택 — 웹 고객 병합 흐름 이식.
 /// `source`(현재 고객)를 선택한 대상 고객으로 합친다. source의 예약·적립금·이력·메모는
 /// 대상으로 이동하고 source는 삭제된다. 저장은 mergeCustomers(게스트=로컬).
+/// `suggestion` 이 있으면 자동 병합 추천(웹 `CustomerMergeSuggestionModal`) — 고르기 대신 두 고객을 보이고 건너뛰기·병합을 묻는다.
 struct CustomerMergePicker: View {
     let source: Customer
-    let candidates: [Customer]          // source 제외 후보
+    var candidates: [Customer] = []     // source 제외 후보
     /// 고객 id → 예약 건수. 이름·연락처만으로는 동명이인이나 마스킹된 이름(네이버 유입 `*`)을
     /// 구분할 수 없어 판단 근거를 함께 보여준다(웹 병합 미리보기 이식).
     var reservationCounts: [Int: Int] = [:]
     var service: TASService = TASService()
     /// 병합 완료 후: 상위 리로드 + 상세 닫기.
-    let onCompleted: () async -> Void
+    var onCompleted: () async -> Void = {}
+    var suggestion: Suggestion?
+
+    /// 자동 병합 추천 한 건. 병합·건너뛰기·닫기는 큐(`MergeSuggestionQueue`)가 한다.
+    struct Suggestion {
+        let target: Customer
+        /// 고객 id → 가장 최근 예약(카드에 한 줄로).
+        var latestReservations: [Int: Reservation] = [:]
+        var isMerging = false
+        let onSkip: () -> Void
+        let onMerge: () -> Void
+        let onClose: () -> Void
+    }
 
     @Environment(\.dismiss) private var dismiss
 
@@ -29,6 +42,14 @@ struct CustomerMergePicker: View {
     }
 
     var body: some View {
+        if let suggestion {
+            NavigationStack { suggestionBody(suggestion) }
+        } else {
+            pickerBody
+        }
+    }
+
+    private var pickerBody: some View {
         NavigationStack {
             Group {
                 if candidates.isEmpty {
@@ -76,6 +97,82 @@ struct CustomerMergePicker: View {
             }
         }
     }
+
+    // MARK: - 자동 병합 추천
+
+    private func suggestionBody(_ s: Suggestion) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(source.name) 님과 \(s.target.name) 님이 같은 분이면 합칩니다.")
+                    .font(.tasMedium).foregroundStyle(Color.textSecondary)
+                    .padding(.bottom, 12)
+                customerCard(source, latest: s.latestReservations[source.id], isTarget: false)
+                Image(systemName: "arrow.down")
+                    .font(.tasMedium.weight(.semibold))
+                    .foregroundStyle(Color.textSecondary)
+                    .frame(width: 34, height: 34)
+                    .background(Color(.secondarySystemBackground), in: Circle())
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .accessibilityHidden(true)
+                Text("병합 기준 고객")
+                    .font(.caption.weight(.semibold)).foregroundStyle(Color.textSecondary)
+                    .padding(.bottom, 6)
+                customerCard(s.target, latest: s.latestReservations[s.target.id], isTarget: true)
+                Text("병합 기준 고객의 이름·연락처가 유지되고, 위 고객의 예약·적립금이 옮겨집니다.")
+                    .font(.caption).foregroundStyle(Color.textSecondary)
+                    .padding(.top, 12)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .safeAreaInset(edge: .bottom) {
+            LayerFooter {
+                Button("건너뛰기", action: s.onSkip).buttonStyle(.action())
+                Button(s.isMerging ? "병합 중..." : "병합", action: s.onMerge).buttonStyle(.action(.primary))
+            }
+        }
+        .layerHeader("같은 고객인가요?", onClose: s.onClose)
+        // 병합 요청 중엔 X 까지 못 누르게 그린다(누른 것처럼 보이는데 아무 일 없지 않게)
+        .disabled(s.isMerging)
+        // 닫기는 X 로만 — 쓸어내리면 남은 추천이 조용히 사라진다
+        .interactiveDismissDisabled()
+    }
+
+    /// 웹 병합 카드 — 이름·연락처, 예약·적립금·첫방문·메모 태그, 최근 예약. 기준 고객은 파란 바탕.
+    private func customerCard(_ customer: Customer, latest: Reservation?, isTarget: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(customer.name).font(.tasBody.weight(.bold)).foregroundStyle(Color.textPrimary)
+                Spacer(minLength: 8)
+                Text(customer.tel.isEmpty ? "연락처 없음" : customer.formattedTel)
+                    .font(.tasMedium).foregroundStyle(Color.textSecondary)
+            }
+            Divider()
+            Text(detailLine(customer)).font(.caption).foregroundStyle(Color.textSecondary)
+            if let tags = customer.memoTags, !tags.isEmpty {
+                WrapLayout(spacing: 6) { ForEach(Array(tags.enumerated()), id: \.offset) { MemoTagPill(tag: $0.element) } }
+            }
+            if let latest {
+                Text("최근 예약 \(Self.dotDate(latest.date)) \(latest.startTime) \(latest.service)")
+                    .font(.caption).foregroundStyle(Color.textSecondary)
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(isTarget ? Color.blue.opacity(0.10) : Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isTarget ? Color.blue.opacity(0.45) : Color(.separator), lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "예약 3건 · 적립금 12,000원 · 첫방문 2026.12.01" — 웹 카드 한 줄.
+    private func detailLine(_ customer: Customer) -> String {
+        var parts = ["예약 \(reservationCounts[customer.id] ?? 0)건", "적립금 \(formatWon(customer.points ?? 0))"]
+        if let first = customer.firstVisitDate, !first.isEmpty { parts.append("첫방문 \(Self.dotDate(first))") }
+        return parts.joined(separator: " · ")
+    }
+
+    private static func dotDate(_ date: String) -> String { date.replacingOccurrences(of: "-", with: ".") }
 
     /// "예약 3건 · 적립 12,000P" — 기준 고객을 고를 판단 근거.
     private func metaText(for customer: Customer) -> String {
