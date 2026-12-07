@@ -20,10 +20,10 @@
 - 화면: 기존 `CustomerMergePicker` 에 추천 모드를 더함(웹 문구 '같은 고객인가요?', 위 고객 → '병합 기준 고객', 안내 한 줄, 건너뛰기·병합).
 - 범위 밖: 웹은 어느 화면에서나 뜨지만 앱은 캘린더(첫 탭, 늘 살아 있음)에서만 띄운다.
 
-## 🟡 예약 삭제는 사장·매니저만 (`fix/reservation-delete-role`)
+## ✅ 예약 삭제는 사장·매니저만 (`fix/reservation-delete-role`, #89 머지 936a013)
 - 요구(PM 2026-12-07): iOS 는 예약 상세 '…' 삭제가 모든 역할에 보였는데 웹은 사장·매니저만(`ReservationDetail.tsx` `canDelete`). 서버 DELETE 도 manager 이상.
 - 구현: `ReservationDetailView.canDelete` = 게스트 또는 owner·manager. 메뉴에 삭제뿐이라 못 지우면 '…' 메뉴째 숨김.
-  웹 게스트는 세션이 없어 삭제 버튼이 없다 — 게스트를 웹처럼 숨길지 PM 확인 중(지금은 보임).
+  웹 게스트는 세션이 없어 삭제 버튼이 없다 — 게스트는 혼자 쓰는 기기라 보이게 둔다(사용자 결정 2026-12-07).
 - 검증: 로컬 서버로 멤버(없음)·매니저(있음) 확인 `~/Desktop/TAS캡처/iOS-예약삭제권한/`.
 
 ## ✅ iPad 왼쪽 메뉴 여백 다듬기 (`feat/ipad-aside-spacing`, v0.38.1)
