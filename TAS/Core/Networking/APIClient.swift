@@ -52,6 +52,14 @@ final class APIClient {
         try await send(path, method: "DELETE", body: body)
     }
 
+    /// 실패 응답의 본문까지 봐야 하는 요청(별명 409 의 추천 목록처럼) — 상태 코드와 본문을 그대로 돌려준다.
+    /// 401 만 다른 요청과 같이 오류로 던진다.
+    func sendRaw<Body: Encodable>(_ path: String, method: String, body: Body) async throws -> (status: Int, data: Data) {
+        let (data, http) = try await perform(path, method: method, body: body)
+        if http.statusCode == 401 { throw APIError.unauthorized }
+        return (http.statusCode, data)
+    }
+
     // MARK: - Core
 
     private func send<Body: Encodable, Response: Decodable>(
@@ -60,6 +68,36 @@ final class APIClient {
         query: [String: String] = [:],
         body: Body?
     ) async throws -> Response {
+        let (data, http) = try await perform(path, method: method, query: query, body: body)
+
+        switch http.statusCode {
+        case 200...299:
+            if data.isEmpty, let empty = EmptyResponse() as? Response {
+                return empty
+            }
+            do {
+                return try decoder.decode(Response.self, from: data)
+            } catch {
+                throw APIError.decoding(String(describing: error))
+            }
+        case 401:
+            throw APIError.unauthorized
+        case 403:
+            throw APIError.forbidden
+        case 404:
+            throw APIError.notFound
+        default:
+            throw APIError.server(status: http.statusCode, message: Self.extractMessage(from: data))
+        }
+    }
+
+    /// 요청을 보내고 응답 본문·상태를 받는다 — 주소·Bearer 토큰·본문 인코딩·전송 오류를 한 곳에서.
+    private func perform<Body: Encodable>(
+        _ path: String,
+        method: String,
+        query: [String: String] = [:],
+        body: Body?
+    ) async throws -> (Data, HTTPURLResponse) {
         guard var components = URLComponents(url: baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false) else {
             throw APIError.invalidURL
         }
@@ -91,26 +129,7 @@ final class APIClient {
         guard let http = response as? HTTPURLResponse else {
             throw APIError.transport("Non-HTTP response")
         }
-
-        switch http.statusCode {
-        case 200...299:
-            if data.isEmpty, let empty = EmptyResponse() as? Response {
-                return empty
-            }
-            do {
-                return try decoder.decode(Response.self, from: data)
-            } catch {
-                throw APIError.decoding(String(describing: error))
-            }
-        case 401:
-            throw APIError.unauthorized
-        case 403:
-            throw APIError.forbidden
-        case 404:
-            throw APIError.notFound
-        default:
-            throw APIError.server(status: http.statusCode, message: Self.extractMessage(from: data))
-        }
+        return (data, http)
     }
 
     private static func extractMessage(from data: Data) -> String? {
