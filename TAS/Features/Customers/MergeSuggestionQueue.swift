@@ -17,6 +17,8 @@ final class MergeSuggestionQueue {
     /// 서버의 건너뛴 쌍 — 한 번 받으면 들고 있다가 건너뛸 때 더한다(웹 `skippedRef`).
     @ObservationIgnored private var skipped: Set<String>?
     @ObservationIgnored private var signature: String?
+    /// 다시 감지할 때마다 하나씩 — 병합 뒤 다시 불러오는 사이에 큐가 새로 짜였는지 본다.
+    @ObservationIgnored private var generation = 0
 
     init(service: TASService = TASService()) { self.service = service }
 
@@ -37,6 +39,7 @@ final class MergeSuggestionQueue {
         signature = sig
         pairs = MergeSuggestion.pending(customers, skipped: fetched)
         index = 0
+        generation += 1
     }
 
     /// 마스킹 고객을 기준 고객으로 합친다. 성공하면 다시 불러오고 다음 제안으로.
@@ -58,8 +61,10 @@ final class MergeSuggestionQueue {
             return
         }
         // 다시 불러오면 고객이 바뀌어 감지가 다시 돈다 — 건너뛰기 기록은 남기지 않는다(마스킹 고객이 사라진다).
+        // 그 사이 새로 짜인 큐는 이미 이 쌍이 빠졌으니 넘기지 않는다(넘기면 새 큐의 첫 제안을 건너뛴다).
+        let before = generation
         await reload()
-        advance()
+        if generation == before { advance() }
         post(Toast(text: "병합 완료"))
     }
 

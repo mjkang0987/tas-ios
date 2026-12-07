@@ -57,13 +57,16 @@ struct CalendarView: View {
 
     // MARK: - 병합 추천
 
+    /// 다시 불러오는 동안(`state` 가 loading)에도 남는 마지막 데이터 — 병합 뒤 다시 읽는 사이 추천 창이 닫히지 않게.
+    private var mergeCustomers: [Customer] { Array((viewModel.detailData?.customersById ?? [:]).values) }
+
     private var mergeSignature: String {
-        session.isGuest ? "" : MergeSuggestionQueue.signature(viewModel.customers)
+        session.isGuest ? "" : MergeSuggestionQueue.signature(mergeCustomers)
     }
 
     /// 큐의 지금 제안 — 병합·삭제로 두 고객 중 하나라도 사라졌으면 없는 것으로 본다(웹 `currentSuggestion`).
     private var currentMergePair: MergeSuggestion.Pair? {
-        guard let pair = mergeQueue.current, let byId = viewModel.state.value?.customersById,
+        guard let pair = mergeQueue.current, let byId = viewModel.detailData?.customersById,
               byId[pair.maskedId] != nil, byId[pair.candidateId] != nil else { return nil }
         return pair
     }
@@ -78,7 +81,7 @@ struct CalendarView: View {
     }
 
     @ViewBuilder private var mergeSuggestionSheet: some View {
-        if let pair = currentMergePair, let data = viewModel.state.value,
+        if let pair = currentMergePair, let data = viewModel.detailData,
            let masked = data.customersById[pair.maskedId], let target = data.customersById[pair.candidateId] {
             let ids = [masked.id, target.id]
             CustomerMergePicker(
@@ -183,7 +186,7 @@ struct CalendarView: View {
         .task(id: mergeSignature) {
             guard !session.isGuest else { return }
             mergeQueue.showToastOutside = { session.toast = $0 }
-            await mergeQueue.refresh(customers: viewModel.customers)
+            await mergeQueue.refresh(customers: mergeCustomers)
         }
         .onChange(of: currentMergePair) { _, _ in syncMergeSheet() }
         .task(id: showsBookingRequests) { if showsBookingRequests { await bookingRequests.load() } }
