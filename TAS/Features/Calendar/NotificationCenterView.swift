@@ -215,6 +215,8 @@ private struct BookingRequestRow: View {
     /// nil 이면(예약 번호가 아직 없는 요청) 내용은 글자만.
     let onOpen: (() -> Void)?
     let onDecide: (BookingDecision) -> Void
+    /// 거절은 되돌릴 수 없어 확인을 한 번 거친다(수락은 바로).
+    @State private var confirmingReject = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -228,7 +230,7 @@ private struct BookingRequestRow: View {
 
             HStack(spacing: 8) {
                 Spacer()
-                Button { onDecide(.reject) } label: { Text("거절").expandedTapArea(vertical: 14, horizontal: 0) }
+                Button { confirmingReject = true } label: { Text("거절").expandedTapArea(vertical: 14, horizontal: 0) }
                     .buttonStyle(.bordered)
                     .tint(Color.dangerText)
                 Button { onDecide(.approve) } label: { Text("수락").foregroundStyle(.white).expandedTapArea(vertical: 14, horizontal: 0) }
@@ -237,6 +239,13 @@ private struct BookingRequestRow: View {
             }
             .font(.tasBody)
             .disabled(isBusy)
+            .confirmationDialog("예약 요청을 거절할까요?", isPresented: $confirmingReject, titleVisibility: .visible) {
+                Button("거절", role: .destructive) { onDecide(.reject) }
+                Button("취소", role: .cancel) {}
+            } message: {
+                let name = request.customerName.isEmpty ? "고객" : request.customerName
+                Text(request.kind == .new ? "\(name)님의 예약 신청을 거절하면 예약이 취소됩니다." : "\(name)님의 요청을 거절하면 예약은 지금 그대로 남습니다.")
+            }
         }
         .padding(.vertical, 4)
     }
