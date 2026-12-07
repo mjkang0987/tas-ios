@@ -72,6 +72,11 @@ struct SettingsView: View {
                                 }
                                 NavigationLink { ServicesView() } label: { menuRow("\(session.labels.service) 관리", systemImage: "menucard") }
                                 NavigationLink { AssigneesView() } label: { menuRow("\(session.labels.assignee) 관리", systemImage: "person.text.rectangle") }
+                                // 웹처럼 서버 로그인 오너만(게스트는 계정이 없다)
+                                if session.user?.role == .owner {
+                                    NavigationLink { SNSLinkingView() } label: { menuRow("SNS 연동", systemImage: "link") }
+                                    NavigationLink { MembersView() } label: { menuRow("멤버 관리", systemImage: "person.2") }
+                                }
                             }
                             // 웹 `/mypage` — 로그인한 사람만(게스트는 계정이 없다)
                             if session.user != nil {
@@ -217,6 +222,37 @@ extension SettingsView {
 
     private func footnote(_ text: String) -> some View {
         Text(text).font(.tasSmall).foregroundStyle(Color.textTertiary).padding(.horizontal, 6)
+    }
+}
+
+/// 웹 `StyledCard`(제목 + 본문) — 계정 관리·멤버 관리처럼 제목 달린 카드. 줄은 `menuRowFrame` 으로.
+struct SettingsCard<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title)
+                .font(.tasBody.weight(.bold))
+                .foregroundStyle(Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .menuCard()
+    }
+}
+
+extension APIError {
+    /// 웹 설정 화면들의 실패 문구 — 네트워크면 '네트워크 오류가 발생했습니다.', 서버가 이유를 주면 그 문구, 아니면 `fallback`.
+    static func userMessage(_ error: Error, fallback: String) -> String {
+        switch error as? APIError {
+        case .transport?: return "네트워크 오류가 발생했습니다."
+        case let .server(_, message)?: return message ?? fallback
+        default: return fallback
+        }
     }
 }
 
