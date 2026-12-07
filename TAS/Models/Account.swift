@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 // 계정·매장 멤버 — 웹 `SNSLinkingSection`·`MemberSection` 의 타입 이식.
@@ -104,4 +105,32 @@ enum NicknameResult: Equatable {
     /// 409 — 이미 쓰는 별명. 서버가 고른 추천 목록.
     case duplicate(suggestions: [String])
     case failed(String?)
+}
+
+/// SNS 연결을 이 앱에 묶는 비밀값 — PKCE S256 과 같다. 서버엔 challenge 만 보내고,
+/// 웹 로그인 창이 돌려준 결과를 붙일 때 verifier 를 보낸다(`/api/account/link-confirm`).
+/// 연결 주소가 남의 브라우저에서 열려도 verifier 가 없으면 붙지 않는다.
+struct AccountLinkSecret: Equatable {
+    let verifier: String
+
+    /// 32바이트 무작위(SystemRandomNumberGenerator = 암호용 난수) → base64url 43자.
+    static func make() -> AccountLinkSecret {
+        AccountLinkSecret(verifier: base64url(Data((0..<32).map { _ in UInt8.random(in: .min ... .max) })))
+    }
+
+    var challenge: String { Self.base64url(Data(SHA256.hash(data: Data(verifier.utf8)))) }
+
+    static func base64url(_ data: Data) -> String {
+        data.base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
+}
+
+/// POST /api/account/link-confirm 결과.
+enum AccountLinkOutcome: Equatable {
+    case linked
+    /// 409 — 다른 사용자에게 이미 붙은 SNS(웹은 병합 창, 앱은 안내만).
+    case alreadyLinked
 }

@@ -98,12 +98,22 @@ struct TASService {
     }
 
     /// 연결 시작 주소 — POST /api/account/link(Bearer). 앱 밖 웹 로그인 창으로 열 주소(서버 기준 경로)를 받는다.
-    func startAccountLink(provider: String) async throws -> URL {
-        struct Body: Encodable { let provider: String; let app: String }
+    func startAccountLink(provider: String, challenge: String) async throws -> URL {
+        struct Body: Encodable { let provider: String; let app: String; let challenge: String }
         struct Resp: Decodable { let url: String }
-        let resp: Resp = try await client.post("api/account/link", body: Body(provider: provider, app: "ios"))
+        let resp: Resp = try await client.post("api/account/link", body: Body(provider: provider, app: "ios", challenge: challenge))
         guard let url = URL(string: resp.url, relativeTo: AppConfig.apiBaseURL)?.absoluteURL else { throw APIError.invalidURL }
         return url
+    }
+
+    /// 웹 로그인 창이 돌려준 결과를 이 계정에 붙인다 — POST /api/account/link-confirm. 409 는 다른 사용자의 SNS.
+    func confirmAccountLink(result: String, verifier: String) async throws -> AccountLinkOutcome {
+        struct Body: Encodable { let result: String; let verifier: String }
+        struct Resp: Decodable { let error: String? }
+        let (status, data) = try await client.sendRaw("api/account/link-confirm", method: "POST", body: Body(result: result, verifier: verifier))
+        if status == 409 { return .alreadyLinked }
+        if (200...299).contains(status) { return .linked }
+        throw APIError.server(status: status, message: (try? JSONDecoder().decode(Resp.self, from: data))?.error)
     }
 
     // MARK: - 별명 — /api/user/nickname

@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// SNS 연동 — 웹 `/settings/sns`(`SNSLinkingSection`): Google·Kakao·Naver 줄마다 연결됨 배지 · 연결하기/연결 해제.
-/// 연결은 웹 로그인 창(앱 밖)에서 그 SNS 로 로그인해 지금 계정에 붙인다(서버 `/api/mobile-auth/link`).
+/// 연결은 웹 로그인 창(앱 밖)에서 그 SNS 로 로그인한 뒤, 이 앱이 비밀값으로 확인해 지금 계정에 붙인다
+/// (서버 `/api/mobile-auth/link` → `link_result` → `/api/account/link-confirm`).
 /// 다른 계정에 이미 붙은 SNS 면 웹은 '계정 병합' 창을 띄우지만 앱은 안내만 한다.
 struct SNSLinkingView: View {
     var service = TASService()
@@ -123,27 +124,29 @@ struct SNSLinkingView: View {
     private func link(_ provider: SNSProvider) async {
         error = nil
         actionLoading = provider
-        defer { actionLoading = nil }
+        defer {
+            actionLoading = nil
+            if let error { AccessibilityNotification.Announcement(error).post() }
+        }
         do {
-            let url = try await service.startAccountLink(provider: provider.rawValue)
+            let secret = AccountLinkSecret.make()
+            let url = try await service.startAccountLink(provider: provider.rawValue, challenge: secret.challenge)
             let callback = try await webAuth.start(url: url, callbackScheme: AuthDeepLink.scheme)
-            if case let .error(reason) = AuthDeepLink.parse(callback) {
-                // 웹 AUTH_ERROR_MESSAGES — 다른 사용자에게 이미 붙은 SNS 는 연결되지 않는다
-                error = reason == "already_linked" ? "이미 다른 계정에 연결된 SNS입니다." : "연동 중 오류가 발생했습니다."
+            guard case let .linkResult(result) = AuthDeepLink.parse(callback) else {
+                error = "연동 중 오류가 발생했습니다."
                 return
             }
-            // 붙었는지는 목록으로 확인한다(웹도 돌아와서 다시 읽는다)
-            linked = try await service.fetchLinkedAccounts()
-            if linkedProviders.contains(provider.rawValue) {
-                toast = Toast(text: "\(provider.label) 계정을 연결했습니다.")
-            } else {
-                error = "연동 중 오류가 발생했습니다."
+            // 붙이기는 연결을 시작한 이 앱만(비밀값) — 웹 AUTH_ERROR_MESSAGES 문구
+            if try await service.confirmAccountLink(result: result, verifier: secret.verifier) == .alreadyLinked {
+                error = "이미 다른 계정에 연결된 SNS입니다."
+                return
             }
+            linked = try await service.fetchLinkedAccounts()
+            toast = Toast(text: "\(provider.label) 계정을 연결했습니다.")
         } catch {
             if !SessionStore.isUserCancellation(error) {
                 self.error = APIError.userMessage(error, fallback: "연결에 실패했습니다.")
             }
         }
-        if let error { AccessibilityNotification.Announcement(error).post() }
     }
 }
