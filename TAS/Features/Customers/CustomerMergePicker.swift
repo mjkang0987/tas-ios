@@ -131,9 +131,10 @@ struct CustomerMergePicker: View {
                 Button("건너뛰기", action: s.onSkip).buttonStyle(.action())
                 Button(s.isMerging ? "병합 중..." : "병합", action: s.onMerge).buttonStyle(.action(.primary))
             }
-            .disabled(s.isMerging)
         }
         .layerHeader("같은 고객인가요?", onClose: s.onClose)
+        // 병합 요청 중엔 X 까지 못 누르게 그린다(누른 것처럼 보이는데 아무 일 없지 않게)
+        .disabled(s.isMerging)
         // 닫기는 X 로만 — 쓸어내리면 남은 추천이 조용히 사라진다
         .interactiveDismissDisabled()
     }

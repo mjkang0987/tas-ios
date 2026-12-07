@@ -78,10 +78,17 @@ struct CalendarView: View {
             if activeSheet == nil { activeSheet = .mergeSuggestion }
         } else if case .mergeSuggestion = activeSheet, !mergeQueue.isMerging {
             activeSheet = nil
+            // 창 안에 걸린 알림('병합 완료' 등)은 창과 함께 사라지지 않게 앱 맨 위로 옮긴다
+            if let toast = mergeQueue.toast { session.toast = toast; mergeQueue.toast = nil }
         }
     }
 
-    @ViewBuilder private var mergeSuggestionSheet: some View {
+    private var mergeSuggestionSheet: some View {
+        Group { mergeSuggestionContent }
+            .toast(Binding(get: { mergeQueue.toast }, set: { mergeQueue.toast = $0 }))
+    }
+
+    @ViewBuilder private var mergeSuggestionContent: some View {
         if let pair = currentMergePair, let data = viewModel.detailData,
            let masked = data.customersById[pair.maskedId], let target = data.customersById[pair.candidateId] {
             let ids = [masked.id, target.id]
@@ -99,7 +106,6 @@ struct CalendarView: View {
                     onClose: { mergeQueue.dismiss() }
                 )
             )
-            .toast(Binding(get: { mergeQueue.toast }, set: { mergeQueue.toast = $0 }))
         } else {
             // 병합 직후 다시 감지하기 전 한순간 — 빈 시트 대신
             ProgressView()
