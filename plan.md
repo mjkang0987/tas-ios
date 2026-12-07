@@ -9,6 +9,17 @@
 
 ---
 
+## 🟡 고객 자동 병합 추천 (`feature/customer-merge-suggestion`)
+- 요구(PM 2026-12-07): 네이버 예약이 들어오는 매장은 웹처럼 '같은 고객인가요?' 추천이 떠야 하는데 iOS 에 없다.
+  웹 기준 `useCustomerMergeSuggestion.ts` + `features/customers/merge-suggestion.ts`, 머리에서 큐로 하나씩 `CustomerMergeSuggestionModal`.
+- 규칙(`Core/MergeSuggestion.swift`, 단위 테스트): 이름에 `*` 있으면 마스킹. `*` 자리를 빼고 같으면 짝.
+  마스킹 1명 : 실명 1명씩 따로 낸다. 마스킹끼리 안 묶고 이어서 합치지 않는다. 지운(익명) 고객과 서버에 건너뛴 쌍은 뺀다.
+- 큐(`MergeSuggestionQueue`): 로그인(게스트 아님)·캘린더가 고객을 불러온 뒤, 고객 id·이름·연락처가 바뀔 때마다 다시 감지.
+  건너뛴 쌍은 `GET /api/customer-merge-skip` 로 받고(못 받으면 안 띄움), 건너뛰기는 먼저 넘기고 `POST` 로 남김(실패하면 안내, 다음에 다시 뜸).
+  병합은 `POST /api/customers/merge` 뒤 다시 불러옴, '병합 완료'. X 는 남은 큐를 비움. 서버는 이미 Bearer(staff) 를 받아 바꿀 것 없음.
+- 화면: 기존 `CustomerMergePicker` 에 추천 모드를 더함(웹 문구 '같은 고객인가요?', 위 고객 → '병합 기준 고객', 안내 한 줄, 건너뛰기·병합).
+- 범위 밖: 웹은 어느 화면에서나 뜨지만 앱은 캘린더(첫 탭, 늘 살아 있음)에서만 띄운다.
+
 ## 🟡 예약 삭제는 사장·매니저만 (`fix/reservation-delete-role`)
 - 요구(PM 2026-12-07): iOS 는 예약 상세 '…' 삭제가 모든 역할에 보였는데 웹은 사장·매니저만(`ReservationDetail.tsx` `canDelete`). 서버 DELETE 도 manager 이상.
 - 구현: `ReservationDetailView.canDelete` = 게스트 또는 owner·manager. 메뉴에 삭제뿐이라 못 지우면 '…' 메뉴째 숨김.
