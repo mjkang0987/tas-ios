@@ -72,10 +72,11 @@ struct CalendarView: View {
     }
 
     /// 제안이 있고 다른 시트가 없으면 띄우고, 제안이 끝나면 닫는다.
+    /// 병합 중엔 닫지 않는다 — 다시 불러오는 사이 합쳐진 고객이 빠져 잠깐 제안이 비어도 창이 깜빡이지 않게.
     private func syncMergeSheet() {
         if currentMergePair != nil {
             if activeSheet == nil { activeSheet = .mergeSuggestion }
-        } else if case .mergeSuggestion = activeSheet {
+        } else if case .mergeSuggestion = activeSheet, !mergeQueue.isMerging {
             activeSheet = nil
         }
     }
@@ -189,6 +190,7 @@ struct CalendarView: View {
             await mergeQueue.refresh(customers: mergeCustomers)
         }
         .onChange(of: currentMergePair) { _, _ in syncMergeSheet() }
+        .onChange(of: mergeQueue.isMerging) { _, _ in syncMergeSheet() }
         .task(id: showsBookingRequests) { if showsBookingRequests { await bookingRequests.load() } }
         // 날짜를 옮기거나(이전·다음·오늘·날짜 선택) 뷰를 바꾸면 앞뒤 달 목록 고르기는 풀린다
         .onChange(of: selectedDate) { _, _ in monthListDate = nil }

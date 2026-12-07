@@ -44,7 +44,7 @@ final class MergeSuggestionQueue {
 
     /// 마스킹 고객을 기준 고객으로 합친다. 성공하면 다시 불러오고 다음 제안으로.
     func merge(_ pair: MergeSuggestion.Pair, reload: () async -> Void) async {
-        guard !isMerging else { return }
+        guard !isMerging, current == pair else { return }
         isMerging = true
         defer { isMerging = false }
         do {
@@ -70,6 +70,8 @@ final class MergeSuggestionQueue {
 
     /// '이 둘은 다른 사람' — 먼저 넘기고 서버에 남긴다. 못 남기면 알리고 다음 감지 때 다시 뜬다.
     func skip(_ pair: MergeSuggestion.Pair) {
+        // 다시 그리기 전에 두 번 누르면 다음 제안이 기록 없이 넘어간다 — 지금 제안일 때만
+        guard current == pair, !isMerging else { return }
         advance()
         skipped?.insert(pair.skipKey)
         Task {
@@ -84,13 +86,14 @@ final class MergeSuggestionQueue {
 
     /// X — 남은 제안을 모두 닫는다(고객이 바뀌면 다시 감지된다).
     func dismiss() {
+        guard !isMerging else { return }  // 병합 요청 중 X 는 무시(웹 모달도 병합 중엔 닫지 않는다)
         pairs = []
         index = 0
     }
 
     private func advance() {
         index += 1
-        if index >= pairs.count { dismiss() }
+        if index >= pairs.count { pairs = []; index = 0 }
     }
 
     private func post(_ toast: Toast) {
