@@ -111,7 +111,10 @@ struct SNSLinkingView: View {
     private func unlink(_ provider: SNSProvider) async {
         error = nil
         actionLoading = provider
-        defer { actionLoading = nil }
+        defer {
+            actionLoading = nil
+            if let error { AccessibilityNotification.Announcement(error).post() }
+        }
         do {
             try await service.unlinkAccount(provider: provider.rawValue)
             linked = try await service.fetchLinkedAccounts()
@@ -132,8 +135,12 @@ struct SNSLinkingView: View {
             let secret = AccountLinkSecret.make()
             let url = try await service.startAccountLink(provider: provider.rawValue, challenge: secret.challenge)
             let callback = try await webAuth.start(url: url, callbackScheme: AuthDeepLink.scheme)
-            guard case let .linkResult(result) = AuthDeepLink.parse(callback) else {
-                error = "연동 중 오류가 발생했습니다."
+            let parsed = AuthDeepLink.parse(callback)
+            guard case let .linkResult(result) = parsed else {
+                // 시작 표(5분)가 지난 경우만 따로, 나머지는 웹 기본 문구
+                error = parsed == .error("link_expired")
+                    ? "연결 시간이 지났습니다. 다시 시도해 주세요."
+                    : "연동 중 오류가 발생했습니다."
                 return
             }
             // 붙이기는 연결을 시작한 이 앱만(비밀값) — 웹 AUTH_ERROR_MESSAGES 문구
