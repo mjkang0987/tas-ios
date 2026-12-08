@@ -9,6 +9,18 @@
 
 ---
 
+## ✅ 느린 곳 찾아 고치기 (`perf/ios-bottlenecks`)
+- 요구(PM 2026-12-08): 세 플랫폼 실제 병목을 근거로 찾아 고치기. 이 브랜치는 iOS. 동작·디자인은 그대로.
+- 측정: iPhone 17 시뮬레이터, Release 빌드, 게스트 데이터 고객 3,000·예약 8,000. Time Profiler(xctrace)로 캘린더 일~년·고객 목록·검색·고객/예약 상세·알림 종·노쇼 저장을 눌러 보고,
+  같은 데이터로 함수 한 번 시간을 따로 잼(임시 측정 테스트, 커밋 안 함).
+- 고친 것:
+  - 고객 목록이 그릴 때마다(검색 글자마다) 3,000명을 한국어 규칙으로 다시 정렬 → 불러올 때 한 번(`CustomersViewModel.Data` init). 한 번 계산 33 → 0ms, 검색 47~53 → 8~13ms.
+  - 예약 알림 등록(`ReservationReminder.upcoming`)이 지난 예약까지 8,000건 시각을 DateFormatter 로 읽음 → 날짜 칸으로 먼저 거름. 235 → 17ms. 캘린더를 다시 불러올 때(저장마다) 메인 스레드에서 돈다.
+  - 앱 시작 때 게스트 파일을 세 번 읽어 디코딩(init·`hasOnboardedData`·`activate`) → 한 번. 한 번에 약 35ms.
+- 안 고친 것(근거 약함·작음): 월 달력 칸마다 전체 예약 거르기(한 번 그리는 데 6ms), 종 표시용 예약 해시(1.3ms), 게스트 저장 때 스냅샷 전체 JSON 인코딩(28ms, 메인 스레드 — 저장 순서·유실 위험 때문에 그대로),
+  고객 행 `WrapLayout`(배지 측정, 스크롤 때 보이는 행만).
+- 검증: 관련 유닛 테스트(`CustomersViewModelTests`·`ReservationReminderTests` 경계 1건 추가·`GuestStoreTests`·`GuestSeedTests`·`NameSortTests`), 시뮬레이터에서 같은 순서로 다시 눌러 Time Profiler 비교.
+
 ## ✅ 고객 자동 병합 추천 (`feature/customer-merge-suggestion`)
 - 요구(PM 2026-12-07): 네이버 예약이 들어오는 매장은 웹처럼 '같은 고객인가요?' 추천이 떠야 하는데 iOS 에 없다.
   웹 기준 `useCustomerMergeSuggestion.ts` + `features/customers/merge-suggestion.ts`, 머리에서 큐로 하나씩 `CustomerMergeSuggestionModal`.

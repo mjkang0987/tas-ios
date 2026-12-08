@@ -5,6 +5,8 @@ import Observation
 @Observable
 final class CustomersViewModel {
     struct Data {
+        /// 이름순(`sortedByName`) — 만들 때 한 번 정렬한다. 로케일 비교라 고객 3,000명이면
+        /// 한 번에 30ms 넘게 걸려, 검색 글자마다 도는 `filterResult` 에서 정렬하면 타이핑이 끊긴다.
         var customers: [Customer]
         var reservationsByCustomer: [Int: [Reservation]]
         /// 담당자 id → 담당자. 예약 이력 행의 이름·색과 예약 상세에 쓴다.
@@ -16,6 +18,16 @@ final class CustomersViewModel {
         var statsByCustomer: [Int: CustomerStats.Summary]
         /// 집계 기준이 된 매장 기준(KST) 날짜.
         var today: String
+
+        init(customers: [Customer], reservationsByCustomer: [Int: [Reservation]], assigneesById: [Int: Assignee],
+             serviceColorMap: [String: String], statsByCustomer: [Int: CustomerStats.Summary], today: String) {
+            self.customers = customers.sortedByName()
+            self.reservationsByCustomer = reservationsByCustomer
+            self.assigneesById = assigneesById
+            self.serviceColorMap = serviceColorMap
+            self.statsByCustomer = statsByCustomer
+            self.today = today
+        }
     }
 
 
@@ -42,7 +54,7 @@ final class CustomersViewModel {
     /// 필터링과 메모 매치 산출을 한 번에 한다 — 행마다 같은 매칭 규칙을 다시 구현하지 않는다
     /// (웹 코드리뷰에서 지적된 중복 계산과 같은 클래스, 여기서도 필터 계산 지점 한 곳으로 모은다).
     var filterResult: FilterResult {
-        let all = (state.value?.customers ?? []).sortedByName()
+        let all = state.value?.customers ?? []   // 이미 이름순(Data)
         let query = trimmedSearchQuery
         guard !query.isEmpty else { return FilterResult(customers: all, matchedMemoTags: [:]) }
 

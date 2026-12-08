@@ -60,7 +60,14 @@ enum ReservationReminder {
     ) -> [Item] {
         guard leadMinutes > 0 else { return [] }
         let until = now.addingTimeInterval(Double(horizonDays) * 24 * 60 * 60)
-        let items: [Item] = reservations.compactMap { item(for: $0, customerNames: customerNames, leadMinutes: leadMinutes) }
+        // 날짜 칸("YYYY-MM-DD", KST)으로 먼저 거른다 — 시각 읽기(DateFormatter)가 한 건에 수십 µs라
+        // 지난 예약까지 다 읽으면 예약 8,000건에 200ms 넘게 메인 스레드를 잡는다(저장할 때마다 다시 돈다).
+        // 시작 = 울릴 때 + lead 이므로 [오늘, until + lead 날짜] 밖은 창 안에 들 수 없다.
+        let firstDay = KST.dayKey.string(from: now)
+        let lastDay = KST.dayKey.string(from: until.addingTimeInterval(Double(leadMinutes) * 60))
+        let items: [Item] = reservations
+            .filter { $0.date >= firstDay && $0.date <= lastDay }
+            .compactMap { item(for: $0, customerNames: customerNames, leadMinutes: leadMinutes) }
         let inWindow = items.filter { $0.fireDate > now && $0.fireDate <= until }
         return Array(inWindow.sorted { $0.fireDate < $1.fireDate }.prefix(limit))
     }

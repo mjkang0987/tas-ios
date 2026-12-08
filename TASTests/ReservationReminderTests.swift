@@ -53,4 +53,17 @@ final class ReservationReminderTests: XCTestCase {
         XCTAssertEqual(ReservationReminder.upcoming(list, customerNames: names, leadMinutes: 30, now: now, limit: 1).map(\.reservationId), [4])
         XCTAssertEqual(ReservationReminder.upcoming(list, customerNames: names, leadMinutes: 0, now: now).count, 0)
     }
+
+    /// 날짜로 먼저 거르는 경계 — 창 끝은 '울릴 때' 기준이라 시작은 그 다음 날로 넘어갈 수 있다.
+    func testUpcomingDateBoundaries() {
+        let now = kst("2026-10-22 23:30")
+        let list = [
+            r(1, "2026-10-22", "23:50"), // 23:20 — 오늘인데 이미 지남
+            r(2, "2026-10-23", "00:40"), // 2026-10-22 23:40 — 시작은 내일, 오늘 밤에 울림
+            r(3, "2026-10-24", "00:20"), // 2026-10-23 23:20 — 창(24시간) 끝 23:30 안, 시작은 이틀 뒤
+            r(4, "2026-10-24", "00:40"), // 2026-10-23 23:40 — 창 밖
+            r(5, "2026-10-21", "10:00"), // 어제
+        ]
+        XCTAssertEqual(ReservationReminder.upcoming(list, customerNames: names, leadMinutes: 60, now: now, horizonDays: 1).map(\.reservationId), [2, 3])
+    }
 }

@@ -24,9 +24,9 @@ final class GuestStore {
 
     // MARK: - Mode
 
-    /// 게스트 모드 진입: 디스크 스냅샷을 다시 읽고 활성화.
+    /// 게스트 모드 진입. 파일을 쓰는 곳은 이 객체(`mutate`·`reset`)뿐이라 메모리 스냅샷이 곧 디스크 내용이다 —
+    /// 다시 읽지 않는다(예약 8,000건이면 한 번 읽는 데 수십 ms, 앱 시작마다 겹쳐 돌았다).
     func activate() {
-        snapshot = local.load(GuestSnapshot.self) ?? GuestSnapshot()
         isActive = true
     }
 
@@ -36,9 +36,7 @@ final class GuestStore {
     }
 
     /// 온보딩을 마친(또는 데이터가 있는) 게스트 스냅샷이 디스크에 있는지.
-    var hasOnboardedData: Bool {
-        (local.load(GuestSnapshot.self) ?? GuestSnapshot()).hasData
-    }
+    var hasOnboardedData: Bool { snapshot.hasData }
 
     var isOnboarded: Bool { snapshot.onboarded }
 
