@@ -3,7 +3,7 @@ import SwiftUI
 /// 넓은 화면(iPad)에서 고르는 곳 — 웹 PC 왼쪽 메뉴(`Aside`) 항목과 같은 갈래.
 enum AsideDestination: Hashable {
     case calendar, customers, revenue
-    case point, membership, coupon, notice, service, assignee, sns, member, account
+    case point, membership, coupon, notice, message, service, assignee, sns, member, account
     /// 웹에 없는 앱 설정(예약 알림 등). 넓은 화면에선 설정 목록 화면이 따로 없어 여기로 연다.
     case appSettings
 }
@@ -142,7 +142,7 @@ struct WebAside: View {
         .padding(.horizontal, Self.inset)
     }
 
-    /// 웹 `SETTINGS_SUBMENU` 차례·노출 조건(`isSettingsMenuVisible`). 앱에 화면이 없는 안내 메시지·네이버는 뺀다.
+    /// 웹 `SETTINGS_SUBMENU` 차례·노출 조건(`isSettingsMenuVisible`). 앱에 화면이 없는 네이버는 뺀다.
     @ViewBuilder private var settingsItems: some View {
         let store = session.currentStore
         if !isLoggedInStaff {
@@ -162,6 +162,7 @@ struct WebAside: View {
                 subItem("고객 예약 설정", icon: "booking", active: false) { showBookingSettings = true }
                 subItem("공지사항 관리", icon: "notice", active: destination == .notice) { destination = .notice }
             }
+            subItem("안내 메시지", icon: "message", active: destination == .message) { destination = .message }
             subItem("\(session.labels.service) 관리", icon: "service", active: destination == .service) { destination = .service }
             subItem("\(session.labels.assignee) 관리", icon: "assignee", active: destination == .assignee) { destination = .assignee }
         }

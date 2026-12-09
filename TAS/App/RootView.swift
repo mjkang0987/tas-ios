@@ -208,6 +208,7 @@ struct MainTabView: View {
         case .membership: MembershipsView()
         case .coupon: CouponsView()
         case .notice: NoticesView()
+        case .message: MessageTemplatesView()
         case .service: ServicesView()
         case .assignee: AssigneesView()
         case .sns: SNSLinkingView()
