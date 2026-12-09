@@ -5,13 +5,15 @@ import SwiftUI
 struct MessageTemplatesView: View {
     @Environment(SessionStore.self) private var session
     @State private var toast: Toast?
+    /// 카드 하나가 저장 중이면 모두 막는다 — 저장은 문구 틀 전체를 보내서, 겹치면 먼저 저장한 카드 글을 덮는다.
+    @State private var isSaving = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 PageHero(eyebrow: "MESSAGE",
                          subtitle: "손님에게 보낼 안내문의 틀이에요. 예약 상세의 '손님에게 안내 보내기'에서 값이 채워진 글을 복사하거나 문자·카카오톡으로 보낼 수 있어요.")
-                ForEach(MessageKind.allCases) { MessageTemplateCard(kind: $0, toast: $toast) }
+                ForEach(MessageKind.allCases) { MessageTemplateCard(kind: $0, toast: $toast, isSaving: $isSaving) }
                 Text("값이 없는 칸만 있는 줄은 보낼 때 빠져요(예: 담당자가 없으면 담당 줄)."
                      + (session.currentStore?.useOnlineBooking == true ? "" : " {예약 조회 링크}는 고객 예약 페이지를 켜면 채워져요."))
                     .font(.tasSmall).foregroundStyle(Color.textTertiary)
@@ -32,13 +34,13 @@ struct MessageTemplatesView: View {
 private struct MessageTemplateCard: View {
     let kind: MessageKind
     @Binding var toast: Toast?
+    @Binding var isSaving: Bool
 
     @Environment(SessionStore.self) private var session
     @State private var draft = ""
     @State private var lastSaved: String?
     @State private var pendingToken: String?
     @State private var confirmReset = false
-    @State private var isSaving = false
     private let service = TASService()
 
     private var saved: String { MessageTemplate.template(session.currentStore?.messageTemplates, kind) }
@@ -134,7 +136,10 @@ private struct TemplateEditor: View {
         }
         // 넘치면 끝을 자른다(웹 textarea maxLength)
         .onChange(of: text) { _, value in
-            if value.count > MessageTemplate.maxLength { text = String(value.prefix(MessageTemplate.maxLength)) }
+            // 저장(parse)과 같은 단위(코드포인트)로 센다 — 이모지가 많아도 저장 때 몰래 잘리지 않게
+            if value.unicodeScalars.count > MessageTemplate.maxLength {
+                text = String(String.UnicodeScalarView(value.unicodeScalars.prefix(MessageTemplate.maxLength)))
+            }
         }
     }
 
@@ -146,7 +151,7 @@ private struct TemplateEditor: View {
     /// 넣고 나서 커서를 둘 자리(넣은 글 뒤)를 알려 준다. 넘치면 넣지 않고 알린다.
     fileprivate func insert(_ token: String, in range: Range<String.Index>, moveCursor: (String.Index) -> Void) {
         let next = text.replacingCharacters(in: range, with: token)
-        guard next.count <= MessageTemplate.maxLength else { onOverflow(); return }
+        guard next.unicodeScalars.count <= MessageTemplate.maxLength else { onOverflow(); return }
         let offset = text.distance(from: text.startIndex, to: range.lowerBound) + token.count
         text = next
         moveCursor(next.index(next.startIndex, offsetBy: offset))
