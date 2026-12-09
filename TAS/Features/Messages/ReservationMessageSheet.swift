@@ -125,14 +125,25 @@ struct ReservationMessageSheet: View {
 
     private func sendSms() {
         guard ensureText() else { return }
-        // 문자를 못 보내는 기기(아이패드·시뮬레이터 등) — 안드로이드 '문자 앱이 없어 복사' 와 같다
+        let number = tel.filter { $0.isNumber || $0 == "+" }
+        // 앱 안 문자 창을 못 쓰는 기기(문자 설정 안 된 아이패드·시뮬레이터 등)는 문자 앱을 주소로 연다(웹 smsHref).
+        // 그것도 못 열면 복사 — 안드로이드 '문자 앱이 없어 복사' 와 같다
         guard MFMessageComposeViewController.canSendText() else {
-            UIPasteboard.general.string = text
-            toast = Toast(text: "이 기기는 문자를 보낼 수 없어 복사했어요. 붙여 넣어 주세요.", kind: .info)
+            let body = text.addingPercentEncoding(withAllowedCharacters: Self.urlSafe) ?? ""
+            guard let url = URL(string: "sms:\(number)&body=\(body)") else { return copyAfterSmsFailure() }
+            // 받는 사람 없는 주소는 문자 앱이 글을 버리고 목록만 열 수 있다(시뮬레이터에서 확인) — 글을 미리 복사해 둔다
+            if number.isEmpty { UIPasteboard.general.string = text }
+            UIApplication.shared.open(url) { opened in
+                if opened {
+                    toast = Toast(text: number.isEmpty ? "문자 앱을 열었어요. 글을 복사해 두었으니 받는 사람을 고른 뒤 붙여 넣어 주세요." : "문자 앱을 열었어요.", kind: .info)
+                } else {
+                    copyAfterSmsFailure()
+                }
+            }
             return
         }
         let compose = MFMessageComposeViewController()
-        if !tel.isEmpty { compose.recipients = [tel.filter { $0.isNumber || $0 == "+" }] }
+        if !number.isEmpty { compose.recipients = [number] }
         compose.body = text
         MessageComposeDelegate.shared.onFinish = { result in
             switch result {
@@ -143,6 +154,14 @@ struct ReservationMessageSheet: View {
         }
         compose.messageComposeDelegate = MessageComposeDelegate.shared
         presentOnTop(compose)
+    }
+
+    /// 주소에 그대로 둘 글자(영문·숫자·-_.~) — 나머지(한글·&·줄바꿈 등)는 % 로 바꾼다(웹 encodeURIComponent 와 같다).
+    private static let urlSafe = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~")
+
+    private func copyAfterSmsFailure() {
+        UIPasteboard.general.string = text
+        toast = Toast(text: "이 기기는 문자를 보낼 수 없어 복사했어요. 붙여 넣어 주세요.", kind: .info)
     }
 
     private func shareKakao() {
