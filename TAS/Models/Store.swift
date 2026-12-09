@@ -64,7 +64,9 @@ extension Store {
         pointSettings = try c.decodeIfPresent(PointSettings.self, forKey: .pointSettings)
         bookingSettings = try c.decodeIfPresent(BookingSettings.self, forKey: .bookingSettings)
         // 모양이 틀린 값 하나로 매장 전체를 못 읽지 않게 — 문자열 아닌 종류가 있으면 버린다(웹은 같은 경우 빈 값)
-        messageTemplates = MessageTemplate.parse((try? c.decodeIfPresent([String: String].self, forKey: .messageTemplates)) ?? nil)
+        // 글이 아닌 값은 그 종류만 뺀다(웹 parseMessageTemplates) — 통째로 버리면 다른 카드 저장이 나머지를 지운다
+        messageTemplates = MessageTemplate.parse(((try? c.decodeIfPresent([String: LossyString].self, forKey: .messageTemplates)) ?? nil)?
+            .compactMapValues(\.value))
     }
 }
 
@@ -121,4 +123,10 @@ struct SessionUser: Codable, Hashable {
     var name: String?
     var email: String?
     var nickname: String?
+}
+
+/// 글이면 값, 아니면 nil — 사전 값 하나가 틀려도 나머지를 읽기 위해.
+private struct LossyString: Decodable {
+    let value: String?
+    init(from decoder: Decoder) throws { value = try? decoder.singleValueContainer().decode(String.self) }
 }

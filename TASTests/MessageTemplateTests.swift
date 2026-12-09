@@ -41,9 +41,11 @@ final class MessageTemplateTests: XCTestCase {
         let ok = try JSONDecoder().decode(Store.self, from: Data(#"{"storeName":"피카","messageTemplates":{"confirm":"확정!","cancel":""}}"#.utf8))
         XCTAssertEqual(ok.messageTemplates, ["confirm": "확정!"])
         // 모양이 틀려도 매장은 읽는다(문구는 기본)
-        let bad = try JSONDecoder().decode(Store.self, from: Data(#"{"storeName":"피카","messageTemplates":{"confirm":5}}"#.utf8))
+        let bad = try JSONDecoder().decode(Store.self, from: Data(#"{"storeName":"피카","messageTemplates":{"confirm":5,"cancel":"취소!"}}"#.utf8))
         XCTAssertEqual(bad.name, "피카")
-        XCTAssertEqual(bad.messageTemplates, [:])
+        XCTAssertEqual(bad.messageTemplates, ["cancel": "취소!"]) // 틀린 종류만 빠진다
+        let notMap = try JSONDecoder().decode(Store.self, from: Data(#"{"storeName":"피카","messageTemplates":"x"}"#.utf8))
+        XCTAssertEqual(notMap.messageTemplates, [:])
     }
 
     func testDateAndLookupLink() {
