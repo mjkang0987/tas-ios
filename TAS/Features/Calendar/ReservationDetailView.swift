@@ -25,6 +25,9 @@ struct ReservationDetailView: View {
     var pointRate: Int = 0
     /// 고객명을 누르면 그 고객 상세(웹·안드로이드와 같은 링크). 없으면 글자만.
     var onCustomerTap: ((Int) -> Void)? = nil
+    /// 변경 폼이 저장하고 다시 읽기를 마칠 때마다 오른다 — 이때만 바꾸기 전 값과 견줘 안내를 권한다
+    /// (폼을 그냥 닫은 뒤 다른 사람이 바꾼 걸 사장님이 바꾼 것처럼 권하지 않게).
+    var editSaves: Int = 0
 
     /// 웹 `ReservationDetail` `canDelete` — 사장·매니저만(서버 DELETE 도 manager 이상).
     /// 게스트는 혼자 쓰는 사장님 기기라 그대로 둔다.
@@ -39,7 +42,7 @@ struct ReservationDetailView: View {
     @State private var showPayment = false
     @State private var messageTarget: MessageTarget?
     @State private var toast: Toast?
-    /// 사장님이 방금 바꾸기 시작한 예약(바꾸기 전 값) — 다시 읽은 값과 견줘 손님 안내를 권한다(웹 `messageKindForStatusChange`).
+    /// '변경'을 누를 때의 예약(바꾸기 전 값) — 폼 저장 뒤 다시 읽은 값과 견줘 손님 안내를 권한다(웹 `messageKindForStatusChange`).
     @State private var offerFrom: Reservation?
 
     /// 지운 고객엔 보낼 곳이 없고, 확정대기는 아직 알릴 결과가 없다(확정·거절하면 그때 권한다) — 웹과 같다.
@@ -138,13 +141,11 @@ struct ReservationDetailView: View {
                 Button("닫기", role: .cancel) {}
             }
             .toast($toast)
-            .onChange(of: reservation) { _, updated in
+            .onChange(of: editSaves) { _, _ in
                 guard let before = offerFrom else { return }
                 offerFrom = nil
-                guard let kind = MessageTemplate.kindForChange(before: before, after: updated) else { return }
-                toast = .messageOffer(kind, customer: customer) {
-                    messageTarget = MessageTarget(reservationId: updated.id, kind: kind)
-                }
+                guard let kind = MessageTemplate.kindForChange(before: before, after: reservation) else { return }
+                offer(kind)
             }
             .sheet(item: $messageTarget) { target in
                 ReservationMessageSheet(reservation: reservation, customer: customer, assigneeName: assignee?.name,
@@ -356,6 +357,13 @@ struct ReservationDetailView: View {
         }
     }
 
+    private func offer(_ kind: MessageKind) {
+        let id = reservation.id
+        toast = .messageOffer(kind, customer: customer) {
+            messageTarget = MessageTarget(reservationId: id, kind: kind)
+        }
+    }
+
     private func perform(_ action: Confirm) async {
         isWorking = true
         actionError = nil
@@ -369,8 +377,10 @@ struct ReservationDetailView: View {
             // (웹은 상세를 닫고 앱 맨 위 토스트로 권한다 — 앱 토스트는 화면마다 붙어 이 상세가 권한다).
             var after = reservation
             after.status = action.status
-            if action.status != nil, customer?.deleted != true, MessageTemplate.kindForChange(before: reservation, after: after) != nil {
-                offerFrom = reservation
+            if action.status != nil, customer?.deleted != true,
+               let kind = MessageTemplate.kindForChange(before: reservation, after: after) {
+                // 바뀐 건 이미 확정이라 다시 읽기를 기다리지 않고 권한다
+                offer(kind)
                 await onChanged()
                 isWorking = false
                 return
