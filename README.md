@@ -51,7 +51,7 @@ local HTTP, add an ATS exception (or run the backend over HTTPS).
 ```
 TAS/
   App/                 앱 진입점 · 루트 라우팅 (로그인/게스트 → 온보딩 → 탭) ·
-                       TabHeader(고객·매출·설정 탭 머리 — 웹 Header: 제목·종·돋보기, HeaderHub 로 종은 캘린더 알림·돋보기는 고객 탭 검색칸 포커스) · layerHeader(시트 머리 — 웹 Layer: 왼쪽 제목·테두리 버튼·×) · LayerFooter(시트 바닥 취소·저장 줄) · AddPillButton(머리 '＋ 예약'·'＋ 고객' 보라 알약) ·
+                       TabHeader(고객·매출·설정 탭 머리 — 웹 Header: 제목·종·돋보기, HeaderHub 로 종은 캘린더 알림·돋보기는 고객 탭 검색칸 포커스) · layerHeader(시트 머리 — 웹 Layer: 왼쪽 제목·작은 회색 부제·테두리 버튼·×) · LayerFooter(시트 바닥 취소·저장 줄) · AddPillButton(머리 '＋ 예약'·'＋ 고객' 보라 알약) ·
                        WebAside(iPad 등 넓은 화면의 웹 PC 왼쪽 메뉴 — 200pt 어두운 메뉴·접기 버튼 AsideToggleButton, 휴대폰은 아래 탭)
   Core/
     Config/            AppConfig — API base URL · Google 클라이언트 ID
@@ -63,7 +63,7 @@ TAS/
     UI/                LoadableView · PageHero(웹 PageHero — 영문 eyebrow·설명, 고객·매출 화면 위) · Badges(BadgeTone·StatusBadge·StatusCountBadge) ·
                        ServiceChip(시술 배지) · FilterChip · ColorAccents ·
                        ReservationInfoCard(예약 목록 공용 행 — 캘린더·고객 상세·매출 드릴다운) ·
-                       Theme(공용 디자인 값 — 글자색·의미 색·글자 단계 tas*·어두운 화면, 웹·안드로이드와 같은 값) · TelLink(연락처 → 전화) · Toast(저장·삭제 결과 — `.toast($toast)`) · TimelineNowLine(현재 시각 선 — 일·3일·주 오늘 칸) · ActionButtonStyle(레이어 아래 버튼 줄 — 주·위험 테두리·보통) ·
+                       Theme(공용 디자인 값 — 글자색·의미 색·글자 단계 tas*·어두운 화면, 웹·안드로이드와 같은 값) · TelLink(연락처 → 전화) · Toast(저장·삭제 결과 — `.toast($toast)`, 버튼 하나 붙이면 8초 — 웹 ToastAction) · TimelineNowLine(현재 시각 선 — 일·3일·주 오늘 칸) · ActionButtonStyle(레이어 아래 버튼 줄 — 주·위험 테두리·보통) ·
                        MemoTagPill(고객 메모 태그) · MemoTagEditor(태그 ✕ 삭제·색 8개·입력 — 고객 수정 폼·명단 펼친 행 공용) · FormField·SelectMenu(웹 formControl·select — 이름 붙은 테두리 칸, 칸 전체가 눌리는 메뉴 · 예약·고객·결제·적립금 폼 공용) · Color+Hex(adaptive · dangerText · linkText · brandFill=흰 글자 채움) ·
                        ServiceColor(서비스별 색) · Formatting · StoreClosedStyle
     KST.swift          매장 기준(Asia/Seoul) 날짜 유틸(주는 일요일 시작) · 요일 라벨(weekdayLabels 월~일 데이터 순서 · calendarWeekdayLabels 일~토 달력 머리)
@@ -73,6 +73,7 @@ TAS/
     NameSort           이름 정렬 규칙(고객 가나다순 · 담당자 영문→한글→기타)
     CustomerStats      고객 예약 집계(예약/완료/취소/노쇼 · 최근 시술) — 지난 예약은 완료로 판정
     RevenueStats       매출 대상·결제완료·신규/재방문 고객 판정(웹 revenue.ts 이식) · 가격 없는 예약을 서비스 합계로(불러올 때)
+    MessageTemplate    손님 안내 문구(웹 messages/template.ts 이식) — 종류·기본 문구·변수 채우기(빈 줄 빼기)·상태 변경/요청 결정 → 종류
     ReservationDiff    예약 필드 변경(전 → 후)·과거 시작 판정 — 변경 이력과 예약 변경 확인 공용(웹 getChangedFields·isPastTime)
     Chosung            한글 초성 검색(웹 chosung.ts 이식) · SearchHighlight 검색 매치 하이라이트 구간(웹 search-highlight.ts 이식)
   Models/              Reservation · Customer · Assignee · Service · Store · Notice ·
@@ -87,6 +88,7 @@ TAS/
     Customers/         고객 CRUD · 병합 · 적립금 조정
     Assignees/         담당자 CRUD · 근무시간
     Services/          서비스 카탈로그
+    Messages/          손님에게 안내 보내기 창(종류 탭·글 고치기·복사·문자·카카오톡 공유) · 설정 > 안내 메시지 문구 틀
     Notices/ Coupons/ Memberships/   설정 하위 관리 화면
     Revenue/           매출(웹 휴대폰 배치 — 오늘·7일·30일·기간 · 담당자 · 예약완료/예약매출 · 숫자 카드 2열 · 일별 목록 펼치기 · 아래 추이·담당자별) — 숫자 카드를 누르면 근거 목록(RevenueDetailListView)
                        칩은 웹 RevenueFilters 모양(FilterChip .fill/.inverse/.outline), 날짜 칸은 테두리 사각 칸 + 기본 달력, 합계 줄은 탭바 위에 붙음,
@@ -150,7 +152,7 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 | 서비스 | `/api/services` | GET · PUT |
 | 공지·쿠폰·회원권 | `/api/{notices,coupons,memberships}` | GET · POST · PUT · DELETE |
 | 쿠폰·회원권 발급 | `/api/{coupon-issue,membership-issue}`, `/api/membership-use` | POST · DELETE (로그인 전용) |
-| 매장   | `/api/store`(`?checkSlug=`·`bookingSettings` 포함), `/api/user/stores` | GET · PATCH · PUT |
+| 매장   | `/api/store`(`?checkSlug=`·`bookingSettings`·`messageTemplates` 포함), `/api/user/stores` | GET · PATCH · PUT |
 | 예약 요청 | `/api/book-requests`(신청·변경·취소 승인 대기) | GET · POST (로그인 전용) |
 | 인증   | `/api/mobile-auth/{exchange,google}`, `/api/migrate-local`, `/api/consent` | POST |
 | 계정·SNS | `/api/account/{linked,unlink,link,link-confirm}`(연결 목록·해제·연결 시작·연결 확인), `/api/user/nickname`(별명) | GET · DELETE · POST · PATCH (로그인 전용) |
