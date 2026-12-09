@@ -480,6 +480,20 @@ struct TASService {
         return updated
     }
 
+    /// 손님 안내 문구 틀 저장 — PATCH /api/store `{messageTemplates}`. 서버가 다시 정리해 저장한다(기본과 같은 종류는 빠짐).
+    @discardableResult
+    func updateMessageTemplates(current: Store, _ templates: [String: String]) async throws -> Store {
+        let cleaned = MessageTemplate.parse(templates)
+        if guest.isActive { return guest.updateMessageTemplates(cleaned) }
+        struct Body: Encodable { let messageTemplates: [String: String] }
+        struct PatchResponse: Decodable { let error: String? }
+        let resp: PatchResponse = try await client.patch("api/store", body: Body(messageTemplates: cleaned))
+        if let error = resp.error { throw APIError.server(status: 400, message: error) }
+        var updated = current
+        updated.messageTemplates = cleaned
+        return updated
+    }
+
     // MARK: - 온라인 예약 설정 — PATCH /api/store (bookingSlug + bookingSettings)
 
     /// 공개 예약 페이지는 서버가 호스팅하므로 게스트(로컬)에선 설정할 것이 없다.

@@ -20,6 +20,8 @@ struct Store: Codable, Identifiable, Hashable {
     var pointSettings: PointSettings? = nil
     /// 공개 예약 규칙 — 응답 최상위(storeSettings와 분리). 온라인예약 설정 화면에서 편집.
     var bookingSettings: BookingSettings? = nil
+    /// 손님 안내 문구 틀(고친 종류만, 없으면 기본 문구) — 응답 최상위 `messageTemplates`(웹 `parseMessageTemplates` 로 정리).
+    var messageTemplates: [String: String]? = nil
 
     // GET /api/store는 `name` 대신 `storeName`을 주고 `id`는 주지 않는다(웹 스키마).
     /// 결제 시 자동 적립에 실제로 쓰이는 적립률(%) — 적립 기능이나 적립률이 꺼져 있으면 0.
@@ -37,7 +39,7 @@ struct Store: Codable, Identifiable, Hashable {
         case shopType, onboarded
         case usePointSystem, useMembershipSystem, useCouponSystem, useOnlineBooking
         case bookingSlug, categoryBaseColors
-        case businessHours, closedDates, closedWeekdays, pointSettings, bookingSettings
+        case businessHours, closedDates, closedWeekdays, pointSettings, bookingSettings, messageTemplates
     }
 }
 
@@ -61,6 +63,8 @@ extension Store {
         closedWeekdays = try c.decodeIfPresent([Int].self, forKey: .closedWeekdays)
         pointSettings = try c.decodeIfPresent(PointSettings.self, forKey: .pointSettings)
         bookingSettings = try c.decodeIfPresent(BookingSettings.self, forKey: .bookingSettings)
+        // 모양이 틀린 값 하나로 매장 전체를 못 읽지 않게 — 문자열 아닌 종류가 있으면 버린다(웹은 같은 경우 빈 값)
+        messageTemplates = MessageTemplate.parse((try? c.decodeIfPresent([String: String].self, forKey: .messageTemplates)) ?? nil)
     }
 }
 

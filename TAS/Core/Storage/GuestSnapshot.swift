@@ -28,6 +28,8 @@ struct GuestSnapshot: Codable {
     var notices: [StoreNotice] = []
     var couponProducts: [CouponProduct] = []
     var membershipProducts: [MembershipProduct] = []
+    /// 손님 안내 문구 틀(고친 종류만) — 웹 local-db `messageTemplates` 와 같은 키.
+    var messageTemplates: [String: String]?
 
     /// 웹 `hasGuestData()` — 온보딩 완료했거나 실제 데이터가 하나라도 있으면 true.
     var hasData: Bool {
