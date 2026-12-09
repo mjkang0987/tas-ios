@@ -57,14 +57,16 @@ private struct TabHeaderModifier<Trailing: View>: ViewModifier {
 extension View {
     /// 레이어(시트) 머리 — 웹 `Layer` 머리: 왼쪽 제목(16 굵게) · 오른쪽 테두리 버튼(`trailing`, `.action()` 모양) · 테두리 ×, 아래 1px 선.
     /// 탭 머리와 같은 이유로 툴바 대신 그린다. 시트 안에서 밀어 들어간 화면은 원래 툴바(뒤로 가기).
-    func layerHeader<Trailing: View>(_ title: String, onClose: @escaping () -> Void,
+    /// `subtitle` 은 제목 옆 작은 회색 글자(웹 `StyledHeaderTitleGroupText`, 예: 고객 · 번호).
+    func layerHeader<Trailing: View>(_ title: String, subtitle: String? = nil, onClose: @escaping () -> Void,
                                      @ViewBuilder trailing: () -> Trailing = { EmptyView() }) -> some View {
-        modifier(LayerHeaderModifier(title: title, onClose: onClose, trailing: trailing()))
+        modifier(LayerHeaderModifier(title: title, subtitle: subtitle, onClose: onClose, trailing: trailing()))
     }
 }
 
 private struct LayerHeaderModifier<Trailing: View>: ViewModifier {
     let title: String
+    var subtitle: String?
     let onClose: () -> Void
     let trailing: Trailing
 
@@ -78,6 +80,9 @@ private struct LayerHeaderModifier<Trailing: View>: ViewModifier {
                         .foregroundStyle(Color.textPrimary)
                         .lineLimit(1)
                         .accessibilityAddTraits(.isHeader)
+                    if let subtitle {
+                        Text(subtitle).font(.tasSmall).foregroundStyle(Color.textSecondary).lineLimit(1)
+                    }
                     Spacer(minLength: 8)
                     trailing.buttonStyle(.action())
                     Button(action: onClose) {
