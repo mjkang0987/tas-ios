@@ -93,7 +93,10 @@ struct NotificationCenterView: View {
     let onOpen: (Int) -> Void
 
     @State private var tab: Tab = .all
+    @State private var toast: Toast?
+    @State private var messageTarget: MessageTarget?
     @Environment(\.dismiss) private var dismiss
+    @Environment(SessionStore.self) private var session
 
     var body: some View {
         NavigationStack {
@@ -124,6 +127,15 @@ struct NotificationCenterView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("닫기") { dismiss() } }
             }
+            .toast($toast)
+            .sheet(item: $messageTarget) { target in
+                if let reservation = reservations.first(where: { $0.id == target.reservationId }) {
+                    ReservationMessageSheet(reservation: reservation, customer: customersById[reservation.customerId],
+                                            assigneeName: reservation.assigneeId.flatMap { assigneesById[$0] }?.name,
+                                            initialKind: target.kind, store: session.currentStore)
+                        .environment(session)
+                }
+            }
             .alert("처리하지 못했습니다", isPresented: errorBinding) {
                 Button("확인", role: .cancel) { requests?.actionError = nil }
             } message: {
@@ -149,7 +161,9 @@ struct NotificationCenterView: View {
                         onOpen: request.legacyId.map { id in { onOpen(id) } },
                         onDecide: { decision in
                             Task {
-                                if await requests.decide(request, decision) { await onApplied() }
+                                guard await requests.decide(request, decision) else { return }
+                                await onApplied()
+                                offerMessage(request, decision)
                             }
                         }
                     )
@@ -161,6 +175,15 @@ struct NotificationCenterView: View {
             }
         } header: {
             Text(requests.pendingCount > 0 ? "고객 예약 요청 \(requests.pendingCount)" : "고객 예약 요청")
+        }
+    }
+
+    /// 수락·거절 뒤 손님 안내를 권한다(웹 `messageKindForRequestDecision`). 다시 읽은 목록에 없으면 권하지 않는다.
+    private func offerMessage(_ request: BookingRequest, _ decision: BookingDecision) {
+        guard let kind = MessageTemplate.kindForRequest(request.kind, decision), let id = request.legacyId,
+              let reservation = reservations.first(where: { $0.id == id }) else { return }
+        toast = .messageOffer(kind, customer: customersById[reservation.customerId]) {
+            messageTarget = MessageTarget(reservationId: id, kind: kind)
         }
     }
 
