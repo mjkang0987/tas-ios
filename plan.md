@@ -9,6 +9,24 @@
 
 ---
 
+## 🟡 손님에게 안내 보내기 창 (`claude/ios-message-sheet-888af1`)
+- 요구(PM 2026-12-10): 무료 예약 안내 계획(tas PR #338 `plan.md` "무료 예약 안내") **1단계**. iOS 에만 보내기 기능이 없다.
+  웹 `ReservationMessageLayer`·`MessageTemplateSection`·`features/messages/template.ts`, 안드로이드 `ReservationMessageSheet`·`MessageSend.kt` 와 같게. 생김새는 웹.
+- 구현
+  - `Core/MessageTemplate.swift` — 웹 `template.ts` 이식: 종류(확정·변경·취소)·기본 문구·변수 7개·채우기(값 없는 변수만 있는 줄 빼기)·
+    읽기 정리(1000자·기본과 같으면 뺌)·날짜 '12월 5일(토)'·예약 조회 링크·상태 변경 → 종류·요청 수락/거절 → 종류. 단위 테스트.
+  - 문구 틀 저장: `Store.messageTemplates`(GET /api/store), 저장은 `PATCH /api/store {messageTemplates}`, 게스트는 `GuestSnapshot.messageTemplates`.
+  - 보내기 창 `Features/Messages/ReservationMessageSheet` — 머리 '안내 보내기'·고객·번호, 종류 탭, 고칠 수 있는 글, 안내 한 줄·'문구 틀 바꾸기'(오너·게스트),
+    아래 복사하기·문자 보내기(`MFMessageComposeViewController`, 못 보내는 기기면 복사)·카카오톡으로 보내기(`UIActivityViewController` 공유).
+  - 여는 곳: 예약 상세 '손님에게 안내 보내기'(지운 고객·확정대기 숨김, 취소 예약은 취소 종류로 연다).
+  - 설정 > 안내 메시지(오너·게스트, 웹 메뉴 차례 공지사항 다음) — 종류별 카드·변수 넣기(커서 자리)·기본 문구로 되돌리기·저장.
+  - 제안: 기존 `Toast` 에 버튼 하나(웹 `ToastAction`, 버튼 있으면 8초)를 더해 "예약을 바꿨어요 [안내 보내기]".
+    예약 상세에서 변경·취소·확정·거절 뒤, 알림 종 요청 수락·거절 뒤. 지운 고객이면 권하지 않음.
+- 하지 않음: 저장 직후 제안(4단계)·전날 안내 종류(6)·보냄 표시(7·8).
+- 영향 파일: `Models/Store.swift`, `Core/Storage/GuestSnapshot.swift`·`GuestStore.swift`, `Core/Networking/TASService.swift`, `Core/UI/Toast.swift`,
+  `Features/Calendar/ReservationDetailView.swift`·`NotificationCenterView.swift`, `Features/Settings/SettingsView.swift`, 새 `Core/MessageTemplate.swift`·`Features/Messages/*`, 테스트.
+- 예상 결과: 상세에서 창이 열리고 문자·카톡 공유·복사가 되며, 상태를 바꾸면 토스트로 권한다. 설정에서 고친 문구가 창에 채워진다.
+
 ## ✅ 느린 곳 찾아 고치기 (`perf/ios-bottlenecks`)
 - 요구(PM 2026-12-08): 세 플랫폼 실제 병목을 근거로 찾아 고치기. 이 브랜치는 iOS. 동작·디자인은 그대로.
 - 측정: iPhone 17 시뮬레이터, Release 빌드, 게스트 데이터 고객 3,000·예약 8,000. Time Profiler(xctrace)로 캘린더 일~년·고객 목록·검색·고객/예약 상세·알림 종·노쇼 저장을 눌러 보고,
