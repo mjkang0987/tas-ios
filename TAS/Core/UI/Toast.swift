@@ -4,9 +4,17 @@ import SwiftUI
 /// 저장·삭제 결과처럼 "됐다"를 알리는 한 줄. 화면마다 `.toast($toast)` 로 붙인다(시트 위에도 그 시트에 붙이면 보인다).
 struct Toast: Equatable, Identifiable {
     enum Kind { case success, error, info }
+    /// 토스트 안 버튼 하나(웹 `ToastAction`, 예: "안내 보내기"). 다른 길로도 할 수 있는 일만 둔다 — 토스트는 사라진다.
+    struct Action {
+        let label: String
+        let perform: () -> Void
+    }
     let text: String
     var kind: Kind = .success
+    var action: Action? = nil
     let id = UUID()
+
+    static func == (a: Toast, b: Toast) -> Bool { a.id == b.id }
 
     /// 웹·안드로이드 색 — 흰 글자 대비 4.5:1 이상.
     fileprivate var background: Color {
@@ -35,6 +43,15 @@ private struct ToastModifier: ViewModifier {
                 HStack(spacing: 8) {
                     Image(systemName: toast.icon).accessibilityHidden(true)
                     Text(toast.text).font(.tasBody.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+                    if let action = toast.action {
+                        Button {
+                            self.toast = nil
+                            action.perform()
+                        } label: {
+                            Text(action.label).font(.tasBody.weight(.bold)).underline()
+                                .frame(minHeight: 32).expandedTapArea(vertical: 6, horizontal: 4)
+                        }
+                    }
                     Button { self.toast = nil } label: {
                         Image(systemName: "xmark").font(.caption.weight(.bold)).frame(width: 32, height: 32)
                             .expandedTapArea(vertical: 6, horizontal: 6)
@@ -50,7 +67,8 @@ private struct ToastModifier: ViewModifier {
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .task(id: toast.id) {
                     AccessibilityNotification.Announcement(toast.text).post()
-                    try? await Task.sleep(for: .seconds(3))
+                    // 버튼이 있으면 읽고 누를 시간이 더 필요하다(웹 ACTION_TOAST_MS 8초)
+                    try? await Task.sleep(for: .seconds(toast.action == nil ? 3 : 8))
                     if self.toast?.id == toast.id { self.toast = nil }
                 }
             }
