@@ -10,13 +10,15 @@ struct LoadableView<Value, Content: View>: View {
     var body: some View {
         switch state {
         case .idle, .loading:
-            ProgressView(loadingText)
+            // 본문 자리를 다 채운다 — 작게 두면 `.safeAreaInset` 으로 붙인 머리(`tabHeader`)가 같이 화면 가운데로 내려온다
+            ProgressView(loadingText).frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let message):
             ContentUnavailableView(
                 "불러오지 못했습니다",
                 systemImage: "exclamationmark.triangle",
                 description: Text(message)
             )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .loaded(let value):
             content(value)
         }
