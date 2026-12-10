@@ -256,6 +256,13 @@ final class GuestStore {
         return syntheticStore
     }
 
+    /// 손님 안내 문구 틀 저장(웹 `syncMessageTemplates` 의 로컬 쪽).
+    @discardableResult
+    func updateMessageTemplates(_ templates: [String: String]) -> Store {
+        mutate { $0.messageTemplates = MessageTemplate.parse(templates) }
+        return syntheticStore
+    }
+
     /// 다음 예약/고객/담당자 정수 id(현재 최대 +1) — 폼에서 신규 레코드 id 부여용.
     var nextReservationId: Int { (snapshot.reservations.map(\.id).max() ?? 0) + 1 }
     var nextCustomerId: Int { (snapshot.customers.map(\.id).max() ?? 0) + 1 }
@@ -373,7 +380,8 @@ final class GuestStore {
             businessHours: snapshot.businessHours,
             closedDates: snapshot.closedDates,
             closedWeekdays: snapshot.closedWeekdays,
-            pointSettings: snapshot.pointSettings
+            pointSettings: snapshot.pointSettings,
+            messageTemplates: MessageTemplate.parse(snapshot.messageTemplates)
         )
     }
 

@@ -62,12 +62,15 @@ struct DetailSheet: View {
     let reload: () async -> Void
     /// 바로 아래 레이어(없으면 맨 아래).
     var parent: DetailRoute? = nil
+    /// 이 레이어가 변경 폼이면, 저장하고 다시 읽은 뒤 아래 예약 상세에 알린다(손님 안내 권하기).
+    var onEditSaved: () -> Void = {}
 
     @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var next: DetailRoute?
     /// 상세가 알려준 내용 높이 — 웹 레이어처럼 내용만큼만 올라온다(아래가 비지 않게). 0 이면 아직 모름.
     @State private var fitHeight: CGFloat = 0
+    @State private var editSaves = 0
 
     private var store: Store? { session.currentStore }
 
@@ -84,7 +87,7 @@ struct DetailSheet: View {
             // iOS 26 은 낮은 높이 시트를 유리처럼 비춰 뒤 달력 글자가 겹친다 — 불투명 바탕으로 글자 대비를 지킨다
             .presentationBackground(Color(.systemBackground))
             .sheet(item: $next) { nextRoute in
-                DetailSheet(route: nextRoute, data: data, reload: reload, parent: route)
+                DetailSheet(route: nextRoute, data: data, reload: reload, parent: route, onEditSaved: { editSaves += 1 })
             }
     }
 
@@ -113,7 +116,8 @@ struct DetailSheet: View {
                     history: data.history(forReservation: id),
                     assigneeName: { data.assignee($0)?.name ?? "미지정" },
                     pointRate: store?.effectivePointRate ?? 0,
-                    onCustomerTap: { open(.customer($0)) }
+                    onCustomerTap: { open(.customer($0)) },
+                    editSaves: editSaves
                 )
             } else {
                 gone("삭제된 예약입니다")
@@ -157,7 +161,7 @@ struct DetailSheet: View {
                     nextReservationId: data.nextReservationId,
                     nextCustomerId: data.nextCustomerId,
                     editing: reservation,
-                    onSaved: { Task { await reload() } }
+                    onSaved: { Task { await reload(); onEditSaved() } }
                 )
             } else {
                 gone("삭제된 예약입니다")

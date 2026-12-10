@@ -70,6 +70,8 @@ struct SettingsView: View {
                                     // 웹처럼 공지는 고객 예약 페이지에 나가는 것이라 온라인예약을 켰을 때만
                                     NavigationLink { NoticesView() } label: { menuRow("공지사항 관리", systemImage: "megaphone") }
                                 }
+                                // 웹 차례(공지사항 다음) — 손님에게 보낼 확정·변경·취소 안내의 문구 틀
+                                NavigationLink { MessageTemplatesView() } label: { menuRow("안내 메시지", systemImage: "text.bubble") }
                                 NavigationLink { ServicesView() } label: { menuRow("\(session.labels.service) 관리", systemImage: "menucard") }
                                 NavigationLink { AssigneesView() } label: { menuRow("\(session.labels.assignee) 관리", systemImage: "person.text.rectangle") }
                                 // 웹처럼 서버 로그인 오너만(게스트는 계정이 없다)

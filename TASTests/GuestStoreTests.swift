@@ -28,6 +28,14 @@ final class GuestStoreTests: XCTestCase {
                  phone: nil, note: nil, color: nil)
     }
 
+    // MARK: - 안내 문구 틀
+
+    func testSavesMessageTemplatesWithoutDefaults() {
+        let saved = store.updateMessageTemplates(["confirm": "확정!", "change": MessageKind.change.defaultTemplate])
+        XCTAssertEqual(saved.messageTemplates, ["confirm": "확정!"])
+        XCTAssertEqual(store.snapshot.messageTemplates, ["confirm": "확정!"])
+    }
+
     // MARK: - 예약 CRUD
 
     func testCreateReservation() {
