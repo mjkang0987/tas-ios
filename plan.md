@@ -9,6 +9,17 @@
 
 ---
 
+## ✅ 병합 추천 창 높이를 내용에 맞춤 (`fix/merge-suggestion-sheet-height`, 0.40.1)
+- 요구(PM 2026-12-10): 실제 아이폰에서 '같은 고객인가요?' 창이 화면을 꽉 채워 아래가 빔. 웹 `CustomerMergeSuggestionModal` 은 가운데 작은 창.
+- 원인: `CustomerMergePicker` 추천 모드에 `presentationDetents` 가 없어 기본 `.large` 로 뜸.
+- 구현: `ConsentDpaSheet` 와 같은 방식. 창이 본문·머리 줄(ScrollView 위 안쪽 여백 = `layerHeader`)·버튼 줄 높이를 `onGeometryChange` 로 재서
+  `Suggestion.onHeight` 로 알리고, 캘린더가 그 값을 시트의 `.presentationDetents([.height(...)])` 로 쓴다.
+  높이를 캘린더가 들고 있는 까닭: 병합 직후 다시 불러오는 사이 창 내용이 잠깐 `ProgressView` 로 바뀌어도 높이가 남아 전체로 커지지 않게(리뷰 1회차).
+  아주 큰 글자면 시스템이 화면 높이에서 자르고 본문은 스크롤, 버튼 줄은 늘 보임. 수동 병합(목록·검색)은 그대로.
+- 영향 파일: `Features/Customers/CustomerMergePicker.swift`, `Features/Calendar/CalendarView.swift`, 버전(`project.yml`·`TAS.xcodeproj`).
+- 검증: 시뮬레이터 Okche_iPhone 에서 기본·아주 큰 글자(AX5) 스크린샷. 로그인 토큰을 만들 수 없어(서버 비밀값 접근 막힘) 커밋하지 않은 임시 화면으로 같은 창을 가짜 고객으로 띄워 확인. 띄운 뒤 다른 쌍으로 바뀌면 그 내용에 맞게 줄어드는 것도 확인. 캡처 `~/Desktop/TAS캡처/iOS-병합추천-높이/`.
+- 남은 것: 아주 큰 글자에서 머리 제목이 '같은 고객인…' 으로 잘림(공용 `layerHeader` 의 한 줄 제한, 이번 범위 밖).
+
 ## ✅ 손님에게 안내 보내기 창 (`claude/ios-message-sheet-888af1`, 0.40.0)
 - 요구(PM 2026-12-10): 무료 예약 안내 계획(tas PR #338 `plan.md` "무료 예약 안내") **1단계**. iOS 에만 보내기 기능이 없다.
   웹 `ReservationMessageLayer`·`MessageTemplateSection`·`features/messages/template.ts`, 안드로이드 `ReservationMessageSheet`·`MessageSend.kt` 와 같게. 생김새는 웹.
