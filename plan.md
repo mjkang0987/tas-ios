@@ -9,6 +9,15 @@
 
 ---
 
+## ✅ 불러오는 동안 머리 줄이 화면 가운데로 내려오던 것 (`fix/header-centered-while-loading`, 0.40.2)
+- 요구(PM 2026-12-10): 실제 아이폰에서 "로드할 때 헤더가 중간에 나와 버린다". 다 불러오면 위로 올라감.
+- 재현: 시뮬레이터 게스트, 불러오기를 20초 붙잡는 임시 코드(커밋 안 함). 고객·매출 탭에서 생김. 캘린더는 위에 그대로.
+- 원인: 고객·매출·설정 탭 머리(`tabHeader`)는 `.safeAreaInset(edge: .top)` 으로 본문 위에 붙는다. 불러오는 중 본문 `LoadableView` 는
+  `ProgressView` 크기만큼만 차지해, 머리 줄+로딩 표시 덩어리가 화면 세로 가운데에 놓였다. 캘린더는 `VStack` + `.frame(maxHeight: .infinity)` 라 괜찮았다.
+- 구현: `LoadableView` 의 불러오는 중·실패 상태가 본문 자리를 다 채운다(`frame(maxWidth: .infinity, maxHeight: .infinity)`). 공용 한 곳이라 같은 모양의 다른 화면도 같이 낫는다. 다 불러온 뒤 내용은 그대로.
+- 영향 파일: `Core/UI/LoadableView.swift`, 버전(`project.yml`·`TAS.xcodeproj`).
+- 검증: `xcodebuild test` 290개 통과. 리뷰 3회(지적 없음, 쿠폰·회원권 화면 위 탭 고르기도 같이 위에 남게 됨). 시뮬레이터 Okche_iPhone 고치기 전·후, 불러오는 중·다 불러온 뒤·실패 캡처 `~/Desktop/TAS캡처/iOS-로딩-머리줄/`. 로그인 매장은 토큰을 만들 수 없어 못 봄(같은 코드 길).
+
 ## ✅ 병합 추천 창 높이를 내용에 맞춤 (`fix/merge-suggestion-sheet-height`, 0.40.1)
 - 요구(PM 2026-12-10): 실제 아이폰에서 '같은 고객인가요?' 창이 화면을 꽉 채워 아래가 빔. 웹 `CustomerMergeSuggestionModal` 은 가운데 작은 창.
 - 원인: `CustomerMergePicker` 추천 모드에 `presentationDetents` 가 없어 기본 `.large` 로 뜸.

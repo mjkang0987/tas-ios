@@ -60,7 +60,7 @@ TAS/
     Storage/           GuestStore · GuestSnapshot · LocalStore (오프라인 로컬 DB)
     Notifications/     ReminderScheduler — 예약 알림(로컬 알림 등록·알림 누르면 상세)
     ReservationReminder 예약 알림 대상·시각·내용(웹에 없는 앱 기능, 안드로이드와 같은 규칙)
-    UI/                LoadableView · PageHero(웹 PageHero — 영문 eyebrow·설명, 고객·매출 화면 위) · Badges(BadgeTone·StatusBadge·StatusCountBadge) ·
+    UI/                LoadableView(불러오는 중·실패는 본문 자리를 다 채움 — 탭 머리가 가운데로 안 내려오게) · PageHero(웹 PageHero — 영문 eyebrow·설명, 고객·매출 화면 위) · Badges(BadgeTone·StatusBadge·StatusCountBadge) ·
                        ServiceChip(시술 배지) · FilterChip · ColorAccents ·
                        ReservationInfoCard(예약 목록 공용 행 — 캘린더·고객 상세·매출 드릴다운) ·
                        Theme(공용 디자인 값 — 글자색·의미 색·글자 단계 tas*·어두운 화면, 웹·안드로이드와 같은 값) · TelLink(연락처 → 전화) · Toast(저장·삭제 결과 — `.toast($toast)`, 버튼 하나 붙이면 8초 — 웹 ToastAction) · TimelineNowLine(현재 시각 선 — 일·3일·주 오늘 칸) · ActionButtonStyle(레이어 아래 버튼 줄 — 주·위험 테두리·보통) ·
