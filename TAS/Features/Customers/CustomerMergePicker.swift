@@ -24,6 +24,8 @@ struct CustomerMergePicker: View {
         let onSkip: () -> Void
         let onMerge: () -> Void
         let onClose: () -> Void
+        /// 잰 창 높이(머리·본문·버튼 줄). 띄운 쪽이 시트 높이로 쓴다 — 병합 직후 잠깐 다른 내용이 떠도 높이가 남게.
+        var onHeight: (CGFloat) -> Void = { _ in }
     }
 
     @Environment(\.dismiss) private var dismiss
@@ -32,6 +34,10 @@ struct CustomerMergePicker: View {
     @State private var target: Customer?
     @State private var isMerging = false
     @State private var errorMessage: String?
+    /// 추천 창 높이 재료 — 본문·머리 줄·버튼 줄(`ConsentDpaSheet` 와 같은 방식). 0 이면 아직 모름.
+    @State private var contentHeight: CGFloat = 0
+    @State private var headerHeight: CGFloat = 0
+    @State private var footerHeight: CGFloat = 0
 
     private var filtered: [Customer] {
         let all = candidates.sorted { $0.name < $1.name }
@@ -44,6 +50,8 @@ struct CustomerMergePicker: View {
     var body: some View {
         if let suggestion {
             NavigationStack { suggestionBody(suggestion) }
+                .onChange(of: min(contentHeight, headerHeight, footerHeight) > 0 ? contentHeight + headerHeight + footerHeight : 0,
+                          initial: true) { _, height in if height > 0 { suggestion.onHeight(height) } }
         } else {
             pickerBody
         }
@@ -125,12 +133,17 @@ struct CustomerMergePicker: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
+        .scrollBounceBehavior(.basedOnSize)
+        // 위 안쪽 여백 = 바깥 `layerHeader` 줄 높이(시트엔 다른 위 여백이 없다)
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { headerHeight = $0 }
         .safeAreaInset(edge: .bottom) {
             LayerFooter {
                 Button("건너뛰기", action: s.onSkip).buttonStyle(.action())
                 Button(s.isMerging ? "병합 중..." : "병합", action: s.onMerge).buttonStyle(.action(.primary))
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
         }
         .layerHeader("같은 고객인가요?", onClose: s.onClose)
         // 병합 요청 중엔 X 까지 못 누르게 그린다(누른 것처럼 보이는데 아무 일 없지 않게)

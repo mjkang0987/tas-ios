@@ -18,6 +18,8 @@ struct CalendarView: View {
     /// 월 목록 머리 '＋'로 연 등록의 날짜(그날로 연다) — 없으면 보고 있는 날짜.
     @State private var createDate: Date?
     @State private var activeSheet: ActiveSheet?
+    /// 병합 추천 창 높이 — 창이 잰 값(처음엔 어림값). 병합 직후 잠깐 다른 내용이 떠도 그대로 둔다.
+    @State private var mergeSheetHeight: CGFloat = 480
     /// 알림 종의 예약 요청 — 툴바 버튼의 `.task` 는 안 돌 때가 있어(UIKit 바 버튼 호스팅) 캘린더가 들고 읽는다.
     @State private var bookingRequests = BookingRequestsViewModel()
     /// 네이버 마스킹 이름 고객 병합 추천 — 웹은 머리(Header)가 어느 화면에서나 띄우고, 앱은 늘 살아 있는 캘린더가 맡는다.
@@ -86,6 +88,9 @@ struct CalendarView: View {
     private var mergeSuggestionSheet: some View {
         Group { mergeSuggestionContent }
             .toast(Binding(get: { mergeQueue.toast }, set: { mergeQueue.toast = $0 }))
+            // 내용만큼만 띄운다(웹 가운데 작은 창). 아주 큰 글자면 시스템이 화면 높이에서 자르고 본문은 스크롤, 버튼 줄은 늘 보인다
+            .presentationDetents([.height(mergeSheetHeight)])
+            .presentationBackground(Color(.systemBackground)) // 낮은 창 유리 비침 막기(DetailStack 과 같은 이유)
     }
 
     @ViewBuilder private var mergeSuggestionContent: some View {
@@ -103,7 +108,8 @@ struct CalendarView: View {
                     isMerging: mergeQueue.isMerging,
                     onSkip: { mergeQueue.skip(pair) },
                     onMerge: { Task { await mergeQueue.merge(pair) { await viewModel.reload() } } },
-                    onClose: { mergeQueue.dismiss() }
+                    onClose: { mergeQueue.dismiss() },
+                    onHeight: { if abs($0 - mergeSheetHeight) > 1 { mergeSheetHeight = $0 } }
                 )
             )
         } else {
