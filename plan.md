@@ -9,14 +9,20 @@
 
 ---
 
-## 🟡 안내 문구 틀이 모르는 종류를 지우지 않게 (`feat/message-template-preserve-unknown`, 0.41.1)
+## ✅ 안내 문구 틀이 모르는 종류를 지우지 않게 (`feat/message-template-preserve-unknown`, 0.41.1)
 - 요구(PM 2026-12-11): 무료 예약 안내 계획(tas PR #338) **5단계**. 6단계에서 웹에 새 종류 `remind`(전날 안내)가 생기기 전에,
   앱이 모르는 종류를 보존하게 먼저 배포한다. 서버 PATCH /api/store `{messageTemplates}` 는 통째로 덮어써, 지금은 앱에서 저장하면 웹이 고친 `remind` 가 지워진다.
 - 구현: `MessageTemplate.parse` 가 모르는 키를 값 그대로 남긴다(아는 종류는 기존 규칙: 빈 글·기본 문구와 같으면 뺌, 1000자).
   `Store` 디코딩·`GuestStore`·`TASService.updateMessageTemplates` 가 모두 `parse` 를 거치므로, 저장할 때 읽은 모르는 키가 그대로 다시 나간다.
   화면(`MessageTemplatesView`)·보내기 창은 `MessageKind` 로만 읽어 그대로 아는 종류만 보인다. 지금 서버는 모르는 키를 버리므로 보내도 해가 없다.
-- 영향 파일: `Core/MessageTemplate.swift`, `TASTests/MessageTemplateTests.swift`, 버전(`project.yml`·`TAS.xcodeproj`).
+- 영향 파일: `Core/MessageTemplate.swift`, `TASTests/MessageTemplateTests.swift`·`GuestStoreTests.swift`, 버전(`project.yml`·`TAS.xcodeproj`).
 - 예상 결과: `{"remind": "..."}` 가 든 매장에서 확정 문구를 저장하면 PATCH 본문에 `remind` 가 그대로 들어간다. 화면은 변화 없음.
+- 검증: `xcodebuild test` 292개 통과(모르는 종류 보존 테스트 추가). 시뮬레이터 iPhone 17 Pro 게스트: 기기 데이터 파일에 `remind` 를 넣고
+  설정 > 안내 메시지 → 화면엔 확정·변경·취소만, 확정 저장 뒤 파일에 `confirm`+`remind`, 기본 문구로 되돌리기 뒤 `remind` 만 남음. 스크린샷은 PM 노트 폴더 `ios-template-preserve-shots/`.
+  리뷰 3회(1회차 지적: 이 영향 파일 목록 누락만 고침).
+- 알려진 한계: 문자열이 아닌 모르는 값은 디코딩(`LossyString`)에서 빠진다(지금 서버 PATCH 가 문자열 아닌 값을 400 으로 막아 생기지 않음).
+  통째로 덮어쓰는 PATCH 라, 앱이 읽은 뒤 웹에서 고친 `remind` 는 앱 저장이 읽은 시점 값으로 되돌린다(아는 종류도 같은 기존 한계, 삭제보다는 나음).
+- 못 본 것: 로그인 매장의 실제 PATCH(운영 서버 쓰기 금지). 본문은 `parse` 결과 그대로라 단위 테스트로 갈음.
 
 ## ✅ 새 예약 저장 직후 '안내 보내기' 제안 (`claude/reverent-pare-95b325`, 0.41.0)
 - 요구(PM 2026-12-11): 무료 예약 안내 계획(tas PR #338) **4단계**. 웹 #346(v0.70.0)·안드로이드 #65(v0.15.0)와 같은 규칙.
