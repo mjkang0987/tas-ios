@@ -9,6 +9,18 @@
 
 ---
 
+## 🟡 새 예약 저장 직후 '안내 보내기' 제안 (`claude/reverent-pare-95b325`, 0.41.0)
+- 요구(PM 2026-12-11): 무료 예약 안내 계획(tas PR #338) **4단계**. 웹 #346(v0.70.0)·안드로이드 #65(v0.15.0)와 같은 규칙.
+- 구현
+  - 판정 `MessageTemplate.shouldOfferConfirmOnCreate` — 웹 `shouldOfferConfirmOnCreate` 이식: 확정 상태·네이버 예약 아님·오늘 이후 날짜(KST)·고객 번호(숫자) 있음.
+    지운 고객은 기존 `Toast.messageOffer` 가 이미 뺀다.
+  - `ReservationCreateView` 가 새 예약 저장 성공 뒤 서버가 돌려준 예약을 `onSaved` 로 넘긴다(변경 폼은 nil). 게스트는 로컬 저장 즉시.
+  - `CalendarView` 가 다시 읽은 뒤 판정해 앱 맨 위 토스트 "예약을 저장했어요 [안내 보내기]" → 캘린더 시트 자리에 보내기 창(확정 종류)을 연다.
+    `Toast.messageOffer` 에 문구 인자 추가(웹 `offerReservationMessage(id, kind, message)`). 새 창·새 설정·새 컴포넌트 없음.
+- 영향 파일: `Core/MessageTemplate.swift`, `Features/Messages/ReservationMessageSheet.swift`, `Features/Calendar/ReservationCreateView.swift`·`CalendarView.swift`,
+  `Features/Detail/DetailStack.swift`(onSaved 모양), `TASTests/MessageTemplateTests.swift`, 버전(`project.yml`·`TAS.xcodeproj`).
+- 예상 결과: 번호 있는 고객으로 오늘 이후 예약을 저장하면 토스트가 뜨고, 버튼으로 확정 문구가 채워진 보내기 창이 열린다. 지난 날짜·번호 없음이면 안 뜬다.
+
 ## ✅ 불러오는 동안 머리 줄이 화면 가운데로 내려오던 것 (`fix/header-centered-while-loading`, 0.40.2)
 - 요구(PM 2026-12-10): 실제 아이폰에서 "로드할 때 헤더가 중간에 나와 버린다". 다 불러오면 위로 올라감.
 - 재현: 시뮬레이터 게스트, 불러오기를 20초 붙잡는 임시 코드(커밋 안 함). 고객·매출 탭에서 생김. 캘린더는 위에 그대로.
