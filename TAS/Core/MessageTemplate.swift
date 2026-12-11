@@ -113,6 +113,15 @@ enum MessageTemplate {
         return changed ? .change : nil
     }
 
+    /// 새 예약 저장 직후 확정 안내를 권할지(웹 `shouldOfferConfirmOnCreate`) — 확정 상태·네이버 아님·오늘 이후·번호 있음.
+    /// `today` 는 KST "YYYY-MM-DD"(문자열 비교로 날짜 순서가 맞는다).
+    static func shouldOfferConfirmOnCreate(_ reservation: Reservation, customer: Customer?, today: String) -> Bool {
+        (reservation.status ?? .active) == .active
+            && (reservation.naverBookingId ?? "").isEmpty
+            && reservation.date >= today
+            && (customer?.tel ?? "").contains { $0.isASCII && $0.isNumber }
+    }
+
     /// 알림 종 요청 수락·거절 → 종류(웹 `messageKindForRequestDecision`).
     static func kindForRequest(_ kind: BookingRequestKind, _ decision: BookingDecision) -> MessageKind? {
         if decision == .reject { return kind == .new ? .cancel : nil }

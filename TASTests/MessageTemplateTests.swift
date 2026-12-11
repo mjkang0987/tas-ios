@@ -85,6 +85,27 @@ final class MessageTemplateTests: XCTestCase {
         XCTAssertNil(MessageTemplate.kindForChange(before: requested, after: with { $0.status = .requested; $0.date = "2026-12-06" }))
     }
 
+    func testShouldOfferConfirmOnCreate() {
+        let base = Reservation(id: 1, date: "2026-12-11", startTime: "14:00", endTime: "15:00", service: "커트",
+                               customerId: 1, status: .active)
+        func with(_ edit: (inout Reservation) -> Void) -> Reservation { var r = base; edit(&r); return r }
+        let tel = Customer(id: 1, name: "김손님", tel: "010-1234-5678")
+        let today = "2026-12-11"
+        func offer(_ r: Reservation, _ c: Customer? = tel) -> Bool { MessageTemplate.shouldOfferConfirmOnCreate(r, customer: c, today: today) }
+
+        XCTAssertTrue(offer(base))                                   // 오늘
+        XCTAssertTrue(offer(with { $0.date = "2026-12-12" }))
+        XCTAssertTrue(offer(with { $0.status = nil }))               // 상태 없음 = 확정
+        XCTAssertFalse(offer(with { $0.date = "2026-12-10" }))       // 지난 날짜
+        XCTAssertFalse(offer(with { $0.status = .requested }))
+        XCTAssertFalse(offer(with { $0.status = .cancelled }))
+        XCTAssertFalse(offer(with { $0.naverBookingId = "N123" }))
+        XCTAssertTrue(offer(with { $0.naverBookingId = "" }))
+        XCTAssertFalse(offer(base, Customer(id: 1, name: "김손님", tel: "")))
+        XCTAssertFalse(offer(base, Customer(id: 1, name: "김손님", tel: " - ")))
+        XCTAssertFalse(offer(base, nil))
+    }
+
     func testKindForRequest() {
         XCTAssertEqual(MessageTemplate.kindForRequest(.new, .approve), .confirm)
         XCTAssertEqual(MessageTemplate.kindForRequest(.new, .reject), .cancel)
