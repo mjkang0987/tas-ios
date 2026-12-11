@@ -12,9 +12,9 @@ struct MessageTarget: Identifiable, Hashable {
 extension Toast {
     /// 웹 `offerReservationMessage` — 바뀐 뒤 '안내 보내기' 버튼 달린 토스트로 권한다(강요 없음).
     /// 지운 고객에겐 보낼 곳이 없어 권하지 않는다(상세의 버튼도 숨긴다).
-    static func messageOffer(_ kind: MessageKind, customer: Customer?, open: @escaping () -> Void) -> Toast? {
+    static func messageOffer(_ kind: MessageKind, customer: Customer?, text: String? = nil, open: @escaping () -> Void) -> Toast? {
         guard customer?.deleted != true else { return nil }
-        return Toast(text: kind.doneText, action: .init(label: "안내 보내기", perform: open))
+        return Toast(text: text ?? kind.doneText, action: .init(label: "안내 보내기", perform: open))
     }
 }
 

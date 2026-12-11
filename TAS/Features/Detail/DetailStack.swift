@@ -161,7 +161,7 @@ struct DetailSheet: View {
                     nextReservationId: data.nextReservationId,
                     nextCustomerId: data.nextCustomerId,
                     editing: reservation,
-                    onSaved: { Task { await reload(); onEditSaved() } }
+                    onSaved: { _ in Task { await reload(); onEditSaved() } }
                 )
             } else {
                 gone("삭제된 예약입니다")
