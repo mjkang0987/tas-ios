@@ -58,6 +58,9 @@ struct CalendarView: View {
     }
 
     private var dateKey: String { KST.dayKey.string(from: selectedDate) }
+    /// 새 예약 저장 뒤 띄운 '안내 보내기' 토스트 — 떠 있는 동안 병합 추천 창이 그 위를 덮지 않게, 탭을 떠나면 닫는다.
+    @State private var offerToastId: UUID?
+    private var isOfferToastShown: Bool { offerToastId != nil && session.toast?.id == offerToastId }
 
     // MARK: - 병합 추천
 
@@ -79,7 +82,8 @@ struct CalendarView: View {
     /// 병합 중엔 닫지 않는다 — 다시 불러오는 사이 합쳐진 고객이 빠져 잠깐 제안이 비어도 창이 깜빡이지 않게.
     private func syncMergeSheet() {
         if currentMergePair != nil {
-            if activeSheet == nil { activeSheet = .mergeSuggestion }
+            // 앱 맨 위 토스트는 시트 아래에 깔린다 — 안내 제안이 사라진 뒤에 띄운다
+            if activeSheet == nil, !isOfferToastShown { activeSheet = .mergeSuggestion }
         } else if case .mergeSuggestion = activeSheet, !mergeQueue.isMerging {
             activeSheet = nil
             // 창 안에 걸린 알림('병합 완료' 등)은 창과 함께 사라지지 않게 앱 맨 위로 옮긴다
@@ -129,6 +133,7 @@ struct CalendarView: View {
         session.toast = .messageOffer(.confirm, customer: data.customersById[reservation.customerId], text: "예약을 저장했어요") {
             activeSheet = .message(MessageTarget(reservationId: reservation.id, kind: .confirm))
         }
+        offerToastId = session.toast?.id
     }
 
     /// 해당 날짜의 휴무 종류(임시 휴업일 / 정기 휴무). 매장 정보가 없으면 nil.
@@ -234,6 +239,9 @@ struct CalendarView: View {
         }
         .onChange(of: currentMergePair) { _, _ in syncMergeSheet() }
         .onChange(of: mergeQueue.isMerging) { _, _ in syncMergeSheet() }
+        .onChange(of: session.toast?.id) { _, _ in syncMergeSheet() }
+        // 토스트는 앱 맨 위라 다른 탭에서도 보인다 — 거기서 누르면 보이지 않는 캘린더에 창이 걸리니 닫는다
+        .onDisappear { if isOfferToastShown { session.toast = nil } }
         .task(id: showsBookingRequests) { if showsBookingRequests { await bookingRequests.load() } }
         // 날짜를 옮기거나(이전·다음·오늘·날짜 선택) 뷰를 바꾸면 앞뒤 달 목록 고르기는 풀린다
         .onChange(of: selectedDate) { _, _ in monthListDate = nil }
