@@ -27,7 +27,8 @@ struct ReservationCreateView: View {
     let nextCustomerId: Int
     /// 편집 대상 예약. nil이면 신규 생성, 있으면 해당 예약을 수정(PUT).
     var editing: Reservation? = nil
-    let onSaved: () -> Void
+    /// 저장 뒤 — 새 예약이면 서버(게스트는 로컬)가 돌려준 예약, 변경이면 nil.
+    let onSaved: (_ created: Reservation?) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -660,6 +661,7 @@ struct ReservationCreateView: View {
                 resolvedCustomerId = saved.id
                 resolvedCustomer = saved
             }
+            var created: Reservation?
             let trimmedMemo = memo.trimmingCharacters(in: .whitespaces)
             let resolvedMemo = trimmedMemo.isEmpty ? nil : trimmedMemo
             if let editing {
@@ -687,7 +689,7 @@ struct ReservationCreateView: View {
                     reservation.paymentMethod = payMethod
                     reservation.pointEarned = earned
                 }
-                _ = try await service.createReservation(reservation)
+                created = try await service.createReservation(reservation)
                 // 자동 적립을 고객 잔액에 반영.
                 if markPaid, earned > 0, let c = resolvedCustomer,
                    let updated = PointLedger.apply(
@@ -697,7 +699,7 @@ struct ReservationCreateView: View {
                     try await service.updateCustomer(updated)
                 }
             }
-            onSaved()
+            onSaved(created)
             dismiss()
         } catch {
             errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription

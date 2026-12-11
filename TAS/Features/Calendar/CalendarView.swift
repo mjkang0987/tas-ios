@@ -44,6 +44,7 @@ struct CalendarView: View {
         case create
         case notifications
         case mergeSuggestion
+        case message(MessageTarget) // 새 예약 저장 뒤 토스트 '안내 보내기'
         var id: String {
             switch self {
             case .detail(let id): return "detail-\(id)"
@@ -51,6 +52,7 @@ struct CalendarView: View {
             case .create: return "create"
             case .notifications: return "notifications"
             case .mergeSuggestion: return "merge-suggestion"
+            case .message(let target): return "message-\(target.reservationId)"
             }
         }
     }
@@ -115,6 +117,17 @@ struct CalendarView: View {
         } else {
             // 병합 직후 다시 감지하기 전 한순간 — 빈 시트 대신
             ProgressView()
+        }
+    }
+
+    /// 새 예약 저장 직후 확정 안내를 권한다(웹 `addReservation` 뒤 `offerReservationMessage(id, 'confirm', '예약을 저장했어요')`).
+    /// 다시 읽은 값으로 본다 — 저장 사이 다른 기기에서 취소·삭제됐으면 권하지 않는다.
+    private func offerConfirmMessage(_ created: Reservation) {
+        guard let data = viewModel.detailData, let reservation = data.reservation(created.id),
+              MessageTemplate.shouldOfferConfirmOnCreate(reservation, customer: data.customersById[reservation.customerId],
+                                                         today: KST.dayKey.string(from: Date())) else { return }
+        session.toast = .messageOffer(.confirm, customer: data.customersById[reservation.customerId], text: "예약을 저장했어요") {
+            activeSheet = .message(MessageTarget(reservationId: reservation.id, kind: .confirm))
         }
     }
 
@@ -189,8 +202,26 @@ struct CalendarView: View {
                         initialDate: createDate ?? selectedDate,
                         nextReservationId: viewModel.nextReservationId,
                         nextCustomerId: viewModel.nextCustomerId,
-                        onSaved: { Task { await viewModel.reload() } }
+                        onSaved: { created in
+                            Task {
+                                await viewModel.reload()
+                                if let created { offerConfirmMessage(created) }
+                            }
+                        }
                     )
+                case .message(let target):
+                    if let data = viewModel.detailData, let reservation = data.reservation(target.reservationId) {
+                        ReservationMessageSheet(reservation: reservation, customer: data.customersById[reservation.customerId],
+                                                assigneeName: reservation.assigneeId.flatMap { data.assigneesById[$0] }?.name,
+                                                initialKind: target.kind, store: session.currentStore)
+                            .environment(session)
+                    } else {
+                        // 다시 읽은 목록에도 없다(다른 직원이 지웠거나 다시 읽기 실패) — 빈 창 대신 알리고 닫게 한다
+                        Text("예약을 찾지 못했어요. 캘린더를 새로 고친 뒤 다시 시도해 주세요.")
+                            .font(.tasMedium).foregroundStyle(.secondary).padding()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .layerHeader("안내 보내기", onClose: { activeSheet = nil })
+                    }
                 }
             }
         }
