@@ -34,6 +34,10 @@ final class GuestStoreTests: XCTestCase {
         let saved = store.updateMessageTemplates(["confirm": "확정!", "change": MessageKind.change.defaultTemplate])
         XCTAssertEqual(saved.messageTemplates, ["confirm": "확정!"])
         XCTAssertEqual(store.snapshot.messageTemplates, ["confirm": "확정!"])
+        // 모르는 종류(웹 remind 등)는 지우지 않는다
+        let kept = store.updateMessageTemplates(["remind": "내일 봬요", "cancel": "취소!"])
+        XCTAssertEqual(kept.messageTemplates, ["remind": "내일 봬요", "cancel": "취소!"])
+        XCTAssertEqual(store.snapshot.messageTemplates, ["remind": "내일 봬요", "cancel": "취소!"])
     }
 
     // MARK: - 예약 CRUD

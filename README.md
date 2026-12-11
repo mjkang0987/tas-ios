@@ -73,7 +73,7 @@ TAS/
     NameSort           이름 정렬 규칙(고객 가나다순 · 담당자 영문→한글→기타)
     CustomerStats      고객 예약 집계(예약/완료/취소/노쇼 · 최근 시술) — 지난 예약은 완료로 판정
     RevenueStats       매출 대상·결제완료·신규/재방문 고객 판정(웹 revenue.ts 이식) · 가격 없는 예약을 서비스 합계로(불러올 때)
-    MessageTemplate    손님 안내 문구(웹 messages/template.ts 이식) — 종류·기본 문구·변수 채우기(빈 줄 빼기)·상태 변경/요청 결정 → 종류
+    MessageTemplate    손님 안내 문구(웹 messages/template.ts 이식) — 종류·기본 문구·변수 채우기(빈 줄 빼기)·상태 변경/요청 결정 → 종류·모르는 종류 보존
     ReservationDiff    예약 필드 변경(전 → 후)·과거 시작 판정 — 변경 이력과 예약 변경 확인 공용(웹 getChangedFields·isPastTime)
     Chosung            한글 초성 검색(웹 chosung.ts 이식) · SearchHighlight 검색 매치 하이라이트 구간(웹 search-highlight.ts 이식)
   Models/              Reservation · Customer · Assignee · Service · Store · Notice ·

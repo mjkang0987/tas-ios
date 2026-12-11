@@ -25,7 +25,7 @@ final class MessageTemplateTests: XCTestCase {
     }
 
     func testParse() {
-        XCTAssertEqual(MessageTemplate.parse(["confirm": "확정!", "change": "", "cancel": MessageKind.cancel.defaultTemplate, "extra": "x"]),
+        XCTAssertEqual(MessageTemplate.parse(["confirm": "확정!", "change": "", "cancel": MessageKind.cancel.defaultTemplate]),
                        ["confirm": "확정!"])
         XCTAssertEqual(MessageTemplate.parse(nil), [:])
         XCTAssertEqual(MessageTemplate.parse(["confirm": String(repeating: "a", count: 1005)])["confirm"]?.count, 1000)
@@ -37,9 +37,24 @@ final class MessageTemplateTests: XCTestCase {
         XCTAssertEqual(MessageTemplate.template(nil, .cancel), MessageKind.cancel.defaultTemplate)
     }
 
+    /// 웹에 새로 생긴 종류(예: remind)는 앱이 몰라도 값 그대로 남아, 저장 때 같이 나간다(서버 PATCH 는 통째로 덮어씀).
+    func testParseKeepsUnknownKindsAsIs() {
+        let long = String(repeating: "a", count: 1005)
+        let parsed = MessageTemplate.parse(["remind": long, "future": "", "confirm": MessageKind.confirm.defaultTemplate])
+        XCTAssertEqual(parsed, ["remind": long, "future": ""])
+        // 화면처럼 아는 종류 하나를 고쳐 다시 정리해도 모르는 종류는 그대로
+        var next = parsed
+        next["cancel"] = "취소!"
+        XCTAssertEqual(MessageTemplate.parse(next), ["remind": long, "future": "", "cancel": "취소!"])
+        next["cancel"] = MessageKind.cancel.defaultTemplate
+        XCTAssertEqual(MessageTemplate.parse(next), ["remind": long, "future": ""])
+    }
+
     func testStoreDecodesTemplates() throws {
         let ok = try JSONDecoder().decode(Store.self, from: Data(#"{"storeName":"피카","messageTemplates":{"confirm":"확정!","cancel":""}}"#.utf8))
         XCTAssertEqual(ok.messageTemplates, ["confirm": "확정!"])
+        let remind = try JSONDecoder().decode(Store.self, from: Data(#"{"storeName":"피카","messageTemplates":{"confirm":"확정!","remind":"내일 봬요"}}"#.utf8))
+        XCTAssertEqual(remind.messageTemplates, ["confirm": "확정!", "remind": "내일 봬요"])
         // 모양이 틀려도 매장은 읽는다(문구는 기본)
         let bad = try JSONDecoder().decode(Store.self, from: Data(#"{"storeName":"피카","messageTemplates":{"confirm":5,"cancel":"취소!"}}"#.utf8))
         XCTAssertEqual(bad.name, "피카")
