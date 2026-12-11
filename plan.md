@@ -9,7 +9,7 @@
 
 ---
 
-## 🟡 새 예약 저장 직후 '안내 보내기' 제안 (`claude/reverent-pare-95b325`, 0.41.0)
+## ✅ 새 예약 저장 직후 '안내 보내기' 제안 (`claude/reverent-pare-95b325`, 0.41.0)
 - 요구(PM 2026-12-11): 무료 예약 안내 계획(tas PR #338) **4단계**. 웹 #346(v0.70.0)·안드로이드 #65(v0.15.0)와 같은 규칙.
 - 구현
   - 판정 `MessageTemplate.shouldOfferConfirmOnCreate` — 웹 `shouldOfferConfirmOnCreate` 이식: 확정 상태·네이버 예약 아님·오늘 이후 날짜(KST)·고객 번호(숫자) 있음.
@@ -20,6 +20,11 @@
 - 영향 파일: `Core/MessageTemplate.swift`, `Features/Messages/ReservationMessageSheet.swift`, `Features/Calendar/ReservationCreateView.swift`·`CalendarView.swift`,
   `Features/Detail/DetailStack.swift`(onSaved 모양), `TASTests/MessageTemplateTests.swift`, 버전(`project.yml`·`TAS.xcodeproj`).
 - 예상 결과: 번호 있는 고객으로 오늘 이후 예약을 저장하면 토스트가 뜨고, 버튼으로 확정 문구가 채워진 보내기 창이 열린다. 지난 날짜·번호 없음이면 안 뜬다.
+- 리뷰 2회차 고침: 앱 맨 위 토스트는 시트 아래에 깔려, 저장 뒤 다시 읽으며 병합 추천 창이 뜨면 제안이 가려졌다 → 제안 토스트가 떠 있는 동안 병합 추천을 미룸.
+  다른 탭으로 가면 제안 토스트를 닫음(보이지 않는 캘린더에 창이 걸리지 않게).
+- 검증: `xcodebuild test` 291개 통과(판정 테스트 1건 추가). 시뮬레이터 게스트(고객·서비스는 기기 안 데이터 파일에 직접 넣음 — 붙여넣기 입력이 막혀서):
+  번호 있는 고객 저장 → 토스트 → 보내기 창 확정 탭·문구 채워짐, 번호 없는 고객 → 토스트 없음. 스크린샷은 PM 노트 폴더 `ios-create-offer-shots/`.
+- 못 본 것: 로그인 매장(서버 저장 뒤 id), 병합 추천과 겹치는 경우(로그인 전용), 토스트 8초 안에 탭 옮기기(도구 지연으로 시간 안에 못 누름).
 
 ## ✅ 불러오는 동안 머리 줄이 화면 가운데로 내려오던 것 (`fix/header-centered-while-loading`, 0.40.2)
 - 요구(PM 2026-12-10): 실제 아이폰에서 "로드할 때 헤더가 중간에 나와 버린다". 다 불러오면 위로 올라감.
