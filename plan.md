@@ -9,6 +9,15 @@
 
 ---
 
+## 🟡 안내 문구 틀이 모르는 종류를 지우지 않게 (`feat/message-template-preserve-unknown`, 0.41.1)
+- 요구(PM 2026-12-11): 무료 예약 안내 계획(tas PR #338) **5단계**. 6단계에서 웹에 새 종류 `remind`(전날 안내)가 생기기 전에,
+  앱이 모르는 종류를 보존하게 먼저 배포한다. 서버 PATCH /api/store `{messageTemplates}` 는 통째로 덮어써, 지금은 앱에서 저장하면 웹이 고친 `remind` 가 지워진다.
+- 구현: `MessageTemplate.parse` 가 모르는 키를 값 그대로 남긴다(아는 종류는 기존 규칙: 빈 글·기본 문구와 같으면 뺌, 1000자).
+  `Store` 디코딩·`GuestStore`·`TASService.updateMessageTemplates` 가 모두 `parse` 를 거치므로, 저장할 때 읽은 모르는 키가 그대로 다시 나간다.
+  화면(`MessageTemplatesView`)·보내기 창은 `MessageKind` 로만 읽어 그대로 아는 종류만 보인다. 지금 서버는 모르는 키를 버리므로 보내도 해가 없다.
+- 영향 파일: `Core/MessageTemplate.swift`, `TASTests/MessageTemplateTests.swift`, 버전(`project.yml`·`TAS.xcodeproj`).
+- 예상 결과: `{"remind": "..."}` 가 든 매장에서 확정 문구를 저장하면 PATCH 본문에 `remind` 가 그대로 들어간다. 화면은 변화 없음.
+
 ## ✅ 새 예약 저장 직후 '안내 보내기' 제안 (`claude/reverent-pare-95b325`, 0.41.0)
 - 요구(PM 2026-12-11): 무료 예약 안내 계획(tas PR #338) **4단계**. 웹 #346(v0.70.0)·안드로이드 #65(v0.15.0)와 같은 규칙.
 - 구현
