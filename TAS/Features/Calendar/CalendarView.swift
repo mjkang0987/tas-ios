@@ -149,10 +149,13 @@ struct CalendarView: View {
         NaverSync.canCheckStatus(role: session.user?.role, store: session.currentStore) && session.gmailConnected == nil
     }
 
+    /// 기다리는 사이 로그아웃·다른 계정(매장) 로그인이 끼었는지 보는 열쇠.
+    private var accountKey: String? { session.user.map { "\($0.id)/\($0.storeId)" } }
+
     private func loadGmailStatus() async {
-        guard needsGmailStatus, let userId = session.user?.id else { return }
+        guard needsGmailStatus, let key = accountKey else { return }
         // 실패하면 모르는 채로 둔다(버튼 숨김) — 누른 게 아니라 알릴 일이 없고, 다음 로그인 때 다시 묻는다
-        guard let connected = try? await TASService().fetchGmailConnected(), session.user?.id == userId else { return }
+        guard let connected = try? await TASService().fetchGmailConnected(), accountKey == key else { return }
         session.gmailConnected = connected
     }
 
@@ -161,12 +164,15 @@ struct CalendarView: View {
         guard !isNaverSyncing else { return }
         isNaverSyncing = true
         defer { isNaverSyncing = false }
+        let key = accountKey
         do {
             let result = try await TASService().syncNaverBookings()
+            guard accountKey == key else { return } // 다른 계정의 결과를 지금 계정에 붙이지 않는다
             if result.error == "gmail_not_connected" { session.gmailConnected = false }
             session.toast = NaverSync.toast(for: result)
             if result.hasChanges { await viewModel.reload() }
         } catch {
+            guard accountKey == key else { return }
             session.toast = NaverSync.failureToast
         }
     }
