@@ -18,8 +18,6 @@ struct ReservationCreateView: View {
     /// 서비스명 → hex(웹 `SERVICE_COLOR_MAP`). 시술 칩 색에 쓴다.
     /// 기본값을 두지 않는다 — 빠뜨리면 칩이 전부 폴백 회색으로 조용히 그려진다.
     let serviceColorMap: [String: String]
-    /// 담당자 겹침(중복 예약) 체크용 — 전체 예약(날짜·담당자로 내부 필터).
-    let existingReservations: [Reservation]
     /// 매장 적립률(%). 결제완료로 등록 시 자동 적립에 사용. 0이면 적립 없음.
     var pointRate: Int = 0
     let initialDate: Date
@@ -65,6 +63,9 @@ struct ReservationCreateView: View {
     /// 신규 고객이 두 벌 만들어졌다(tas 2026-07 수정). 앱은 @MainActor에서 await 전에
     /// 세우고, 신규 고객 id도 시트 생성 시점의 nextCustomerId 고정값이라 재시도해도 upsert된다.
     @State private var isSaving = false
+    /// 고른 날짜의 예약(겹침 검사용) — 날짜를 고를 때마다 그 날을 받는다(캘린더는 받은 달만 들고 있어
+    /// 안 받은 날을 빈 날로 보고 겹침을 놓치지 않게, 웹 `findOverlapLoaded`). 받기 전·실패면 nil.
+    @State private var day: (key: String, items: [Reservation])?
     @State private var showConflictConfirm = false
     /// 예약 변경 확인(웹 confirming/pastConfirm) — 바뀌는 칸 목록, 비면 저장할 게 없다.
     @State private var editChanges: [ReservationDiff.Item] = []
@@ -127,6 +128,7 @@ struct ReservationCreateView: View {
             }
             .layerHeader(editing == nil ? "예약 추가" : "예약 변경", onClose: { dismiss() })
             .onAppear(perform: setupInitial)
+            .task(id: KST.dayKey.string(from: date)) { _ = await dayReservations() }
             .alert("\(labels.assignee) 겹침", isPresented: $showConflictConfirm) {
                 Button("취소", role: .cancel) {}
                 Button("그래도 저장", role: .destructive) { Task { await save() } }
@@ -155,7 +157,7 @@ struct ReservationCreateView: View {
             startTime: timeString(startTime),
             endTime: timeString(endTime),
             assigneeId: assigneeId == 0 ? nil : assigneeId,
-            among: existingReservations,
+            among: day?.key == KST.dayKey.string(from: date) ? day!.items : [],
             excludingId: editing?.id
         )
     }
@@ -589,8 +591,27 @@ struct ReservationCreateView: View {
 
     /// 저장 시도 — 유효성 통과 후, 변경이면 바뀌는 칸을 확인받고(웹 handleConfirmRequest),
     /// 새 예약은 담당자 겹침이 있으면 확인 알럿을, 없으면 바로 저장.
+    /// 고른 날의 예약 — 받아 둔 게 그 날이면 그대로, 아니면 받는다. 못 받으면 nil.
+    private func dayReservations() async -> [Reservation]? {
+        let key = KST.dayKey.string(from: date)
+        if let day, day.key == key { return day.items }
+        guard let items = try? await service.fetchReservations(from: key, to: key) else { return nil }
+        if key == KST.dayKey.string(from: date) { day = (key, items) } // 기다리는 사이 날짜를 또 바꿨으면 버린다
+        return items
+    }
+
     private func attemptSave() {
         if let err = validate() { errorMessage = err; return }
+        // 겹침은 그 날 예약을 받은 뒤에만 본다 — 못 받았으면 저장하지 않는다(겹침을 못 보고 통과시키지 않게)
+        guard day?.key == KST.dayKey.string(from: date) else {
+            Task {
+                isSaving = true
+                let items = await dayReservations()
+                isSaving = false
+                if items == nil { errorMessage = "그 날 예약을 불러오지 못했습니다. 다시 시도해 주세요." } else { attemptSave() }
+            }
+            return
+        }
         if let editing {
             editChanges = editDiff(from: editing)
             // 바뀐 게 없으면 웹처럼 저장 없이 닫는다
@@ -694,7 +715,7 @@ struct ReservationCreateView: View {
                 if markPaid, earned > 0, let c = resolvedCustomer,
                    let updated = PointLedger.apply(
                     to: c, previousEarned: 0, newEarned: earned, previousUsed: 0, newUsed: 0,
-                    reservationId: reservation.id,
+                    reservationId: created?.id ?? reservation.id, // 서버가 번호를 바꿨을 수 있다 — 돌려받은 번호
                     now: ISO8601DateFormatter().string(from: Date()), makeId: { UUID().uuidString }) {
                     try await service.updateCustomer(updated)
                 }

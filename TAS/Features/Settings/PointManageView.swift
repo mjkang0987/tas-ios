@@ -68,7 +68,8 @@ struct PointManageView: View {
                     }
                     .buttonStyle(.borderless)
                     ForEach((customer.pointHistories ?? []).reversed()) { entry in
-                        if let id = entry.relatedReservationId, data.reservationsByCustomer[customer.id]?.contains(where: { $0.id == id }) == true {
+                        // 관련 예약은 상세가 단건으로 받아 연다(지워졌으면 '삭제된 예약') — 목록은 고객 예약을 들고 있지 않다
+                        if let id = entry.relatedReservationId {
                             Button { route = .reservation(id) } label: { PointHistoryRow(entry: entry) }
                                 .buttonStyle(.borderless)
                                 .accessibilityHint("예약 상세 열기")

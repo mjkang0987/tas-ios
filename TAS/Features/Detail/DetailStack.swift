@@ -1,23 +1,20 @@
 import SwiftUI
 
-/// 상세 레이어가 쓰는 매장 데이터 — 캘린더·고객·매출 탭이 똑같이 불러오는 예약·고객·담당자·서비스.
+/// 상세 레이어가 쓰는 매장 데이터 — 캘린더·고객·매출 탭이 불러온 예약·고객·담당자·서비스.
 /// 어느 탭에서 열든 같은 상세(변경·이력 포함)를 그리려고 한 모양으로 넘긴다.
+/// 예약은 그 탭이 받은 만큼(캘린더는 받은 달, 매출은 기간)이라, 상세는 예약 단건·고객별 예약을 열 때 따로 받는다.
 struct DetailData {
     var reservations: [Reservation]
     var customersById: [Int: Customer]
     var assigneesById: [Int: Assignee]
     var services: [ServiceItem]
     var serviceColorMap: [String: String]
-    var history: [ReservationHistoryEntry]
+    /// 탭이 다시 불러올 때마다 바뀐다 — 열린 상세가 단건·고객별 예약을 다시 받는다.
+    var revision = 0
 
     func reservation(_ id: Int) -> Reservation? { reservations.first { $0.id == id } }
     func assignee(_ id: Int?) -> Assignee? { id.flatMap { assigneesById[$0] } }
     func reservations(ofCustomer id: Int) -> [Reservation] { reservations.filter { $0.customerId == id } }
-
-    /// 해당 예약의 변경 이력(최신순).
-    func history(forReservation id: Int) -> [ReservationHistoryEntry] {
-        history.filter { $0.reservationId == id }.sorted { $0.timestamp > $1.timestamp }
-    }
 
     /// 재직 중 담당자(휴직·퇴직 제외), 이름 순 — 예약 변경 폼의 선택지.
     var activeAssignees: [Assignee] {
@@ -71,8 +68,83 @@ struct DetailSheet: View {
     /// 상세가 알려준 내용 높이 — 웹 레이어처럼 내용만큼만 올라온다(아래가 비지 않게). 0 이면 아직 모름.
     @State private var fitHeight: CGFloat = 0
     @State private var editSaves = 0
+    /// 이 레이어가 서버에서 받은 것(게스트는 기기 스냅샷에서 같은 값).
+    @State private var fetched = Fetched()
+    /// '다시 시도' 누른 횟수 — 바뀌면 다시 받는다.
+    @State private var attempt = 0
+
+    private struct Fetched {
+        /// 예약 단건 — 탭이 받은 범위 밖 예약(다른 달·고객 상세에서 연 지난 예약)도 연다.
+        var reservation: Reservation?
+        /// 그 예약의 변경 이력(최신순) — 상세를 열 때 그 예약 것만 받는다.
+        var history: [ReservationHistoryEntry] = []
+        /// 서버에 없다(404) 또는 받지 못했다 — 탭 데이터에도 없으면 '삭제된 예약'.
+        var done = false
+        /// 404 가 아닌 실패(네트워크 등) — '삭제된 예약' 대신 알리고 다시 시도하게 한다.
+        var failed = false
+        /// 고객 전 기간 예약 — 받기 전엔 nil(탭이 받은 만큼으로 그린다).
+        var customerReservations: [Reservation]?
+        /// 고객별 예약 수(병합 후보 카드) — 서버 고객 집계.
+        var reservationCounts: [Int: Int]?
+    }
 
     private var store: Store? { session.currentStore }
+
+    /// 예약 레이어의 예약 — 탭 데이터(다시 불러온 값)가 있으면 그것, 없으면 받은 단건.
+    private func reservation(_ id: Int) -> Reservation? { data.reservation(id) ?? fetched.reservation }
+
+    /// 단건·고객별 예약을 받는다. 탭이 다시 불러오면(`revision`) 다시.
+    private func fetch() async {
+        let service = TASService()
+        switch route {
+        case .reservation(let id), .editReservation(let id):
+            do {
+                let r = try await service.fetchReservation(id: id)
+                fetched.reservation = r.reservation
+                fetched.history = r.history.sorted { $0.timestamp > $1.timestamp }
+                fetched.failed = false
+                fetched.done = true
+            } catch {
+                // 저장 뒤 다시 받느라 취소된 요청은 아무것도 쓰지 않는다(이전 값을 지우면 '삭제된 예약'이 깜빡인다)
+                guard !Task.isCancelled else { return }
+                if (error as? APIError) == .notFound {
+                    fetched.reservation = nil
+                    fetched.done = true
+                } else {
+                    fetched.failed = true
+                }
+            }
+        case .customer(let id):
+            async let list = try? service.fetchReservations(customerId: id)
+            // 병합은 로그인 전용(게스트는 후보가 없다) — 게스트는 묻지 않는다
+            async let summaries = session.isGuest ? nil : try? service.fetchCustomerSummaries()
+            let (reservations, counts) = await (list, summaries)
+            guard !Task.isCancelled else { return }
+            if let reservations {
+                fetched.customerReservations = RevenueStats.withResolvedPrices(reservations, catalog: data.services)
+                fetched.failed = false
+            } else {
+                fetched.failed = true // 탭이 받은 일부로 통계를 그리지 않는다
+            }
+            if let counts { fetched.reservationCounts = counts.mapValues(\.total) }
+        case .editCustomer:
+            break
+        }
+    }
+
+    /// 단건을 받지 못했다(404 아님) — 다시 시도.
+    private var retryView: some View {
+        VStack(spacing: 12) {
+            Text("예약을 불러오지 못했습니다. 다시 시도해 주세요.").font(.tasMedium).foregroundStyle(.secondary)
+            Button("다시 시도") { fetched.failed = false; attempt += 1 }
+        }
+        .frame(maxWidth: .infinity, minHeight: 160)
+    }
+
+    /// 단건을 받는 동안 — 탭 데이터에 없는 예약.
+    private var loadingView: some View {
+        ProgressView().frame(maxWidth: .infinity, minHeight: 160)
+    }
 
 
     var body: some View {
@@ -86,6 +158,7 @@ struct DetailSheet: View {
             .background { if !route.isForm { SheetFitter(height: fitHeight) } }
             // iOS 26 은 낮은 높이 시트를 유리처럼 비춰 뒤 달력 글자가 겹친다 — 불투명 바탕으로 글자 대비를 지킨다
             .presentationBackground(Color(.systemBackground))
+            .task(id: "\(route)|\(data.revision)|\(attempt)") { await fetch() }
             .sheet(item: $next) { nextRoute in
                 DetailSheet(route: nextRoute, data: data, reload: reload, parent: route, onEditSaved: { editSaves += 1 })
             }
@@ -102,7 +175,7 @@ struct DetailSheet: View {
     @ViewBuilder private var content: some View {
         switch route {
         case .reservation(let id):
-            if let reservation = data.reservation(id) {
+            if let reservation = reservation(id) {
                 let customer = data.customersById[reservation.customerId]
                 ReservationDetailView(
                     reservation: reservation,
@@ -113,20 +186,27 @@ struct DetailSheet: View {
                     service: TASService(),
                     onChanged: reload,
                     onEdit: { open(.editReservation($0.id)) },
-                    history: data.history(forReservation: id),
+                    history: fetched.history,
                     assigneeName: { data.assignee($0)?.name ?? "미지정" },
                     pointRate: store?.effectivePointRate ?? 0,
                     onCustomerTap: { open(.customer($0)) },
                     editSaves: editSaves
                 )
-            } else {
+            } else if fetched.done {
                 gone("삭제된 예약입니다")
+            } else if fetched.failed {
+                retryView
+            } else {
+                loadingView
             }
 
         case .customer(let id):
-            if let customer = data.customersById[id] {
+            if data.customersById[id] != nil, fetched.failed, fetched.customerReservations == nil {
+                retryView
+            } else if let customer = data.customersById[id] {
                 let today = KST.dayKey.string(from: Date())
-                let reservations = data.reservations(ofCustomer: id)
+                // 고객 전 기간 — 받기 전엔 탭이 받은 만큼(게스트는 전부라 같다)
+                let reservations = fetched.customerReservations ?? data.reservations(ofCustomer: id)
                 CustomerDetailView(
                     customer: customer,
                     stats: CustomerStats.summarize(reservations, today: today),
@@ -139,7 +219,7 @@ struct DetailSheet: View {
                     onChanged: reload,
                     // 게스트는 합치기 없음 — 웹 게스트와 같다(웹 병합은 서버 API 라 로컬에선 숨김, 지시자 2026-10-21·10-27)
                     mergeCandidates: session.isGuest ? [] : data.customersById.values.filter { $0.id != id },
-                    reservationCounts: Dictionary(grouping: data.reservations, by: \.customerId).mapValues(\.count),
+                    reservationCounts: fetched.reservationCounts ?? Dictionary(grouping: data.reservations, by: \.customerId).mapValues(\.count),
                     assigneesById: data.assigneesById,
                     onReservationTap: { open(.reservation($0.id)) }
                 )
@@ -148,14 +228,13 @@ struct DetailSheet: View {
             }
 
         case .editReservation(let id):
-            if let reservation = data.reservation(id) {
+            if let reservation = reservation(id) {
                 ReservationCreateView(
                     service: TASService(),
                     customers: Array(data.customersById.values),
                     assignees: data.activeAssignees,
                     catalog: data.services,
                     serviceColorMap: data.serviceColorMap,
-                    existingReservations: data.reservations,
                     pointRate: store?.effectivePointRate ?? 0,
                     initialDate: KST.dayKey.date(from: reservation.date) ?? Date(),
                     nextReservationId: data.nextReservationId,
@@ -163,8 +242,12 @@ struct DetailSheet: View {
                     editing: reservation,
                     onSaved: { _ in Task { await reload(); onEditSaved() } }
                 )
-            } else {
+            } else if fetched.done {
                 gone("삭제된 예약입니다")
+            } else if fetched.failed {
+                retryView
+            } else {
+                loadingView
             }
 
         case .editCustomer(let id):

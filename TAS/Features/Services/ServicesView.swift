@@ -74,10 +74,12 @@ final class ServicesViewModel {
         guard let originalName else { return "\(labels.service.josa(.iGa)) 추가되었습니다." }
         // 카탈로그는 저장됐다 — 예약 반영이 실패해도 서비스 저장은 성공으로 두고 따로 알린다(웹과 같다).
         do {
-            let reservations = try await service.fetchReservations().reservations
+            // 반영 대상은 오늘 이후 예약뿐 — 그만큼만 받는다(from=오늘)
+            let today = KST.dayKey.string(from: Date())
+            let reservations = try await service.fetchReservations(from: today, to: nil)
             let updates = ServiceRename.reservationUpdates(
                 reservations, originalName: originalName, updatedName: item.name,
-                prevCatalog: prevCatalog, nextCatalog: list, today: KST.dayKey.string(from: Date()))
+                prevCatalog: prevCatalog, nextCatalog: list, today: today)
             try await service.updateReservations(updates)
             return updates.isEmpty ? saved : "\(saved) 예정된 예약 \(updates.count)건에 반영했습니다."
         } catch {

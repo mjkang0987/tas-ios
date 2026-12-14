@@ -95,6 +95,34 @@ final class RevenueStatsTests: XCTestCase {
 
     // MARK: - 신규 / 재방문
 
+    /// 기간 시작 = 기간 예약의 가장 이른 날 — 그 전 방문을 이전 방문일 맵으로(서버 요약·게스트가 같은 규칙).
+    private func visits(_ period: [Reservation], _ all: [Reservation]) -> RevenueStats.CustomerVisits {
+        let from = period.map(\.date).min() ?? ""
+        return RevenueStats.customerVisits(periodTargets: period,
+                                           priorVisits: RevenueStats.priorVisits(all, before: from, mode: .booked, assigneeId: nil))
+    }
+
+    func testPriorVisitsSkipNonTargetsOtherAssigneesAndPeriod() {
+        var cancelled = res(1, date: "2026-06-20", customerId: 1); cancelled.status = .cancelled
+        var other = res(2, date: "2026-06-25", customerId: 1, status: .active); other.assigneeId = 9
+        let list = [res(3, date: "2026-06-01", customerId: 1), cancelled, other, res(4, date: "2026-07-02", customerId: 1)]
+        XCTAssertEqual(RevenueStats.priorVisits(list, before: "2026-07-01", mode: .booked, assigneeId: nil), [1: "2026-06-25"])
+        // 담당자를 고르면 그 담당자 방문만 — 미지정 예약(assigneeId nil)은 빠진다
+        XCTAssertEqual(RevenueStats.priorVisits(list, before: "2026-07-01", mode: .booked, assigneeId: 9), [1: "2026-06-25"])
+        // 예약완료 매출은 완료 상태만 — 진행 중(active)인 6/25 는 빠진다
+        XCTAssertEqual(RevenueStats.priorVisits(list, before: "2026-07-01", mode: .completed, assigneeId: nil), [1: "2026-06-01"])
+    }
+
+    func testYearSummaryCountsAllStatusesButRevenueOnlyBooked() {
+        var cancelled = res(1, date: "2026-03-02"); cancelled.status = .cancelled; cancelled.price = 5000
+        var booked = res(2, date: "2026-03-10"); booked.price = 30000
+        var other = res(3, date: "2025-03-10"); other.price = 1
+        let months = RevenueStats.yearSummary([cancelled, booked, other], year: 2026, assigneeId: nil)
+        XCTAssertEqual(months.count, 12)
+        XCTAssertEqual(months[2], YearMonthSummary(count: 2, revenue: 30000))
+        XCTAssertEqual(months[0], YearMonthSummary(count: 0, revenue: 0))
+    }
+
     func testCustomerVisitsSplitsByFirstVisitAcrossAllReservations() {
         // 고객 1: 기간 이전에 방문 이력 있음 → 재방문
         // 고객 2: 기간 안이 첫 방문 → 신규
@@ -104,7 +132,7 @@ final class RevenueStatsTests: XCTestCase {
             res(3, date: "2026-07-08", customerId: 2),
         ]
         let period = all.filter { $0.date.hasPrefix("2026-07") }
-        let visits = RevenueStats.customerVisits(periodTargets: period, allTargets: all)
+        let visits = visits(period, all)
 
         XCTAssertEqual(visits.new.map(\.customerId), [2])
         XCTAssertEqual(visits.new.first?.visitDate, "2026-07-08")
@@ -121,7 +149,7 @@ final class RevenueStatsTests: XCTestCase {
             res(2, date: "2026-07-03", customerId: 1, startTime: "15:00"),
             res(3, date: "2026-07-03", customerId: 1, startTime: "09:00"),
         ]
-        let visits = RevenueStats.customerVisits(periodTargets: all, allTargets: all)
+        let visits = visits(all, all)
 
         // 기간 안 첫 예약 한 건만 집계에 들어간다(정렬은 날짜 → 시작시간).
         XCTAssertEqual(visits.new.count, 1)
@@ -136,7 +164,7 @@ final class RevenueStatsTests: XCTestCase {
             res(3, date: "2026-07-01", customerId: 7),
         ]
         let period = all.filter { $0.date.hasPrefix("2026-07") }
-        let visits = RevenueStats.customerVisits(periodTargets: period, allTargets: all)
+        let visits = visits(period, all)
 
         XCTAssertEqual(visits.returning.first?.prevVisitDate, "2026-05-20")
     }

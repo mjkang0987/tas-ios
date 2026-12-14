@@ -91,6 +91,10 @@ final class RevenueViewModel {
         var serviceColorMap: [String: String] = [:]
         /// 집계 기준이 된 매장 기준(KST) 날짜.
         var today: String = KST.dayKey.string(from: Date())
+        /// 기간 전 고객별 마지막 대상 방문일 — 신규/재방문(서버 요약, 게스트는 기기 예약으로 같은 계산).
+        var priorVisits: [Int: String] = [:]
+        /// `reservations`·`priorVisits` 를 받은 조건(`periodKey`) — 지금 조건과 다르면 받는 중.
+        var periodKey = ""
     }
 
     /// 추세 차트 한 점 — index는 일(1…말일) 또는 월(1…12).
@@ -193,7 +197,7 @@ final class RevenueViewModel {
         RevenueStats.revenue(r, price: RevenueStats.price(r, priceByName: state.value?.servicePriceByName ?? [:]))
     }
 
-    /// 기간과 무관한 전체 대상 예약 — 첫 방문일 판정에 쓴다. 담당자를 고르면 그 담당자 예약만(웹 `isRevenueTarget`).
+    /// 받은 기간의 대상 예약. 담당자를 고르면 그 담당자 예약만(웹 `isRevenueTarget`).
     private var allTargets: [Reservation] {
         (state.value?.reservations ?? []).filter {
             RevenueStats.isTarget($0, mode: mode) && (assigneeId == nil || $0.assigneeId == assigneeId)
@@ -223,7 +227,7 @@ final class RevenueViewModel {
         // 전체 대상은 한 번만 훑는다 — `periodTargets`가 다시 훑게 두면 렌더마다 두 배로 돈다.
         let all = allTargets
         let targets = targetsInPeriod(of: all)
-        let visits = RevenueStats.customerVisits(periodTargets: targets, allTargets: all)
+        let visits = RevenueStats.customerVisits(periodTargets: targets, priorVisits: state.value?.priorVisits ?? [:])
 
         let sales = periodSales
         var result = Metrics()
@@ -445,37 +449,91 @@ final class RevenueViewModel {
     private(set) var detailData: DetailData?
     var today: String { state.value?.today ?? KST.dayKey.string(from: Date()) }
 
+    /// 서버에 묻는 기간(양끝 포함) — 월 보기의 "-31" 을 실제 말일로.
+    private var fetchBounds: (from: String, to: String) {
+        period == .month ? (bounds.from, CalendarViewModel.lastDay(of: periodPrefix)) : bounds
+    }
+
+    /// 받을 조건 — 기간·매출 기준·담당자(이전 방문일이 셋 다 따른다). 바뀌면 다시 받는다.
+    var periodKey: String {
+        let b = fetchBounds
+        return "\(b.from)|\(b.to)|\(mode.rawValue)|\(assigneeId.map(String.init) ?? "")"
+    }
+
+    /// 지금 조건의 예약을 받아 두었다 — 아니면 화면은 숫자 대신 '불러오는 중'.
+    var isPeriodLoaded: Bool { state.value?.periodKey == periodKey }
+
+    /// 기간 예약 + 기간 전 방문일(예약 전부는 받지 않는다 — 웹 매출 화면과 같다).
+    private func fetchPeriod() async throws -> (key: String, reservations: [Reservation], prior: [Int: String]) {
+        let key = periodKey, b = fetchBounds
+        async let rows = service.fetchReservations(from: b.from, to: b.to)
+        async let prior = service.fetchPriorVisits(from: b.from, to: b.to, mode: mode, assigneeId: assigneeId)
+        return try await (key, rows, prior)
+    }
+
     func load() async {
         state = .loading
         do {
-            async let reservations = service.fetchReservations()
+            async let period = fetchPeriod()
             async let assignees = service.fetchAssignees()
             async let services = service.fetchServices()
             async let customers = service.fetchCustomers()
-            let (res, asg, svc, cus) = try await (reservations, assignees, services, customers)
-            let all = RevenueStats.withResolvedPrices(res.reservations, catalog: svc.services)
-            // 신규 배지: 첫 방문일은 저장값 대신 예약에서 다시 센다(웹 syncCustomerFirstVisitDates)
-            let syncedCustomers = Customer.syncFirstVisitDates(cus.customers, reservations: all)
+            let (got, asg, svc, cus) = try await (period, assignees, services, customers)
+            catalog = svc.services
+            let all = RevenueStats.withResolvedPrices(got.reservations, catalog: svc.services)
+            // 첫 방문일(신규 배지)은 서버가 전 기간 예약으로 센 값 — 게스트는 TASService 가 기기 예약으로 센다
 
             let assigneesById = Dictionary(asg.assignees.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            let customersById = Dictionary(syncedCustomers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let customersById = Dictionary(cus.customers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             let prices = ServiceColor.buildCatalogMap(svc.services).mapValues(\.price)
             let serviceColorMap = ServiceColor.buildServiceColorMap(catalog: svc.services, storeMap: svc.categoryBaseColors)
 
+            revision += 1
             state = .loaded(Data(
                 reservations: all,
                 assigneesById: assigneesById,
                 customersById: customersById,
                 servicePriceByName: prices,
                 serviceColorMap: serviceColorMap,
-                today: KST.dayKey.string(from: Date())
+                today: KST.dayKey.string(from: Date()),
+                priorVisits: got.prior,
+                periodKey: got.key
             ))
             detailData = DetailData(reservations: all, customersById: customersById, assigneesById: assigneesById,
-                                    services: svc.services, serviceColorMap: serviceColorMap, history: res.history ?? [])
+                                    services: svc.services, serviceColorMap: serviceColorMap, revision: revision)
+            // 불러오는 사이 기간을 바꿨으면 그 기간도
+            await loadPeriod()
         } catch {
             state = .failed((error as? APIError)?.errorDescription ?? error.localizedDescription)
         }
     }
+
+    private var catalog: [ServiceItem] = []
+    private var revision = 0
+
+    /// 기간·기준·담당자를 바꿨다 — 그 조건의 예약만 다시 받는다(담당자·고객·서비스는 그대로).
+    func loadPeriod() async {
+        guard var data = state.value, data.periodKey != periodKey else { return }
+        let key = periodKey
+        do {
+            let got = try await fetchPeriod()
+            guard got.key == periodKey, let current = state.value else { return } // 기다리는 사이 또 바꿨다
+            data = current
+            data.reservations = RevenueStats.withResolvedPrices(got.reservations, catalog: catalog)
+            data.priorVisits = got.prior
+            data.periodKey = got.key
+            data.today = KST.dayKey.string(from: Date())
+            state = .loaded(data)
+            detailData?.reservations = data.reservations
+        } catch {
+            // 조건을 또 바꿔 취소됐다 — 새 조건의 오류로 보이지 않게
+            guard state.value != nil, !Task.isCancelled, key == periodKey else { return }
+            periodError = (error as? APIError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    /// 기간을 받지 못했다 — 화면이 숫자 자리에 알리고 다시 시도하게 한다.
+    var periodError: String?
 }
 
 /// 매출 요약 — 웹 설정 > `revenue` 탭에 대응. 월/년 단위 + KPI + 추세 차트 + 담당자별.
@@ -495,6 +553,7 @@ struct RevenueView: View {
             // 다른 탭 루트(CalendarView·CustomersView)와 같이 스택 **바깥**에 붙인다.
             // 안쪽에 두면 나중에 push 목적지가 생겼을 때 루트가 사라지며 task 가 취소된다.
             .task { await viewModel.load() }
+            .task(id: viewModel.periodKey) { viewModel.periodError = nil; await viewModel.loadPeriod() }
     }
 
     /// 웹 `RevenueFilters` 의 보기 탭 — 휴대폰 웹엔 '매출 그래프' 탭이 없다(전체·일별목록 둘).
@@ -523,10 +582,21 @@ struct RevenueView: View {
                     PageHero(eyebrow: "REVENUE", subtitle: "기간별 매출 현황과 \(session.labels.assignee)별 실적을 확인합니다.")
                         .padding(.top, 4)
                     filters
-                    if viewTab == .all { kpiGrid }
-                    if viewTab == .all && chartsFirst { extraCharts }
-                    dailyList
-                    if viewTab == .all && !chartsFirst { extraCharts }
+                    if viewModel.isPeriodLoaded {
+                        if viewTab == .all { kpiGrid }
+                        if viewTab == .all && chartsFirst { extraCharts }
+                        dailyList
+                        if viewTab == .all && !chartsFirst { extraCharts }
+                    } else if let error = viewModel.periodError {
+                        // 이 기간을 받지 못했다 — 옛 기간 숫자를 이 기간 것처럼 보이지 않게
+                        VStack(spacing: 8) {
+                            Text(error).font(.tasMedium).foregroundStyle(Color.dangerText)
+                            Button("다시 시도") { Task { viewModel.periodError = nil; await viewModel.loadPeriod() } }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 160)
+                    } else {
+                        ProgressView("매출 불러오는 중…").frame(maxWidth: .infinity, minHeight: 160)
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
@@ -536,7 +606,7 @@ struct RevenueView: View {
             }
             // 웹 일별 목록 아래 합계 줄(sticky bottom) — 탭바 위에 붙여 늘 보이고, 목록이 그 뒤로 비치지 않는다
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if !viewModel.dailyRows.isEmpty { totalBar }
+                if viewModel.isPeriodLoaded, !viewModel.dailyRows.isEmpty { totalBar }
             }
         }
         // 탭 루트라 @State 뷰모델이 앱 수명 내내 산다 — 로드가 실패하면 .task 가 다시 돌지

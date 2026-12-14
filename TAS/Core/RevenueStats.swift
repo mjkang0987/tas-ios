@@ -79,47 +79,49 @@ enum RevenueStats {
 
     /// 기간 안 고객을 신규/재방문으로 가른다 — 웹 `getRevenueInsights` + 메트릭 모달의 목록 구성.
     ///
-    /// **첫 방문일은 기간이 아니라 전체 예약에서 구한다.** 기간 안만 보면 예전 고객이 전부
-    /// 신규로 잡힌다. 두 인자 모두 `isTarget`으로 이미 걸러진 목록이어야 한다.
+    /// **첫 방문 판정은 기간 전 방문까지 본다.** 기간 안만 보면 예전 고객이 전부 신규로 잡힌다.
+    /// `priorVisits` 는 기간 시작 전 마지막 대상 방문일(웹 `getPriorVisitDates`, 서버 모드는 서버 요약) — 있으면 재방문.
     /// - Parameters:
-    ///   - periodTargets: 집계 기간 안의 대상 예약(날짜·시작시간 오름차순일 필요는 없다 — 여기서 정렬한다).
-    ///   - allTargets: 기간과 무관한 전체 대상 예약.
-    static func customerVisits(periodTargets: [Reservation], allTargets: [Reservation]) -> CustomerVisits {
-        var firstVisit: [Int: String] = [:]
-        var datesByCustomer: [Int: Set<String>] = [:]
-        for reservation in allTargets {
-            let current = firstVisit[reservation.customerId]
-            if current == nil || reservation.date < current! {
-                firstVisit[reservation.customerId] = reservation.date
-            }
-            datesByCustomer[reservation.customerId, default: []].insert(reservation.date)
-        }
-
+    ///   - periodTargets: 집계 기간 안의 대상 예약(`isTarget`으로 걸러진 것, 정렬은 여기서 한다).
+    ///   - priorVisits: 고객 번호 → 기간 전 마지막 대상 방문일.
+    static func customerVisits(periodTargets: [Reservation], priorVisits: [Int: String]) -> CustomerVisits {
         var result = CustomerVisits()
         var seen = Set<Int>()
         for reservation in sortedChronologically(periodTargets) {
             guard !seen.contains(reservation.customerId) else { continue }
             seen.insert(reservation.customerId)
-
-            guard let first = firstVisit[reservation.customerId] else { continue }
-            if first == reservation.date {
-                result.new.append(CustomerVisit(
-                    customerId: reservation.customerId,
-                    visitDate: reservation.date,
-                    prevVisitDate: nil
-                ))
-            } else if first < reservation.date {
-                let previous = (datesByCustomer[reservation.customerId] ?? [])
-                    .filter { $0 < reservation.date }
-                    .max()
-                result.returning.append(CustomerVisit(
-                    customerId: reservation.customerId,
-                    visitDate: reservation.date,
-                    prevVisitDate: previous
-                ))
+            // 기간 안 첫 방문 — 그 앞의 방문은 모두 기간 전이라 직전 방문일 = 기간 전 마지막 방문일
+            if let previous = priorVisits[reservation.customerId] {
+                result.returning.append(CustomerVisit(customerId: reservation.customerId, visitDate: reservation.date, prevVisitDate: previous))
+            } else {
+                result.new.append(CustomerVisit(customerId: reservation.customerId, visitDate: reservation.date, prevVisitDate: nil))
             }
         }
         return result
+    }
+
+    /// 기간 시작(`before`) 전 고객별 마지막 대상 방문일 — 웹 `getPriorVisitDates`(서버 요약과 같은 규칙, 게스트가 쓴다).
+    /// `assigneeId` nil = 전체.
+    static func priorVisits(_ reservations: [Reservation], before: String, mode: FilterMode, assigneeId: Int?) -> [Int: String] {
+        var result: [Int: String] = [:]
+        for r in reservations where r.date < before && isTarget(r, mode: mode) && (assigneeId == nil || r.assigneeId == assigneeId) {
+            if let current = result[r.customerId], current >= r.date { continue }
+            result[r.customerId] = r.date
+        }
+        return result
+    }
+
+    /// 연 보기 달별(0=1월) 건수·매출 — 웹 `summarizeYear`(서버 요약과 같은 규칙, 게스트가 쓴다).
+    /// 건수는 담당자만 거른 전체 상태, 매출은 취소·노쇼·확정대기를 뺀 `revenue`. 가격은 미리 채워 둔 예약을 받는다.
+    static func yearSummary(_ reservations: [Reservation], year: Int, assigneeId: Int?) -> [YearMonthSummary] {
+        var months = Array(repeating: YearMonthSummary(count: 0, revenue: 0), count: 12)
+        let prefix = String(format: "%04d-", year)
+        for r in reservations where r.date.hasPrefix(prefix) && (assigneeId == nil || r.assigneeId == assigneeId) {
+            guard let m = Int(r.date.dropFirst(5).prefix(2)), (1...12).contains(m) else { continue }
+            months[m - 1].count += 1
+            if isTarget(r, mode: .booked) { months[m - 1].revenue += revenue(r, price: r.price ?? 0) }
+        }
+        return months
     }
 
     /// 웹 `formatVisitGap` — 이전 방문과의 간격 라벨("12일전"·"3주전"·"5달전"·"2년전").

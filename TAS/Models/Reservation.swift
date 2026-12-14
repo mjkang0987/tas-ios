@@ -98,8 +98,37 @@ struct ReservationHistoryEntry: Codable, Hashable {
     var timestamp: String
 }
 
-/// GET /api/reservations response envelope.
+/// 게스트 스냅샷의 예약 전부 + 이력 전부(서버 무파라미터 응답과 같은 모양이었다 — 앱은 이제 서버엔 이 조회를 하지 않는다).
 struct ReservationsResponse: Codable {
     var reservations: [Reservation]
     var history: [ReservationHistoryEntry]?
+}
+
+/// GET /api/reservations?from=&to= · ?customerId= 응답(이력 없음).
+struct ReservationListResponse: Codable {
+    var reservations: [Reservation]
+}
+
+/// GET /api/reservations?id= 응답 — 예약 하나 + 그 예약의 이력(오래된 순).
+struct ReservationDetailResponse: Codable {
+    var reservation: Reservation
+    var history: [ReservationHistoryEntry]
+}
+
+/// GET /api/reservations/summary?year= 의 달 하나(0=1월) — 웹 `YearMonthSummary`.
+struct YearMonthSummary: Codable, Equatable {
+    var count: Int
+    var revenue: Int
+}
+
+/// GET /api/customers/summary 의 고객 하나 — 웹 `CustomerAggregate`(예약 없는 고객은 빠진다).
+struct CustomerSummaryRow: Codable, Equatable {
+    var customerId: Int
+    var count: Int
+    var booked: Int
+    var cancelled: Int
+    var completed: Int
+    var noshow: Int
+    /// 없으면 '-'(웹 그대로).
+    var recentService: String
 }

@@ -96,6 +96,9 @@ struct NotificationCenterView: View {
     @State private var tab: Tab = .all
     @State private var toast: Toast?
     @State private var messageTarget: MessageTarget?
+    /// 안내 창의 예약이 받은 달에 없을 때 단건으로 받은 값.
+    @State private var lookedUp: Reservation?
+    @State private var lookupDone = false
     @Environment(\.dismiss) private var dismiss
     @Environment(SessionStore.self) private var session
 
@@ -130,13 +133,22 @@ struct NotificationCenterView: View {
             }
             .toast($toast)
             .sheet(item: $messageTarget) { target in
-                if let reservation = reservations.first(where: { $0.id == target.reservationId }) {
+                if let reservation = reservations.first(where: { $0.id == target.reservationId })
+                    ?? lookedUp.flatMap({ $0.id == target.reservationId ? $0 : nil }) {
                     ReservationMessageSheet(reservation: reservation, customer: customersById[reservation.customerId],
                                             assigneeName: reservation.assigneeId.flatMap { assigneesById[$0] }?.name,
                                             initialKind: target.kind, store: session.currentStore)
                         .environment(session)
+                } else if !lookupDone {
+                    // 받은 달 밖(먼 날짜 요청) — 단건으로 받아 연다
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .layerHeader("안내 보내기", onClose: { messageTarget = nil })
+                        .task {
+                            lookedUp = try? await TASService().fetchReservation(id: target.reservationId).reservation
+                            lookupDone = true
+                        }
                 } else {
-                    // 다시 읽은 목록에도 없다(다른 직원이 지웠거나 다시 읽기 실패) — 빈 창 대신 알리고 닫게 한다
+                    // 서버에도 없다(다른 직원이 지웠거나 받기 실패) — 빈 창 대신 알리고 닫게 한다
                     Text("예약을 찾지 못했어요. 캘린더를 새로 고친 뒤 다시 시도해 주세요.")
                         .font(.tasMedium).foregroundStyle(.secondary).padding()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -191,6 +203,7 @@ struct NotificationCenterView: View {
         guard let kind = MessageTemplate.kindForRequest(request.kind, decision), let id = request.legacyId else { return }
         let customer = reservations.first(where: { $0.id == id }).flatMap { customersById[$0.customerId] }
         toast = .messageOffer(kind, customer: customer) {
+            lookupDone = false
             messageTarget = MessageTarget(reservationId: id, kind: kind)
         }
     }

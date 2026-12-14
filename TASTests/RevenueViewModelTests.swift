@@ -6,12 +6,13 @@ import XCTest
 @MainActor
 final class RevenueViewModelTests: XCTestCase {
 
-    private func makeVM(_ reservations: [Reservation], prices: [String: Int] = [:]) -> RevenueViewModel {
+    private func makeVM(_ reservations: [Reservation], prices: [String: Int] = [:], priorVisits: [Int: String] = [:]) -> RevenueViewModel {
         let m = RevenueViewModel()
         m.state = .loaded(RevenueViewModel.Data(
             reservations: reservations,
             assigneesById: [:],
-            servicePriceByName: prices
+            servicePriceByName: prices,
+            priorVisits: priorVisits
         ))
         m.period = .month   // 시험은 달 단위로 짠다(앱 기본은 웹처럼 기간)
         m.mode = .completed
@@ -113,13 +114,13 @@ final class RevenueViewModelTests: XCTestCase {
     // MARK: - KPI (웹 RevenueKpiGrid 5칸)
 
     func testNewAndReturningCustomers() {
+        // 받은 건 기간 예약뿐 — 기간 전 방문은 서버 요약(이전 방문일)으로 온다
         let m = makeVM([
             // 고객 1 — 기간 이전 방문 이력이 있어 재방문
-            res(1, date: "2026-06-11", price: 1000, status: .completed, customerId: 1),
             res(2, date: "2026-07-02", price: 1000, status: .completed, customerId: 1),
             // 고객 2 — 이번 달이 첫 방문 → 신규
             res(3, date: "2026-07-05", price: 1000, status: .completed, customerId: 2),
-        ])
+        ], priorVisits: [1: "2026-06-11"])
         m.selectedDate = day("2026-07-15")
         m.period = .month
         m.mode = .completed
