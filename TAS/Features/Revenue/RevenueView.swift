@@ -514,6 +514,7 @@ final class RevenueViewModel {
     /// 기간·기준·담당자를 바꿨다 — 그 조건의 예약만 다시 받는다(담당자·고객·서비스는 그대로).
     func loadPeriod() async {
         guard var data = state.value, data.periodKey != periodKey else { return }
+        let key = periodKey
         do {
             let got = try await fetchPeriod()
             guard got.key == periodKey, let current = state.value else { return } // 기다리는 사이 또 바꿨다
@@ -525,7 +526,8 @@ final class RevenueViewModel {
             state = .loaded(data)
             detailData?.reservations = data.reservations
         } catch {
-            guard state.value != nil else { return }
+            // 조건을 또 바꿔 취소됐다 — 새 조건의 오류로 보이지 않게
+            guard state.value != nil, !Task.isCancelled, key == periodKey else { return }
             periodError = (error as? APIError)?.errorDescription ?? error.localizedDescription
         }
     }
