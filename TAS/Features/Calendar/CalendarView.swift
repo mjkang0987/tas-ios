@@ -65,6 +65,9 @@ struct CalendarView: View {
     private var isOfferToastShown: Bool { offerToastId != nil && session.toast?.id == offerToastId }
     /// 병합 추천 창의 두 고객 예약(고객별 조회).
     @State private var mergePairReservations: (pair: MergeSuggestion.Pair?, items: [Reservation]) = (nil, [])
+    /// 두 고객 예약을 받지 못한 후보 — 0건으로 그리지 않고 다시 시도를 띄운다.
+    @State private var mergePairFailed: MergeSuggestion.Pair?
+    @State private var mergeRetry = 0
     /// 앱이 뒤로 갔다 돌아오면 보이는 달을 다시 받는다(웹 탭 복귀).
     @Environment(\.scenePhase) private var scenePhase
     @State private var wasInBackground = false
@@ -108,10 +111,11 @@ struct CalendarView: View {
 
     @ViewBuilder private var mergeSuggestionContent: some View {
         if let pair = currentMergePair, let data = viewModel.detailData,
-           let masked = data.customersById[pair.maskedId], let target = data.customersById[pair.candidateId] {
+           let masked = data.customersById[pair.maskedId], let target = data.customersById[pair.candidateId],
+           mergePairReservations.pair == pair {
             let ids = [masked.id, target.id]
-            // 두 고객의 전 기간 예약 — 캘린더는 받은 달만 들고 있어 따로 받는다(받기 전엔 0건으로 보인다)
-            let pairReservations = mergePairReservations.pair == pair ? mergePairReservations.items : []
+            // 두 고객의 전 기간 예약 — 캘린더는 받은 달만 들고 있어 따로 받는다(받은 뒤에만 그린다, 0건으로 오해하지 않게)
+            let pairReservations = mergePairReservations.items
             CustomerMergePicker(
                 source: masked,
                 reservationCounts: Dictionary(uniqueKeysWithValues: ids.map { id in (id, pairReservations.filter { $0.customerId == id }.count) }),
@@ -127,8 +131,17 @@ struct CalendarView: View {
                     onHeight: { if abs($0 - mergeSheetHeight) > 1 { mergeSheetHeight = $0 } }
                 )
             )
+        } else if let pair = currentMergePair, mergePairFailed == pair {
+            VStack(spacing: 12) {
+                Text("예약을 불러오지 못했습니다. 다시 시도해 주세요.").font(.tasMedium).foregroundStyle(.secondary)
+                HStack {
+                    Button("닫기") { mergeQueue.dismiss() }
+                    Button("다시 시도") { mergePairFailed = nil; mergeRetry += 1 }
+                }
+            }
+            .padding()
         } else {
-            // 병합 직후 다시 감지하기 전 한순간 — 빈 시트 대신
+            // 두 고객 예약을 받는 중, 또는 병합 직후 다시 감지하기 전 한순간 — 빈 시트 대신
             ProgressView()
         }
     }
@@ -315,12 +328,14 @@ struct CalendarView: View {
             session.toast = Toast(text: message, kind: .error)
             viewModel.monthLoadError = nil
         }
-        .task(id: currentMergePair) {
+        .task(id: "\(String(describing: currentMergePair))|\(mergeRetry)") {
             guard let pair = currentMergePair else { return }
             async let a = try? TASService().fetchReservations(customerId: pair.maskedId)
             async let b = try? TASService().fetchReservations(customerId: pair.candidateId)
             let (left, right) = await (a, b)
-            mergePairReservations = (pair, (left ?? []) + (right ?? []))
+            guard !Task.isCancelled, pair == currentMergePair else { return } // 다른 후보로 넘어갔다
+            guard let left, let right else { mergePairFailed = pair; return }
+            mergePairReservations = (pair, left + right)
         }
         .task(id: needsGmailStatus) { await loadGmailStatus() }
         // 고객 id·이름·연락처가 바뀔 때마다 다시 감지(웹 signature). 게스트는 서버 기능이라 띄우지 않는다.
