@@ -9,6 +9,30 @@
 
 ---
 
+## 🟡 예약을 달 단위로 불러오기 (`claude/ios-resv-month`, 0.43.0)
+- 요구(PM 2026-12-14): tas 예약 조회 개편 **10단계**. 앱이 `GET /api/reservations`(파라미터 없음, 예약 전부+이력 전부)를 쓰지 않게 웹 9단계(#355)와 같은 규칙으로.
+  11단계(서버 무파라미터 응답 제거)가 이걸 전제로 한다. 게스트(기기 저장)는 지금처럼 전체.
+- 서버 API(운영 배포됨): `?from=&to=`(기간, 이력 없음, to 생략=끝 없음, 400일 상한) · `?id=`(단건+이력, 없으면 404) · `?customerId=`(고객 전 기간) ·
+  `/api/reservations/summary?year=[&assigneeId=]`(달별 건수·매출) · `?priorVisitsBefore=&to=&mode=[&assigneeId=]`(매출 신규/재방문용 이전 방문일) ·
+  `/api/customers/summary`(고객별 건수·최근 시술) · `/api/customers` 의 `firstVisitDate` 는 서버 계산값.
+- 구현
+  - `TASService`: 무파라미터 `fetchReservations()` 삭제. 위 조회 함수 추가(게스트는 같은 결과를 스냅샷에서 계산). 게스트 전체는 `guestReservations`(서버 모드면 nil).
+  - 달력(`CalendarViewModel`): 받은 달 집합 + `ensureMonths`. 보이는 달(일·월·연=그 달, 주·3일=걸친 달, 월 목록이 고른 이웃 달) ±1 + 오늘 달.
+    받은 달은 다시 안 받고, 받은 달의 예약은 서버 값으로 통째로 갈아끼움. 재조회(저장 뒤·동기화 뒤·병합 뒤·당겨서 새로고침)는 받은 달을 비우고 보이는 달만.
+    앱 복귀(scenePhase active)는 보이는 달만 다시. 연 보기 건수·매출은 서버 요약. 첫 방문일은 서버 값(게스트만 예약으로 다시 셈).
+  - 겹침: 예약 추가·변경 폼이 고른 날짜의 달을 먼저 받고 겹침을 본다. 못 받으면 저장을 막고 알린다(안 받은 달을 빈 달로 보지 않음).
+  - 상세(`DetailSheet`): 예약 상세는 열 때 단건 조회(이력 포함, 맵에 없는 예약도). 고객 상세는 고객별 조회, 병합 후보 건수는 고객 집계.
+    알림·예약 알림에서 맵에 없는 예약도 단건 조회로 연다.
+  - 고객 탭: 목록 건수·최근 시술은 고객 집계, 펼친 행의 예약은 펼칠 때 고객별 조회. 적립금 이력의 예약 링크도 서버 모드는 단건 조회로.
+  - 병합 추천 창: 두 고객 예약을 고객별 조회로(건수·최근 예약).
+  - 매출: 기간 조회 + 이전 방문일 요약으로 신규/재방문(`RevenueStats.customerVisits` 를 이전 방문일 맵으로).
+  - 서비스 이름 변경 반영: `from=오늘` 조회. 예약 알림: `오늘~30일` 기간 조회.
+  - 새 예약 결제완료 적립 이력의 관련 예약 번호를 서버가 돌려준 번호로(부분 맵의 max+1 이 서버에서 바뀌면 엉뚱한 예약을 가리키던 것).
+- 영향 파일: `Core/Networking/TASService.swift`, `Models/Reservation.swift`, `Core/RevenueStats.swift`, `Features/Calendar/CalendarViewModel.swift`·`CalendarView.swift`·`ReservationCreateView.swift`,
+  `Features/Detail/DetailStack.swift`, `Features/Customers/CustomersViewModel.swift`·`CustomersView.swift`, `Features/Settings/PointManageView.swift`,
+  `Features/Revenue/RevenueView.swift`, `Features/Services/ServicesView.swift`, 테스트, 버전(`project.yml`·`TAS.xcodeproj`), `README.md`.
+- 예상 결과: 첫 로드가 예약 전부+이력 전부 대신 3달치. 화면 동작은 그대로.
+
 ## ✅ 캘린더 위 네이버 예약 '지금 동기화' 버튼 (`feat/naver-sync-button`, 0.42.0)
 - 요구(PM 2026-12-14, 사용자 결정): 앱엔 네이버 동기화가 없어 앱만 쓰면 네이버 예약이 안 들어온다. 캘린더 위 알림 종 옆에 수동 동기화 버튼.
   네이버 동기화가 연결된 매장에서만 보인다. 안드로이드도 같은 작업(별도 세션).
