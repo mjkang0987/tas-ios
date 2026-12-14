@@ -119,8 +119,12 @@ struct DetailSheet: View {
             // 병합은 로그인 전용(게스트는 후보가 없다) — 게스트는 묻지 않는다
             async let summaries = session.isGuest ? nil : try? service.fetchCustomerSummaries()
             let (reservations, counts) = await (list, summaries)
+            guard !Task.isCancelled else { return }
             if let reservations {
                 fetched.customerReservations = RevenueStats.withResolvedPrices(reservations, catalog: data.services)
+                fetched.failed = false
+            } else {
+                fetched.failed = true // 탭이 받은 일부로 통계를 그리지 않는다
             }
             if let counts { fetched.reservationCounts = counts.mapValues(\.total) }
         case .editCustomer:
@@ -197,7 +201,9 @@ struct DetailSheet: View {
             }
 
         case .customer(let id):
-            if let customer = data.customersById[id] {
+            if data.customersById[id] != nil, fetched.failed, fetched.customerReservations == nil {
+                retryView
+            } else if let customer = data.customersById[id] {
                 let today = KST.dayKey.string(from: Date())
                 // 고객 전 기간 — 받기 전엔 탭이 받은 만큼(게스트는 전부라 같다)
                 let reservations = fetched.customerReservations ?? data.reservations(ofCustomer: id)
