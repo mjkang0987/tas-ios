@@ -37,17 +37,32 @@ final class MessageTemplateTests: XCTestCase {
         XCTAssertEqual(MessageTemplate.template(nil, .cancel), MessageKind.cancel.defaultTemplate)
     }
 
-    /// 웹에 새로 생긴 종류(예: remind)는 앱이 몰라도 값 그대로 남아, 저장 때 같이 나간다(서버 PATCH 는 통째로 덮어씀).
+    /// 웹에 새로 생긴 종류(앱이 아직 모르는 것)는 값 그대로 남아, 저장 때 같이 나간다(서버 PATCH 는 통째로 덮어씀).
     func testParseKeepsUnknownKindsAsIs() {
         let long = String(repeating: "a", count: 1005)
-        let parsed = MessageTemplate.parse(["remind": long, "future": "", "confirm": MessageKind.confirm.defaultTemplate])
-        XCTAssertEqual(parsed, ["remind": long, "future": ""])
+        let parsed = MessageTemplate.parse(["later": long, "future": "", "confirm": MessageKind.confirm.defaultTemplate])
+        XCTAssertEqual(parsed, ["later": long, "future": ""])
         // 화면처럼 아는 종류 하나를 고쳐 다시 정리해도 모르는 종류는 그대로
         var next = parsed
         next["cancel"] = "취소!"
-        XCTAssertEqual(MessageTemplate.parse(next), ["remind": long, "future": "", "cancel": "취소!"])
+        XCTAssertEqual(MessageTemplate.parse(next), ["later": long, "future": "", "cancel": "취소!"])
         next["cancel"] = MessageKind.cancel.defaultTemplate
-        XCTAssertEqual(MessageTemplate.parse(next), ["remind": long, "future": ""])
+        XCTAssertEqual(MessageTemplate.parse(next), ["later": long, "future": ""])
+    }
+
+    /// 전날 안내(remind) — 웹 0.75.0 과 같은 순서·라벨·기본 문구. 이제 아는 종류라 다른 종류처럼 정리된다.
+    func testRemindKind() {
+        XCTAssertEqual(MessageKind.allCases.map(\.rawValue), ["confirm", "change", "cancel", "remind"])
+        XCTAssertEqual(MessageKind.remind.label, "전날 안내")
+        XCTAssertEqual(MessageKind.remind.defaultTemplate,
+                       "[{매장명}] {고객명}님, 내일 예약을 알려 드려요.\n일시: {날짜} {시간}\n서비스: {서비스}\n담당: {담당자}\n예약 조회: {예약 조회 링크}\n일정이 바뀌면 미리 알려 주세요. 내일 뵐게요.")
+        XCTAssertEqual(MessageTemplate.parse(["remind": MessageKind.remind.defaultTemplate, "change": ""]), [:])
+        XCTAssertEqual(MessageTemplate.parse(["remind": String(repeating: "a", count: 1005)])["remind"]?.count, 1000)
+        XCTAssertEqual(MessageTemplate.parse(["remind": "내일 봬요"]), ["remind": "내일 봬요"])
+        // 값이 빈 줄은 빠진다(확정·변경과 같은 규칙)
+        let text = MessageTemplate.fill(MessageKind.remind.defaultTemplate,
+                                        values: ["매장명": "피카헤어", "고객명": "김민지", "날짜": "12월 5일(토)", "시간": "14:00", "서비스": "커트"])
+        XCTAssertEqual(text, "[피카헤어] 김민지님, 내일 예약을 알려 드려요.\n일시: 12월 5일(토) 14:00\n서비스: 커트\n일정이 바뀌면 미리 알려 주세요. 내일 뵐게요.")
     }
 
     func testStoreDecodesTemplates() throws {
