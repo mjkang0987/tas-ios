@@ -63,14 +63,22 @@ struct ReservationMessageSheet: View {
         ].compactMap { $0 }.joined(separator: " ")
     }
 
+    private var kindPicker: some View {
+        Picker("안내 종류", selection: $kind) {
+            ForEach(MessageKind.allCases) { Text($0.label).tag($0) }
+        }
+        .pickerStyle(.segmented)
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Picker("안내 종류", selection: $kind) {
-                        ForEach(MessageKind.allCases) { Text($0.label).tag($0) }
+                    // 종류 4개가 좁은 화면·큰 글자에서 안 들어가면 글자를 자르지 않고 가로로 민다
+                    ViewThatFits(in: .horizontal) {
+                        kindPicker
+                        ScrollView(.horizontal, showsIndicators: false) { kindPicker.fixedSize() }
                     }
-                    .pickerStyle(.segmented)
                     .onChange(of: kind) { _, _ in refill() }
 
                     FormField(label: "보낼 글 (여기서 고쳐도 문구 틀은 그대로예요)") {
