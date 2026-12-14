@@ -10,6 +10,8 @@ final class MonthLoadTests: XCTestCase {
         nonisolated(unsafe) static var requests: [URLComponents] = []
         /// 서버에 있는 예약(기간 조회가 여기서 거른다).
         nonisolated(unsafe) static var serverReservations: [Reservation] = []
+        /// 이 `from` 으로 오는 기간 조회는 500 으로 실패시킨다.
+        nonisolated(unsafe) static var failFrom: String?
 
         override class func canInit(with request: URLRequest) -> Bool { true }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -30,7 +32,8 @@ final class MonthLoadTests: XCTestCase {
             case "/api/services": json = Data(#"{"services":[],"categoryBaseColors":{}}"#.utf8)
             default: json = Data("{}".utf8)
             }
-            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
+            let status = comps.path == "/api/reservations" && query["from"] != nil && query["from"] == Self.failFrom ? 500 : 200
+            let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: json)
             client?.urlProtocolDidFinishLoading(self)
@@ -46,6 +49,7 @@ final class MonthLoadTests: XCTestCase {
         GuestStore.shared.isActive = false
         Stub.requests = []
         Stub.serverReservations = []
+        Stub.failFrom = nil
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [Stub.self]
         service = TASService(client: APIClient(baseURL: URL(string: "https://example.test")!, session: URLSession(configuration: config)))
@@ -135,6 +139,22 @@ final class MonthLoadTests: XCTestCase {
         Stub.serverReservations = [reservation(1, "2026-12-03"), reservation(9, "2026-12-24")] // 그사이 다른 기기에서 추가
         await vm.reloadVisibleMonths()
         XCTAssertEqual(Set(vm.allReservations.map(\.id)), [1, 9])
+    }
+
+    func testFailedMonthStopsSpinnerAndIsNotMarkedLoaded() async {
+        let vm = CalendarViewModel(service: service)
+        await vm.setVisibleMonths(["2026-12"])
+        await vm.load()
+        Stub.failFrom = "2027-05-01"
+        await vm.setVisibleMonths(["2027-06"])
+        // 못 받은 달을 빈 달로 치지 않고, 알리고, 스피너는 멈춘다
+        XCTAssertFalse(vm.loadedMonths.contains("2027-06"))
+        XCTAssertEqual(vm.monthLoadError, CalendarViewModel.loadFailedText)
+        XCTAssertFalse(vm.isLoadingVisibleMonths)
+        // 다음에 보면 다시 받는다
+        Stub.failFrom = nil
+        await vm.setVisibleMonths(["2027-06"])
+        XCTAssertTrue(vm.loadedMonths.contains("2027-06"))
     }
 
     // MARK: - 게스트 스냅샷

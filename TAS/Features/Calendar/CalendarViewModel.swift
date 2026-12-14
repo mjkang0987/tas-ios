@@ -237,14 +237,16 @@ final class CalendarViewModel {
         guard state.value != nil else { return } // 불러오는 중 — load 가 끝날 때 다시 본다
         do {
             try await ensureMonths(Self.monthsToLoad(visible: months, today: Self.today))
+        } catch is CancellationError {
+            // 재조회가 끼어들었다 — 그쪽이 보이는 달을 다시 받는다
         } catch {
             monthLoadError = Self.loadFailedText
         }
     }
 
-    /// 보이는 달 중 아직 받지 않은 달이 있으면 true — 화면 위에 작은 '불러오는 중'을 띄운다.
+    /// 보이는 달을 받는 중이면 true — 화면 위에 작은 '불러오는 중'을 띄운다(실패한 달은 토스트로 알리고 돌지 않는다).
     var isLoadingVisibleMonths: Bool {
-        !isGuest && state.value != nil && !Set(visibleMonths).isSubset(of: loadedMonths)
+        !isGuest && state.value != nil && visibleMonths.contains { inFlight[$0] != nil }
     }
 
     /// 달들을 받는다 — 이미 받았거나 받는 중인 달은 다시 안 받고, 안 받은 달은 이어진 묶음마다 한 번에. 실패하면 던진다.
@@ -257,7 +259,8 @@ final class CalendarViewModel {
             let task = Task {
                 defer { for m in run.months where self.inFlight[m]?.token == token { self.inFlight[m] = nil } }
                 let rows = try await self.service.fetchReservations(from: run.from, to: run.to)
-                guard gen == self.generation, var data = self.state.value else { return }
+                // 재조회가 끼어들었다 — 받은 걸로 치지 않게 던진다(겹침 검사가 빈 달로 통과하지 않게)
+                guard gen == self.generation, var data = self.state.value else { throw CancellationError() }
                 let fresh = RevenueStats.withResolvedPrices(rows, catalog: data.services)
                 data.reservations = Self.replacing(data.reservations, months: Set(run.months), with: fresh)
                 self.loadedMonths.formUnion(run.months)
