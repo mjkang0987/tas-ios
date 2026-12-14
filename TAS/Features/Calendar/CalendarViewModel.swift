@@ -229,6 +229,7 @@ final class CalendarViewModel {
         loadedMonths = []
         yearSummaries = [:]
         revision += 1
+        detailData?.revision = revision // 열린 상세도 단건·고객별로 다시 받는다
         await setVisibleMonths(visibleMonths)
     }
 
