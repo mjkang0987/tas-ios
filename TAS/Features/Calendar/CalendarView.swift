@@ -31,6 +31,8 @@ struct CalendarView: View {
     /// 오른쪽 기둥일 때 달력 칸의 보이는 높이 — 월 보기 줄이 이 높이를 나눠 채운다(웹 `1fr`).
     @State private var calendarHeight: CGFloat = 0
     private var listDate: Date { monthListDate ?? selectedDate }
+    /// 네이버 예약 '지금 동기화' 요청 중 — 버튼이 돌고 다시 눌리지 않는다.
+    @State private var isNaverSyncing = false
 
     /// 매장 적립률(%) — 판정은 `Store.effectivePointRate` 한 곳에서만 한다.
     private var pointRate: Int { session.currentStore?.effectivePointRate ?? 0 }
@@ -136,6 +138,56 @@ struct CalendarView: View {
         offerToastId = session.toast?.id
     }
 
+    // MARK: - 네이버 예약 동기화
+
+    private var showsNaverSync: Bool {
+        NaverSync.showsButton(role: session.user?.role, store: session.currentStore, gmailConnected: session.gmailConnected)
+    }
+
+    /// Gmail 연결 상태를 아직 모르고 물어도 되는 계정이면 true — 캘린더 진입·로그인 때 한 번 묻는다.
+    private var needsGmailStatus: Bool {
+        NaverSync.canCheckStatus(role: session.user?.role, store: session.currentStore) && session.gmailConnected == nil
+    }
+
+    private func loadGmailStatus() async {
+        guard needsGmailStatus, let userId = session.user?.id else { return }
+        // 실패하면 모르는 채로 둔다(버튼 숨김) — 누른 게 아니라 알릴 일이 없고, 다음 로그인 때 다시 묻는다
+        guard let connected = try? await TASService().fetchGmailConnected(), session.user?.id == userId else { return }
+        session.gmailConnected = connected
+    }
+
+    /// 웹 설정 '지금 동기화'(POST /api/naver-booking-sync) — 결과는 늘 토스트, 바뀐 게 있으면 예약을 다시 읽는다.
+    private func syncNaver() async {
+        guard !isNaverSyncing else { return }
+        isNaverSyncing = true
+        defer { isNaverSyncing = false }
+        do {
+            let result = try await TASService().syncNaverBookings()
+            if result.error == "gmail_not_connected" { session.gmailConnected = false }
+            session.toast = NaverSync.toast(for: result)
+            if result.hasChanges { await viewModel.reload() }
+        } catch {
+            session.toast = NaverSync.failureToast
+        }
+    }
+
+    private var naverSyncButton: some View {
+        Button { Task { await syncNaver() } } label: {
+            Group {
+                if isNaverSyncing {
+                    ProgressView()
+                } else {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                }
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .disabled(isNaverSyncing)
+        .accessibilityLabel("네이버 예약 동기화")
+        .accessibilityValue(isNaverSyncing ? "동기화 중" : "")
+    }
+
     /// 해당 날짜의 휴무 종류(임시 휴업일 / 정기 휴무). 매장 정보가 없으면 nil.
     private func closedKind(_ key: String) -> StoreClosedKind? {
         session.currentStore?.closedKind(on: key)
@@ -231,6 +283,7 @@ struct CalendarView: View {
             }
         }
         .task { await viewModel.load() }
+        .task(id: needsGmailStatus) { await loadGmailStatus() }
         // 고객 id·이름·연락처가 바뀔 때마다 다시 감지(웹 signature). 게스트는 서버 기능이라 띄우지 않는다.
         .task(id: mergeSignature) {
             guard !session.isGuest else { return }
@@ -363,6 +416,7 @@ struct CalendarView: View {
                 .frame(minHeight: 44)
             }
             Spacer(minLength: 0)
+            if showsNaverSync { naverSyncButton }
             NotificationBellButton(count: hub.bellCount, dot: hub.bellDot) { activeSheet = .notifications }
                 .frame(minWidth: 44, minHeight: 44)
             Button { hub.pending = .search } label: {
