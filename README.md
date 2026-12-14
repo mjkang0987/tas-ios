@@ -84,7 +84,8 @@ TAS/
     Detail/            DetailStack — 상세 끝없이 쌓기(예약 ↔ 고객, 안드로이드 DetailStack 과 같은 동선).
                        캘린더·고객·매출 탭이 같은 DetailSheet 로 예약·고객 상세(변경·수정 포함)를 연다
                        웹과 같은 링크: 예약 카드 고객명 → 고객 · 주/3일 날짜 머리 → 일 · 예약 요청 → 예약 · 연락처 → 전화
-    Calendar/          일(타임라인)/주/월/년 · 예약 생성·수정·결제·이력 · 알림 종(곧 시작하는 예약·온라인 예약 요청)
+    Calendar/          일(타임라인)/주/월/년 · 예약 생성·수정·결제·이력 · 알림 종(곧 시작하는 예약·온라인 예약 요청) ·
+                       종 왼쪽 네이버 예약 '지금 동기화'(오너·연동 허용 매장·Gmail 연결일 때만, 결과는 토스트 — 판정·문구 `Core/NaverSync`)
     Customers/         고객 CRUD · 병합 · 적립금 조정
     Assignees/         담당자 CRUD · 근무시간
     Services/          서비스 카탈로그
@@ -158,6 +159,7 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 | 인증   | `/api/mobile-auth/{exchange,google}`, `/api/migrate-local`, `/api/consent` | POST |
 | 계정·SNS | `/api/account/{linked,unlink,link,link-confirm}`(연결 목록·해제·연결 시작·연결 확인), `/api/user/nickname`(별명) | GET · DELETE · POST · PATCH (로그인 전용) |
 | 멤버·초대 | `/api/members`, `/api/invites`(오너 전용) | GET · POST · PATCH · DELETE |
+| 네이버 예약 | `/api/gmail/status`(연결 여부), `/api/naver-booking-sync`(지금 동기화) — 오너 전용 | GET · POST |
 
 ## Testing
 
@@ -173,7 +175,8 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 한글 초성 검색(`Chosung`) · 검색 매치 하이라이트 구간(`SearchHighlight`) ·
 고객 검색 필터·매치된 메모 태그 산출(`CustomersViewModel.filterResult`) ·
 예약 알림 대상·시각·내용·한도(`ReservationReminder`) ·
-초대코드 남은 시간·멤버 디코딩·SNS 연결 콜백과 challenge(`AccountModelsTests`).
+초대코드 남은 시간·멤버 디코딩·SNS 연결 콜백과 challenge(`AccountModelsTests`) ·
+네이버 예약 동기화 버튼 노출 조건·결과 토스트 문구(`NaverSyncTests`).
 
 ```bash
 xcodebuild test -project TAS.xcodeproj -scheme TAS \
@@ -191,7 +194,7 @@ xcodebuild test -project TAS.xcodeproj -scheme TAS \
 진행 상황·다음 작업의 소스오브트루스는 [`plan.md`](plan.md). 요약:
 
 - 🔒 로그인 활성화: iOS OAuth 클라이언트 ID + 백엔드 `/api/mobile-auth/*` 배포
-- 🔒 로그인 전용: 네이버 예약 동기화(**허용 매장 한정** — `/api/store`의 `naverBookingEnabled` 참조)
+- ✅ 네이버 예약 수동 동기화(캘린더 종 옆, **허용 매장 한정** — `/api/store`의 `naverBookingEnabled`). 자동(정시) 동기화는 웹·서버 몫
 - 🔒 백엔드 신설: 쿠폰·회원권 발급/차감, 온라인 예약 유입
 - 출시 준비(App Store Connect), 접근성/다크모드 재점검
 

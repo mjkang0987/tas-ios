@@ -9,7 +9,7 @@
 
 ---
 
-## 🟡 캘린더 위 네이버 예약 '지금 동기화' 버튼 (`feat/naver-sync-button`, 0.42.0)
+## ✅ 캘린더 위 네이버 예약 '지금 동기화' 버튼 (`feat/naver-sync-button`, 0.42.0)
 - 요구(PM 2026-12-14, 사용자 결정): 앱엔 네이버 동기화가 없어 앱만 쓰면 네이버 예약이 안 들어온다. 캘린더 위 알림 종 옆에 수동 동기화 버튼.
   네이버 동기화가 연결된 매장에서만 보인다. 안드로이드도 같은 작업(별도 세션).
 - 노출: 웹 `useNaverBookingSync` 의 `isActive` 와 같은 조건 = 오너 + `/api/store` 의 `naverBookingEnabled` + `GET /api/gmail/status` 의 `connected`.
@@ -23,6 +23,13 @@
 - 영향 파일: `Models/Store.swift`, `Core/Networking/TASService.swift`, `Core/Session/SessionStore.swift`, 새 `Core/NaverSync.swift`,
   `Features/Calendar/CalendarView.swift`, 새 `TASTests/NaverSyncTests.swift`, 버전(`project.yml`·`TAS.xcodeproj`), `README.md`.
 - 예상 결과: 연결된 오너 매장에서만 종 옆에 버튼, 누르면 돌다가 결과 토스트. 게스트·멤버·미연결은 버튼 없음.
+- 리뷰 고침(2회차): 기다리는 사이 로그아웃·다른 계정(매장) 로그인이 끼면 결과·연결 상태를 붙이지 않음(사용자 id+매장 id 로 확인).
+  받은 예약이 있어도 못 읽은 메일이 있으면 함께 빨간 토스트("새 예약 1건 받았어요. 네이버 예약 메일 1건을 읽지 못했어요") — 못 읽은 게 취소 메일이면 예약이 남기 때문.
+- 검증: `xcodebuild test` 297개 통과(`NaverSyncTests` 5개 추가). 시뮬레이터 iPhone 17 Pro, 로컬 목 서버(127.0.0.1, 오너 토큰·연결됨 흉내)로:
+  종 옆 버튼 노출(라벨 "네이버 예약 동기화", 79pt 칸) → 누르면 돌고 버튼이 막힘("동기화 중") → "새 예약 1건 받았어요" 뒤 15:00 네이버 예약이 캘린더에 나타남 /
+  "새 예약이 없어요" / Gmail 만료 / 서버 500 빨간 토스트. 게스트 캘린더엔 버튼 없음·Gmail 요청 없음. 스크린샷은 PM 노트 폴더 `ios-naver-sync-shots/`. 리뷰 3회.
+- 못 본 것: 실제 서버·실제 Gmail(운영 쓰기 금지), 멤버 계정 화면(단위 테스트로 갈음), 연결 안 된 오너(단위 테스트로 갈음).
+  서버가 Gmail 호출 제한으로 미룬 메일은 응답에 따로 표시되지 않아 앱은 "새 예약이 없어요"로 보인다(서버 쪽 한계).
 
 ## ✅ 안내 문구 틀이 모르는 종류를 지우지 않게 (`feat/message-template-preserve-unknown`, 0.41.1)
 - 요구(PM 2026-12-11): 무료 예약 안내 계획(tas PR #338) **5단계**. 6단계에서 웹에 새 종류 `remind`(전날 안내)가 생기기 전에,
