@@ -70,6 +70,8 @@ struct DetailSheet: View {
     @State private var editSaves = 0
     /// 이 레이어가 서버에서 받은 것(게스트는 기기 스냅샷에서 같은 값).
     @State private var fetched = Fetched()
+    /// '다시 시도' 누른 횟수 — 바뀌면 다시 받는다.
+    @State private var attempt = 0
 
     private struct Fetched {
         /// 예약 단건 — 탭이 받은 범위 밖 예약(다른 달·고객 상세에서 연 지난 예약)도 연다.
@@ -78,6 +80,8 @@ struct DetailSheet: View {
         var history: [ReservationHistoryEntry] = []
         /// 서버에 없다(404) 또는 받지 못했다 — 탭 데이터에도 없으면 '삭제된 예약'.
         var done = false
+        /// 404 가 아닌 실패(네트워크 등) — '삭제된 예약' 대신 알리고 다시 시도하게 한다.
+        var failed = false
         /// 고객 전 기간 예약 — 받기 전엔 nil(탭이 받은 만큼으로 그린다).
         var customerReservations: [Reservation]?
         /// 고객별 예약 수(병합 후보 카드) — 서버 고객 집계.
@@ -94,13 +98,22 @@ struct DetailSheet: View {
         let service = TASService()
         switch route {
         case .reservation(let id), .editReservation(let id):
-            if let r = try? await service.fetchReservation(id: id) {
+            do {
+                let r = try await service.fetchReservation(id: id)
                 fetched.reservation = r.reservation
                 fetched.history = r.history.sorted { $0.timestamp > $1.timestamp }
-            } else {
-                fetched.reservation = nil
+                fetched.failed = false
+                fetched.done = true
+            } catch {
+                // 저장 뒤 다시 받느라 취소된 요청은 아무것도 쓰지 않는다(이전 값을 지우면 '삭제된 예약'이 깜빡인다)
+                guard !Task.isCancelled else { return }
+                if (error as? APIError) == .notFound {
+                    fetched.reservation = nil
+                    fetched.done = true
+                } else {
+                    fetched.failed = true
+                }
             }
-            fetched.done = true
         case .customer(let id):
             async let list = try? service.fetchReservations(customerId: id)
             // 병합은 로그인 전용(게스트는 후보가 없다) — 게스트는 묻지 않는다
@@ -113,6 +126,15 @@ struct DetailSheet: View {
         case .editCustomer:
             break
         }
+    }
+
+    /// 단건을 받지 못했다(404 아님) — 다시 시도.
+    private var retryView: some View {
+        VStack(spacing: 12) {
+            Text("예약을 불러오지 못했습니다. 다시 시도해 주세요.").font(.tasMedium).foregroundStyle(.secondary)
+            Button("다시 시도") { fetched.failed = false; attempt += 1 }
+        }
+        .frame(maxWidth: .infinity, minHeight: 160)
     }
 
     /// 단건을 받는 동안 — 탭 데이터에 없는 예약.
@@ -132,7 +154,7 @@ struct DetailSheet: View {
             .background { if !route.isForm { SheetFitter(height: fitHeight) } }
             // iOS 26 은 낮은 높이 시트를 유리처럼 비춰 뒤 달력 글자가 겹친다 — 불투명 바탕으로 글자 대비를 지킨다
             .presentationBackground(Color(.systemBackground))
-            .task(id: "\(route)|\(data.revision)") { await fetch() }
+            .task(id: "\(route)|\(data.revision)|\(attempt)") { await fetch() }
             .sheet(item: $next) { nextRoute in
                 DetailSheet(route: nextRoute, data: data, reload: reload, parent: route, onEditSaved: { editSaves += 1 })
             }
@@ -168,6 +190,8 @@ struct DetailSheet: View {
                 )
             } else if fetched.done {
                 gone("삭제된 예약입니다")
+            } else if fetched.failed {
+                retryView
             } else {
                 loadingView
             }
@@ -214,6 +238,8 @@ struct DetailSheet: View {
                 )
             } else if fetched.done {
                 gone("삭제된 예약입니다")
+            } else if fetched.failed {
+                retryView
             } else {
                 loadingView
             }
