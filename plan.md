@@ -9,6 +9,23 @@
 
 ---
 
+## ✅ 안내 문구 새 종류 '전날 안내'(remind) (`feature/message-remind`, 0.44.0)
+- 요구(PM 2026-12-14, 무료 예약 안내 6단계): 웹 0.75.0(mjkang0987/tas#357)과 같게 `remind` 종류 추가. 라벨 '전날 안내', 종류 목록 맨 끝, 기본 문구 웹과 글자 하나 다르지 않게.
+  자동 제안 없음(새 예약·상태 변경·요청 수락 제안은 그대로 확정·변경·취소만). 보내기 창 종류 탭에서 고를 때만.
+- 구현
+  - `Core/MessageTemplate.swift`: `MessageKind.remind`(라벨·기본 문구). 이제 아는 종류라 `parse` 가 다른 종류처럼 정리(빈 글·기본과 같은 글 빼고 1000자). 그 밖의 모르는 키 보존은 그대로.
+  - 설정 > 안내 메시지·보내기 창·서버 저장(`PATCH /api/store {messageTemplates}`)·게스트 저장은 `MessageKind.allCases`/`parse` 를 거쳐 코드 변경 없이 따라옴(새 컴포넌트 없음).
+  - `ReservationMessageSheet`: 코드 변경 없음. 세그먼트 글자는 글자 크기 설정을 따라 커지지 않고(XXXL 확인) '예약 확정' 약 47pt 라
+    iPhone SE 폭(칸당 약 86pt)·아이패드 좁은 창(약 72pt)에 잘림 없이 들어간다(가로 스크롤 분기를 넣었다가 쓰이지 않아 뺌).
+  - 테스트: 모르는 키 보존 테스트의 예시 키를 remind → later 로, `testRemindKind` 추가.
+- 영향 파일: `TAS/Core/MessageTemplate.swift`, `TAS/Features/Messages/MessageTemplatesView.swift`(주석), `TASTests/MessageTemplateTests.swift`, 버전(`project.yml`·`TAS.xcodeproj`), `README.md`.
+- 예상 결과: 설정에 '전날 안내' 카드, 보내기 창에 '전날 안내' 탭. 웹에서 고친 remind 문구가 앱에서도 보이고 앱에서 고쳐도 웹과 같은 키로 저장.
+- 검증: `xcodebuild test` 310개 통과(`testRemindKind` 추가). 시뮬레이터 iPhone 17 Pro 게스트 모드(주소 127.0.0.1 확인)에서 실탭:
+  설정 > 안내 메시지 전날 안내 카드 고쳐 저장 → 새 예약 저장 뒤 제안은 '예약 확정'으로 열림(전날 안내 자동 선택 없음) → 전날 안내 탭에 고친 글(빈 조회 링크 줄 빠짐) →
+  앱 다시 켜도 남음(게스트 저장) → 기본 문구로 되돌리기. 큰 글자(XXXL)에서도 탭 4개 안 잘림. 스크린샷: PM 노트 폴더 `ios-remind-shots/`.
+- 리뷰: 1회차 가로 스크롤 분기를 쓰이지 않아 뺌. 2회차 웹 main 과 기본 문구·라벨·순서 글자 단위 일치 확인. 3회차 자동 제안 경로(`kindForChange`·`kindForRequest`·새 예약 제안·상세 버튼)에 remind 없음 확인.
+- 못 본 것: 로그인(서버) 모드 저장은 시뮬레이터로 안 봄(저장 코드는 종류와 무관한 기존 경로 그대로).
+
 ## ✅ 예약을 달 단위로 불러오기 (`claude/ios-resv-month`, 0.43.0)
 - 요구(PM 2026-12-14): tas 예약 조회 개편 **10단계**. 앱이 `GET /api/reservations`(파라미터 없음, 예약 전부+이력 전부)를 쓰지 않게 웹 9단계(#355)와 같은 규칙으로.
   11단계(서버 무파라미터 응답 제거)가 이걸 전제로 한다. 게스트(기기 저장)는 지금처럼 전체.

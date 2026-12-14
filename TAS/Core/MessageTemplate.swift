@@ -3,7 +3,7 @@ import Foundation
 /// 손님에게 보낼 예약 안내 — 웹 `features/messages/template.ts`·안드로이드 `domain/MessageTemplate.kt` 이식.
 /// 서버는 보내지 않는다. 사장님이 복사하거나 자기 휴대폰의 문자·카카오톡으로 보낸다.
 enum MessageKind: String, CaseIterable, Identifiable, Hashable {
-    case confirm, change, cancel
+    case confirm, change, cancel, remind
 
     var id: Self { self }
 
@@ -12,6 +12,7 @@ enum MessageKind: String, CaseIterable, Identifiable, Hashable {
         case .confirm: return "예약 확정"
         case .change: return "예약 변경"
         case .cancel: return "예약 취소"
+        case .remind: return "전날 안내"
         }
     }
 
@@ -20,6 +21,7 @@ enum MessageKind: String, CaseIterable, Identifiable, Hashable {
         case .confirm: return "[{매장명}] {고객명}님, 예약이 확정되었어요.\n일시: {날짜} {시간}\n서비스: {서비스}\n담당: {담당자}\n예약 조회: {예약 조회 링크}\n방문을 기다릴게요. 감사합니다."
         case .change: return "[{매장명}] {고객명}님, 예약이 변경되었어요.\n바뀐 일시: {날짜} {시간}\n서비스: {서비스}\n담당: {담당자}\n예약 조회: {예약 조회 링크}\n확인 부탁드려요. 감사합니다."
         case .cancel: return "[{매장명}] {고객명}님, {날짜} {시간} 예약이 취소되었어요.\n다음에 또 찾아 주세요. 감사합니다."
+        case .remind: return "[{매장명}] {고객명}님, 내일 예약을 알려 드려요.\n일시: {날짜} {시간}\n서비스: {서비스}\n담당: {담당자}\n예약 조회: {예약 조회 링크}\n일정이 바뀌면 미리 알려 주세요. 내일 뵐게요."
         }
     }
 
@@ -29,6 +31,8 @@ enum MessageKind: String, CaseIterable, Identifiable, Hashable {
         case .confirm: return "예약을 확정했어요"
         case .change: return "예약을 바꿨어요"
         case .cancel: return "예약을 취소했어요"
+        // 전날 안내는 자동으로 권하지 않는다(보내기 창 탭에서만 고른다) — 제안 토스트에 쓰이지 않음
+        case .remind: return label
         }
     }
 }

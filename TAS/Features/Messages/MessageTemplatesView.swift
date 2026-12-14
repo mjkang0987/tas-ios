@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 설정 > 안내 메시지 — 웹 `MessageTemplateSection`. 손님에게 보낼 예약 확정·변경·취소 안내의 문구 틀을 고친다.
+/// 설정 > 안내 메시지 — 웹 `MessageTemplateSection`. 손님에게 보낼 예약 확정·변경·취소·전날 안내의 문구 틀을 고친다.
 /// 보내는 일은 사장님이 한다(예약 상세의 '손님에게 안내 보내기'). 서버는 보내지 않는다.
 struct MessageTemplatesView: View {
     @Environment(SessionStore.self) private var session
