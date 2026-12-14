@@ -108,7 +108,8 @@ final class CalendarViewModel {
             }
             yearSummaries[key] = out
         } catch {
-            guard gen == generation else { return }
+            // 해·담당자·보기를 바꿔 `.task` 가 취소됐다 — 실패로 알리지 않는다
+            guard gen == generation, !Task.isCancelled else { return }
             monthLoadError = Self.loadFailedText
         }
     }
