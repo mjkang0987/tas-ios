@@ -9,6 +9,21 @@
 
 ---
 
+## 🟡 캘린더 위 네이버 예약 '지금 동기화' 버튼 (`feat/naver-sync-button`, 0.42.0)
+- 요구(PM 2026-12-14, 사용자 결정): 앱엔 네이버 동기화가 없어 앱만 쓰면 네이버 예약이 안 들어온다. 캘린더 위 알림 종 옆에 수동 동기화 버튼.
+  네이버 동기화가 연결된 매장에서만 보인다. 안드로이드도 같은 작업(별도 세션).
+- 노출: 웹 `useNaverBookingSync` 의 `isActive` 와 같은 조건 = 오너 + `/api/store` 의 `naverBookingEnabled` + `GET /api/gmail/status` 의 `connected`.
+  상태는 오너이고 `naverBookingEnabled` 일 때만 묻는다(게스트·멤버는 안 부름). 캘린더 진입·로그인 때 한 번 받아 `SessionStore` 에 둔다(로그아웃 때 지움).
+- 누름: `POST /api/naver-booking-sync`(응답 `NaverSyncResult` = error?·synced[]·cancelled[]·skipped[]·errors[]). 도는 표시·중복 누름 막기 → 토스트 → 바뀐 게 있으면 예약 다시 읽기.
+  토스트 문구(웹은 자동 동기화라 토스트가 없어 새로 정함): "새 예약 N건·취소 N건 받았어요" / "새 예약이 없어요" /
+  `gmail_token_expired` "Gmail 연동이 만료됐어요. 웹 설정에서 다시 연결해 주세요" / `gmail_not_connected` 연결 끊김 안내 + 버튼 숨김 /
+  메일 일부 못 읽음·네트워크 실패도 빨간 토스트.
+- 구현: 판정·문구는 `Core/NaverSync.swift`(순수 함수, 단위 테스트), 요청은 `TASService`, 버튼은 `CalendarView.filterRow` 종 왼쪽(SF Symbol `arrow.triangle.2.circlepath`, 44pt, 라벨 "네이버 예약 동기화").
+  새 공용 컴포넌트 없음(토스트·버튼 모양은 기존 것).
+- 영향 파일: `Models/Store.swift`, `Core/Networking/TASService.swift`, `Core/Session/SessionStore.swift`, 새 `Core/NaverSync.swift`,
+  `Features/Calendar/CalendarView.swift`, 새 `TASTests/NaverSyncTests.swift`, 버전(`project.yml`·`TAS.xcodeproj`), `README.md`.
+- 예상 결과: 연결된 오너 매장에서만 종 옆에 버튼, 누르면 돌다가 결과 토스트. 게스트·멤버·미연결은 버튼 없음.
+
 ## ✅ 안내 문구 틀이 모르는 종류를 지우지 않게 (`feat/message-template-preserve-unknown`, 0.41.1)
 - 요구(PM 2026-12-11): 무료 예약 안내 계획(tas PR #338) **5단계**. 6단계에서 웹에 새 종류 `remind`(전날 안내)가 생기기 전에,
   앱이 모르는 종류를 보존하게 먼저 배포한다. 서버 PATCH /api/store `{messageTemplates}` 는 통째로 덮어써, 지금은 앱에서 저장하면 웹이 고친 `remind` 가 지워진다.
