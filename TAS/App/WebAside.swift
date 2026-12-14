@@ -328,7 +328,7 @@ struct AsideToggleButton: View {
             Button(action: webAside.toggle) {
                 Image(webAside.isVisible ? "aside.toggleOpen" : "aside.toggleClosed")
                     .resizable()
-                    .frame(width: 18, height: 18)
+                    .frame(width: 22, height: 22) // 머리 줄 아이콘(tasHeaderIcon 22)과 같은 크기
                     .foregroundStyle(Color.textSecondary)
                     .frame(width: 32, height: 32)
                     .expandedTapArea(vertical: 6, horizontal: 6)

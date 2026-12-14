@@ -439,6 +439,17 @@ struct TASService {
         return resp.remainingCount
     }
 
+    // MARK: - 네이버 예약 동기화 — /api/gmail/status · /api/naver-booking-sync (오너 전용, 로그인 전용)
+    func fetchGmailConnected() async throws -> Bool {
+        struct Resp: Decodable { let connected: Bool }
+        let resp: Resp = try await client.get("api/gmail/status")
+        return resp.connected
+    }
+
+    func syncNaverBookings() async throws -> NaverSync.Result {
+        try await client.post("api/naver-booking-sync", body: [String: String]())
+    }
+
     // MARK: - Store — /api/store
     func fetchStore() async throws -> Store {
         if guest.isActive { return guest.syntheticStore }

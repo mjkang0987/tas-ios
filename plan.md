@@ -9,6 +9,35 @@
 
 ---
 
+## ✅ 캘린더 위 네이버 예약 '지금 동기화' 버튼 (`feat/naver-sync-button`, 0.42.0)
+- 요구(PM 2026-12-14, 사용자 결정): 앱엔 네이버 동기화가 없어 앱만 쓰면 네이버 예약이 안 들어온다. 캘린더 위 알림 종 옆에 수동 동기화 버튼.
+  네이버 동기화가 연결된 매장에서만 보인다. 안드로이드도 같은 작업(별도 세션).
+- 노출: 웹 `useNaverBookingSync` 의 `isActive` 와 같은 조건 = 오너 + `/api/store` 의 `naverBookingEnabled` + `GET /api/gmail/status` 의 `connected`.
+  상태는 오너이고 `naverBookingEnabled` 일 때만 묻는다(게스트·멤버는 안 부름). 캘린더 진입·로그인 때 한 번 받아 `SessionStore` 에 둔다(로그아웃 때 지움).
+- 누름: `POST /api/naver-booking-sync`(응답 `NaverSyncResult` = error?·synced[]·cancelled[]·skipped[]·errors[]). 도는 표시·중복 누름 막기 → 토스트 → 바뀐 게 있으면 예약 다시 읽기.
+  토스트 문구(웹은 자동 동기화라 토스트가 없어 새로 정함): "새 예약 N건·취소 N건 받았어요" / "새 예약이 없어요" /
+  `gmail_token_expired` "Gmail 연동이 만료됐어요. 웹 설정에서 다시 연결해 주세요" / `gmail_not_connected` 연결 끊김 안내 + 버튼 숨김 /
+  메일 일부 못 읽음·네트워크 실패도 빨간 토스트.
+- 구현: 판정·문구는 `Core/NaverSync.swift`(순수 함수, 단위 테스트), 요청은 `TASService`, 버튼은 `CalendarView.filterRow` 종 왼쪽(SF Symbol `arrow.triangle.2.circlepath`, 44pt, 라벨 "네이버 예약 동기화").
+  새 공용 컴포넌트 없음(토스트·버튼 모양은 기존 것).
+- 영향 파일: `Models/Store.swift`, `Core/Networking/TASService.swift`, `Core/Session/SessionStore.swift`, 새 `Core/NaverSync.swift`,
+  `Features/Calendar/CalendarView.swift`, 새 `TASTests/NaverSyncTests.swift`, 버전(`project.yml`·`TAS.xcodeproj`), `README.md`.
+- 예상 결과: 연결된 오너 매장에서만 종 옆에 버튼, 누르면 돌다가 결과 토스트. 게스트·멤버·미연결은 버튼 없음.
+- 리뷰 고침(2회차): 기다리는 사이 로그아웃·다른 계정(매장) 로그인이 끼면 결과·연결 상태를 붙이지 않음(사용자 id+매장 id 로 확인).
+  받은 예약이 있어도 못 읽은 메일이 있으면 함께 빨간 토스트("새 예약 1건 받았어요. 네이버 예약 메일 1건을 읽지 못했어요") — 못 읽은 게 취소 메일이면 예약이 남기 때문.
+- 검증: `xcodebuild test` 297개 통과(`NaverSyncTests` 5개 추가). 시뮬레이터 iPhone 17 Pro, 로컬 목 서버(127.0.0.1, 오너 토큰·연결됨 흉내)로:
+  종 옆 버튼 노출(라벨 "네이버 예약 동기화", 79pt 칸) → 누르면 돌고 버튼이 막힘("동기화 중") → "새 예약 1건 받았어요" 뒤 15:00 네이버 예약이 캘린더에 나타남 /
+  "새 예약이 없어요" / Gmail 만료 / 서버 500 빨간 토스트. 게스트 캘린더엔 버튼 없음·Gmail 요청 없음. 스크린샷은 PM 노트 폴더 `ios-naver-sync-shots/`. 리뷰 3회.
+- 이어서(PM 2026-12-14, 사용자 승인 "종 같은 버튼 이미지가 작다"): 머리 줄 아이콘을 본문 17 → 22pt(`Font.tasHeaderIcon` = `.title2`, 글자 크기 설정 따라감)로.
+  종·돋보기(캘린더·탭 머리)·동기화, 넓은 화면 사이드 토글(18 → 22). 누를 칸 44 그대로, 종 숫자·점 배지는 아이콘 모서리에 그대로 붙음.
+  이전·다음 화살표는 웹 `CalendarDirection` 의 32pt 테두리 원 안 글리프라 22pt 면 원을 넘쳐 그대로 둠. 하단 탭바 그대로.
+  확인: 시뮬레이터 캘린더·고객·설정 머리 전후, 어두운 화면, 숫자 배지 3. 캡처 PM 노트 폴더 `ios-header-icon-shots/`. 아이패드 사이드 토글은 화면으로 못 봄.
+- 이어서(PM 2026-12-14, 사용자 "알림 개수 배지 크기도 조정"): 종 숫자 배지(`CountBadge`, 종 전용) 글자 9 → 12 굵게·원 14 → 20, '9+'는 알약으로 늘어남(웹 규칙 그대로 10 이상 '9+').
+  '곧 시작' 점 8 → 10. 자리는 종 오른쪽 위 모서리에 걸침, 누를 칸 44 그대로. 키우자 '9+'가 종 overlay 폭에 눌려 '…'로 잘려 `.fixedSize()` 로 고침.
+  확인: 시뮬레이터 1·9+·점 전후, 어두운 화면. 캡처 PM 노트 폴더 `ios-bell-badge-shots/`.
+- 못 본 것: 실제 서버·실제 Gmail(운영 쓰기 금지), 멤버 계정 화면(단위 테스트로 갈음), 연결 안 된 오너(단위 테스트로 갈음).
+  서버가 Gmail 호출 제한으로 미룬 메일은 응답에 따로 표시되지 않아 앱은 "새 예약이 없어요"로 보인다(서버 쪽 한계).
+
 ## ✅ 안내 문구 틀이 모르는 종류를 지우지 않게 (`feat/message-template-preserve-unknown`, 0.41.1)
 - 요구(PM 2026-12-11): 무료 예약 안내 계획(tas PR #338) **5단계**. 6단계에서 웹에 새 종류 `remind`(전날 안내)가 생기기 전에,
   앱이 모르는 종류를 보존하게 먼저 배포한다. 서버 PATCH /api/store `{messageTemplates}` 는 통째로 덮어써, 지금은 앱에서 저장하면 웹이 고친 `remind` 가 지워진다.

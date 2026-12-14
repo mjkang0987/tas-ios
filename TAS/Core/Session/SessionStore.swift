@@ -32,6 +32,8 @@ final class SessionStore {
     var consentError: String?
     /// 결과 한 줄(토스트). RootView가 표시.
     var toast: Toast?
+    /// 매장 Gmail(네이버 예약 메일) 연결 여부 — 캘린더 동기화 버튼 노출용. nil = 아직 모름. 로그인마다 한 번 받는다.
+    var gmailConnected: Bool?
     /// 이관 관련 안내/오류 메시지(비차단). RootView가 알럿 표시.
     var migrationMessage: String?
     /// 이관 뒤 기존 담당자와 이름이 같은 새 담당자 쌍 — 맨 앞 쌍부터 RootView 알럿으로 병합/따로 유지를 묻는다.
@@ -315,6 +317,7 @@ final class SessionStore {
         ReminderScheduler.shared.clearAll() // 이 기기에서 나간 계정의 예약 알림이 울리지 않게
         keychain.clear()
         currentStore = nil
+        gmailConnected = nil
         assigneeMergePairs = [] // 묻던 병합 쌍은 그 계정 것 — 로그인 화면에 남기지 않는다
         pendingConsent = false
         consentError = nil
@@ -339,6 +342,7 @@ final class SessionStore {
         do {
             let store = try await service.fetchStore()
             currentStore = store
+            gmailConnected = nil // 다른 계정·매장일 수 있다 — 캘린더가 다시 묻는다
             let claims = keychain.token.flatMap(MobileToken.decode)
             state = .signedIn(SessionUser(
                 id: claims?.userId ?? "me",
