@@ -62,6 +62,7 @@ struct NotificationBellButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "bell")
+                .font(.tasHeaderIcon)
                 .overlay(alignment: .topTrailing) {
                     if count > 0 {
                         CountBadge(count: count).offset(x: 9, y: -9)

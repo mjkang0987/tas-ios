@@ -183,7 +183,7 @@ struct CalendarView: View {
                 if isNaverSyncing {
                     ProgressView()
                 } else {
-                    Image(systemName: "arrow.triangle.2.circlepath")
+                    Image(systemName: "arrow.triangle.2.circlepath").font(.tasHeaderIcon)
                 }
             }
             .frame(minWidth: 44, minHeight: 44)
@@ -426,7 +426,7 @@ struct CalendarView: View {
             NotificationBellButton(count: hub.bellCount, dot: hub.bellDot) { activeSheet = .notifications }
                 .frame(minWidth: 44, minHeight: 44)
             Button { hub.pending = .search } label: {
-                Image(systemName: "magnifyingglass").frame(minWidth: 44, minHeight: 44)
+                Image(systemName: "magnifyingglass").font(.tasHeaderIcon).frame(minWidth: 44, minHeight: 44)
             }
             .accessibilityLabel("고객검색")
         }

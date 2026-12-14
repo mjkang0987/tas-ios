@@ -59,6 +59,8 @@ extension Font {
     static let tasXSmall = scaled(11, .caption2)
     /// 10 — 웹 --tiny-font(왼쪽 메뉴 약관 링크)
     static let tasTiny = scaled(10, .caption2)
+    /// 22 — 머리 줄 아이콘 버튼(종·돋보기·동기화). SF Symbol 이라 시스템 단계를 그대로 쓴다(누를 칸 44 는 버튼이 따로 잡는다).
+    static let tasHeaderIcon = Font.title2
 }
 
 extension Color {

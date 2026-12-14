@@ -39,7 +39,7 @@ private struct TabHeaderModifier<Trailing: View>: ViewModifier {
                     NotificationBellButton(count: hub.bellCount, dot: hub.bellDot) { hub.pending = .notifications }
                         .frame(minWidth: 44, minHeight: 44)
                     Button { hub.pending = .search } label: {
-                        Image(systemName: "magnifyingglass").frame(minWidth: 44, minHeight: 44)
+                        Image(systemName: "magnifyingglass").font(.tasHeaderIcon).frame(minWidth: 44, minHeight: 44)
                     }
                     .accessibilityLabel("고객검색")
                     trailing
