@@ -33,7 +33,10 @@ final class NaverSyncTests: XCTestCase {
         XCTAssertEqual(NaverSync.toast(for: R(cancelled: 1)).text, "취소 1건 받았어요")
         XCTAssertEqual(NaverSync.toast(for: R()).text, "새 예약이 없어요")
         XCTAssertEqual(NaverSync.toast(for: R()).kind, .info)
-        XCTAssertEqual(NaverSync.toast(for: R(synced: 1, errors: ["x"])).kind, .success)   // 받은 게 있으면 건수
+        let mixed = NaverSync.toast(for: R(synced: 1, errors: ["x"]))   // 받은 것과 못 읽은 것을 함께
+        XCTAssertEqual(mixed.text, "새 예약 1건 받았어요. 네이버 예약 메일 1건을 읽지 못했어요")
+        XCTAssertEqual(mixed.kind, .error)
+        XCTAssertEqual(NaverSync.toast(for: R(synced: 1)).kind, .success)
         let partial = NaverSync.toast(for: R(errors: ["a", "b"]))
         XCTAssertEqual(partial.text, "네이버 예약 메일 2건을 읽지 못했어요. 잠시 후 다시 시도해 주세요")
         XCTAssertEqual(partial.kind, .error)

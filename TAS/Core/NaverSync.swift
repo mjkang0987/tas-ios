@@ -55,9 +55,14 @@ enum NaverSync {
         }
         let parts = [result.synced > 0 ? "새 예약 \(result.synced)건" : nil,
                      result.cancelled > 0 ? "취소 \(result.cancelled)건" : nil].compactMap { $0 }
-        if !parts.isEmpty { return Toast(text: parts.joined(separator: "·") + " 받았어요") }
+        let failed = "네이버 예약 메일 \(result.errors.count)건을 읽지 못했어요"
+        if !parts.isEmpty {
+            let received = parts.joined(separator: "·") + " 받았어요"
+            // 못 읽은 메일이 취소 메일이면 예약이 그대로 남는다 — 받은 게 있어도 함께 알린다
+            return result.errors.isEmpty ? Toast(text: received) : Toast(text: "\(received). \(failed)", kind: .error)
+        }
         if !result.errors.isEmpty {
-            return Toast(text: "네이버 예약 메일 \(result.errors.count)건을 읽지 못했어요. 잠시 후 다시 시도해 주세요", kind: .error)
+            return Toast(text: "\(failed). 잠시 후 다시 시도해 주세요", kind: .error)
         }
         return Toast(text: "새 예약이 없어요", kind: .info)
     }
