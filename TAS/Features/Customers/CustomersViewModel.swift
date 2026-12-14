@@ -84,26 +84,25 @@ final class CustomersViewModel {
     /// 상세 레이어(`DetailSheet`)에 넘길 데이터 — 마지막으로 불러온 값(다시 불러오는 동안에도 남긴다).
     private(set) var detailData: DetailData?
 
+    /// 다 불러올 때마다 늘어난다 — 펼친 행이 그 고객 예약을 다시 받는다.
+    private(set) var revision = 0
+
     func load() async {
         // 다시 읽을 때는 목록을 그대로 둔다 — 펼친 행에서 태그·충전을 저장할 때마다 전체가 '불러오는 중'으로 깜빡이지 않게.
         if state.value == nil { state = .loading }
         do {
+            // 고객(첫 방문일은 서버가 전 기간 예약으로 센 값) + 고객별 집계(건수·최근 시술) — 예약 전부는 받지 않는다.
+            // 펼친 행의 예약은 펼칠 때 고객별로 받는다(`loadReservations`).
             async let customers = service.fetchCustomers()
-            async let reservations = service.fetchReservations()
+            async let summaries = service.fetchCustomerSummaries()
             // 담당자도 색·이름 표시용이라 실패해도 고객 목록은 보여준다(색만 폴백).
             async let assignees = try? await service.fetchAssignees()
             // 서비스 카탈로그는 시술 칩 **색**에만 쓴다. /api/services가 실패했다고
             // 고객 목록까지 못 보여줄 이유는 없으므로 실패를 삼키고 색만 폴백시킨다.
             async let services = try? await service.fetchServices()
-            let (cus, res) = try await (customers, reservations)
+            let (cus, stats) = try await (customers, summaries)
             let svc = await services
             let asg = await assignees
-            let all = RevenueStats.withResolvedPrices(res.reservations, catalog: svc?.services ?? [])
-            // 신규 배지: 첫 방문일은 저장값 대신 예약에서 다시 센다(웹 syncCustomerFirstVisitDates)
-            let syncedCustomers = Customer.syncFirstVisitDates(cus.customers, reservations: all)
-
-            var byCustomer: [Int: [Reservation]] = [:]
-            for r in all { byCustomer[r.customerId, default: []].append(r) }
 
             let today = KST.dayKey.string(from: Date())
             let assigneesById = Dictionary(
@@ -113,24 +112,37 @@ final class CustomersViewModel {
             let serviceColorMap = svc.map {
                 ServiceColor.buildServiceColorMap(catalog: $0.services, storeMap: $0.categoryBaseColors)
             } ?? [:]
+            catalog = svc?.services ?? []
+            revision += 1
             detailData = DetailData(
-                reservations: all,
-                customersById: Dictionary(syncedCustomers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
+                reservations: [],
+                customersById: Dictionary(cus.customers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
                 assigneesById: assigneesById,
-                services: svc?.services ?? [],
+                services: catalog,
                 serviceColorMap: serviceColorMap,
-                history: res.history ?? []
+                revision: revision
             )
             state = .loaded(Data(
-                customers: syncedCustomers,
-                reservationsByCustomer: byCustomer,
+                customers: cus.customers,
+                reservationsByCustomer: [:],
                 assigneesById: assigneesById,
                 serviceColorMap: serviceColorMap,
-                statsByCustomer: CustomerStats.byCustomer(byCustomer, today: today),
+                statsByCustomer: stats,
                 today: today
             ))
         } catch {
             state = .failed((error as? APIError)?.errorDescription ?? error.localizedDescription)
         }
+    }
+
+    private var catalog: [ServiceItem] = []
+
+    /// 펼친 행의 예약 — 그 고객 전 기간을 받아 둔다(다시 불러오면 `revision` 이 바뀌어 다시 받는다). 실패하면 빈 채로.
+    func loadReservations(of customerId: Int) async {
+        let rev = revision
+        guard let list = try? await service.fetchReservations(customerId: customerId), rev == revision,
+              var data = state.value else { return }
+        data.reservationsByCustomer[customerId] = RevenueStats.withResolvedPrices(list, catalog: catalog)
+        state = .loaded(data)
     }
 }

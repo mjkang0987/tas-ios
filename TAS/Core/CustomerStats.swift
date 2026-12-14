@@ -109,3 +109,12 @@ enum CustomerStats {
         reservationsByCustomer.mapValues { summarize($0, today: today) }
     }
 }
+
+extension CustomerStats.Summary {
+    /// 서버 고객 집계(`/api/customers/summary`) 한 줄 — 최근 시술이 없으면 서버는 '-'.
+    init(_ row: CustomerSummaryRow) {
+        let service = row.recentService
+        self.init(recentService: service == "-" || service.isEmpty ? nil : service,
+                  booked: row.booked, cancelled: row.cancelled, completed: row.completed, noshow: row.noshow)
+    }
+}

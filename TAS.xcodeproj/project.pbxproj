@@ -45,6 +45,7 @@
 		2A7BECC23C689BF80FA68EB0 /* Notice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DDACAFEA7844A1E0F6817B5 /* Notice.swift */; };
 		2BD49D8FCA798CAADA6F481F /* CustomerDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C962E4F20D8566F76883BB7F /* CustomerDetailView.swift */; };
 		2C8561EC8216772DDBFE9EE7 /* CouponDecodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BA3D186ED7933CC3D3B0F66 /* CouponDecodingTests.swift */; };
+		2E76BD091E287AA0CBBB2D44 /* MonthLoadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DE50070F9608B96DA4A1810 /* MonthLoadTests.swift */; };
 		311977C4889E76FC21C1E8F5 /* Reservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E70948A9623C035F04F625E /* Reservation.swift */; };
 		32EE11D09E67A0C14E1DB29B /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = B32B2EE834FB7338D1432AF0 /* GoogleSignIn */; };
 		350A8CF3E241E45702B321B2 /* GuestConsentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18ACB22B836E1C4959002C1F /* GuestConsentView.swift */; };
@@ -187,6 +188,7 @@
 		059A19B44DD79D4C892071E8 /* WeekdayLabelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekdayLabelTests.swift; sourceTree = "<group>"; };
 		0C093E1952E8294AF1141A97 /* GuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideView.swift; sourceTree = "<group>"; };
 		0D5111A10AA59B3865CBEAF5 /* ReservationOverlap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReservationOverlap.swift; sourceTree = "<group>"; };
+		0DE50070F9608B96DA4A1810 /* MonthLoadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthLoadTests.swift; sourceTree = "<group>"; };
 		0E70948A9623C035F04F625E /* Reservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reservation.swift; sourceTree = "<group>"; };
 		0F2817DFDCDCDA67A6A0D3D1 /* APIError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIError.swift; sourceTree = "<group>"; };
 		1219FF13C457EFEDF0944B38 /* NaverSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NaverSync.swift; sourceTree = "<group>"; };
@@ -553,6 +555,7 @@
 				D33E7A91D689041BCC85DE1B /* MessageTemplateTests.swift */,
 				4B57BCAA45089C727E9C4E99 /* MigrateLocalBodyTests.swift */,
 				31E0172FFE064A98E102A455 /* ModelDecodingTests.swift */,
+				0DE50070F9608B96DA4A1810 /* MonthLoadTests.swift */,
 				93EE5F6FCD8758D6355E9E30 /* NameSortTests.swift */,
 				8F21582EA8D4037CD708A5E4 /* NaverSyncTests.swift */,
 				26934AF8F7CB34F5FE2C508E /* NoticeTests.swift */,
@@ -875,6 +878,7 @@
 				175F2786AFF00E89DBF5A8F0 /* MessageTemplateTests.swift in Sources */,
 				7A48996DC8CC211E4F24E542 /* MigrateLocalBodyTests.swift in Sources */,
 				4197DD6E25B6B268BB522086 /* ModelDecodingTests.swift in Sources */,
+				2E76BD091E287AA0CBBB2D44 /* MonthLoadTests.swift in Sources */,
 				6CE7531247DC2E77D4E138A6 /* NameSortTests.swift in Sources */,
 				E394955E24B5A8ED7D8B6BE2 /* NaverSyncTests.swift in Sources */,
 				8C0132640D8E321F1CC9334D /* NoticeTests.swift in Sources */,

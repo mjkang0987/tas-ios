@@ -153,6 +153,8 @@ struct CustomersView: View {
                                 },
                                 onReservationTap: { activeSheet = .detail(.reservation($0.id)) }
                             )
+                            // 펼칠 때 그 고객 전 기간 예약을 받는다(목록은 집계만 받아 둔다)
+                            .task(id: viewModel.revision) { await viewModel.loadReservations(of: customer.id) }
                         }
                     }
                     // 웹: 펼친 행은 아래 선을 굵게 — 목록 구분선 대신 펼침 상태를 알린다

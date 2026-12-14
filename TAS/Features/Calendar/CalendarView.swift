@@ -63,6 +63,11 @@ struct CalendarView: View {
     /// 새 예약 저장 뒤 띄운 '안내 보내기' 토스트 — 떠 있는 동안 병합 추천 창이 그 위를 덮지 않게, 탭을 떠나면 닫는다.
     @State private var offerToastId: UUID?
     private var isOfferToastShown: Bool { offerToastId != nil && session.toast?.id == offerToastId }
+    /// 병합 추천 창의 두 고객 예약(고객별 조회).
+    @State private var mergePairReservations: (pair: MergeSuggestion.Pair?, items: [Reservation]) = (nil, [])
+    /// 앱이 뒤로 갔다 돌아오면 보이는 달을 다시 받는다(웹 탭 복귀).
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var wasInBackground = false
 
     // MARK: - 병합 추천
 
@@ -105,13 +110,15 @@ struct CalendarView: View {
         if let pair = currentMergePair, let data = viewModel.detailData,
            let masked = data.customersById[pair.maskedId], let target = data.customersById[pair.candidateId] {
             let ids = [masked.id, target.id]
+            // 두 고객의 전 기간 예약 — 캘린더는 받은 달만 들고 있어 따로 받는다(받기 전엔 0건으로 보인다)
+            let pairReservations = mergePairReservations.pair == pair ? mergePairReservations.items : []
             CustomerMergePicker(
                 source: masked,
-                reservationCounts: Dictionary(uniqueKeysWithValues: ids.map { id in (id, data.reservations.filter { $0.customerId == id }.count) }),
+                reservationCounts: Dictionary(uniqueKeysWithValues: ids.map { id in (id, pairReservations.filter { $0.customerId == id }.count) }),
                 suggestion: .init(
                     target: target,
                     latestReservations: Dictionary(uniqueKeysWithValues: ids.compactMap { id in
-                        MergeSuggestion.latestReservation(of: id, in: data.reservations).map { (id, $0) }
+                        MergeSuggestion.latestReservation(of: id, in: pairReservations).map { (id, $0) }
                     }),
                     isMerging: mergeQueue.isMerging,
                     onSkip: { mergeQueue.skip(pair) },
@@ -128,7 +135,9 @@ struct CalendarView: View {
 
     /// 새 예약 저장 직후 확정 안내를 권한다(웹 `addReservation` 뒤 `offerReservationMessage(id, 'confirm', '예약을 저장했어요')`).
     /// 다시 읽은 값으로 본다 — 저장 사이 다른 기기에서 취소·삭제됐으면 권하지 않는다.
-    private func offerConfirmMessage(_ created: Reservation) {
+    private func offerConfirmMessage(_ created: Reservation) async {
+        // 다른 달에 만든 예약이면 그 달을 받은 뒤에 본다(받은 달만 들고 있다)
+        try? await viewModel.ensureMonths([CalendarViewModel.month(of: created.date)])
         guard let data = viewModel.detailData, let reservation = data.reservation(created.id),
               MessageTemplate.shouldOfferConfirmOnCreate(reservation, customer: data.customersById[reservation.customerId],
                                                          today: KST.dayKey.string(from: Date())) else { return }
@@ -220,6 +229,15 @@ struct CalendarView: View {
                     }
                 }
                 .frame(maxHeight: .infinity)
+                // 아직 안 받은 달로 넘어갔다 — 빈 날로 오해하지 않게 받는 동안 표시
+                .overlay(alignment: .top) {
+                    if viewModel.isLoadingVisibleMonths {
+                        ProgressView().padding(8)
+                            .background(Color(.systemBackground), in: Capsule())
+                            .padding(.top, 8)
+                            .accessibilityLabel("예약 불러오는 중")
+                    }
+                }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
             // 머리는 화면 안에 그린다(웹 `Header` 세 줄) — iOS 26 툴바는 버튼을 유리 알약에 담고 좁으면 ⋯ 로 접어 웹과 달라진다
@@ -243,13 +261,8 @@ struct CalendarView: View {
                         assigneesById: viewModel.state.value?.assigneesById ?? [:],
                         onApplied: { await viewModel.reload() },
                         // 시트를 상세로 바꿔 띄운다(같은 `.sheet(item:)` — 알림을 닫고 상세가 올라온다).
-                        // 불러온 뒤 들어온 요청이면 목록에 없으니 다시 읽고 연다(웹 openRequestReservation).
-                        onOpen: { id in
-                            Task {
-                                if !viewModel.allReservations.contains(where: { $0.id == id }) { await viewModel.reload() }
-                                activeSheet = .detail(id)
-                            }
-                        }
+                        // 받은 달에 없는 예약(불러온 뒤 들어온 요청·다른 달)은 상세가 단건으로 받아 연다.
+                        onOpen: { id in activeSheet = .detail(id) }
                     )
                 case .mergeSuggestion:
                     mergeSuggestionSheet
@@ -260,7 +273,6 @@ struct CalendarView: View {
                         assignees: viewModel.activeAssignees,
                         catalog: viewModel.serviceCatalog,
                         serviceColorMap: viewModel.serviceColorMap,
-                        existingReservations: viewModel.allReservations,
                         pointRate: pointRate,
                         initialDate: createDate ?? selectedDate,
                         nextReservationId: viewModel.nextReservationId,
@@ -268,7 +280,7 @@ struct CalendarView: View {
                         onSaved: { created in
                             Task {
                                 await viewModel.reload()
-                                if let created { offerConfirmMessage(created) }
+                                if let created { await offerConfirmMessage(created) }
                             }
                         }
                     )
@@ -289,6 +301,27 @@ struct CalendarView: View {
             }
         }
         .task { await viewModel.load() }
+        // 보이는 달 ±1 + 오늘 달 — 받은 달은 다시 안 받고, 달을 넘기면 안 받은 달만
+        .task(id: visibleMonths) { await viewModel.setVisibleMonths(visibleMonths) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { wasInBackground = true }
+            if phase == .active, wasInBackground {
+                wasInBackground = false
+                Task { await viewModel.reloadVisibleMonths() }
+            }
+        }
+        .onChange(of: viewModel.monthLoadError) { _, message in
+            guard let message else { return }
+            session.toast = Toast(text: message, kind: .error)
+            viewModel.monthLoadError = nil
+        }
+        .task(id: currentMergePair) {
+            guard let pair = currentMergePair else { return }
+            async let a = try? TASService().fetchReservations(customerId: pair.maskedId)
+            async let b = try? TASService().fetchReservations(customerId: pair.candidateId)
+            let (left, right) = await (a, b)
+            mergePairReservations = (pair, (left ?? []) + (right ?? []))
+        }
         .task(id: needsGmailStatus) { await loadGmailStatus() }
         // 고객 id·이름·연락처가 바뀔 때마다 다시 감지(웹 signature). 게스트는 서버 기능이라 띄우지 않는다.
         .task(id: mergeSignature) {
@@ -359,12 +392,26 @@ struct CalendarView: View {
     }
 
     private func openPendingReminder() {
-        guard let id = reminders.pendingReservationId, let loaded = viewModel.state.value else { return }
+        guard let id = reminders.pendingReservationId, viewModel.state.value != nil else { return }
         reminders.pendingReservationId = nil
-        // 그사이 지워진 예약이면 아무것도 열지 않는다
-        guard let reservation = loaded.reservations.first(where: { $0.id == id }) else { return }
-        if let day = KST.dayKey.date(from: reservation.date) { selectedDate = day }
-        activeSheet = .detail(reservation.id)
+        Task {
+            // 받은 달에 없으면 단건으로 — 그사이 지워진 예약이면 아무것도 열지 않는다
+            guard let reservation = await viewModel.findReservation(id) else { return }
+            if let day = KST.dayKey.date(from: reservation.date) { selectedDate = day }
+            activeSheet = .detail(reservation.id)
+        }
+    }
+
+    /// 지금 화면이 보는 달 — 일·월·연은 그 달, 주·3일은 걸친 달, 월 목록이 고른 이웃 날의 달(웹 `visibleMonths`).
+    private var visibleMonths: [String] {
+        let keys: [String]
+        switch mode {
+        case .day, .year: keys = [dateKey]
+        case .three: keys = threeDayKeys
+        case .week: keys = weekDayKeys
+        case .month: keys = [dateKey, KST.dayKey.string(from: listDate)]
+        }
+        return Array(Set(keys.map(CalendarViewModel.month(of:)))).sorted()
     }
 
     // MARK: - 머리 (웹 `Header` 휴대폰: ① 오늘·‹·›·날짜 제목·'＋ 예약' ② 담당자 고르기·종·돋보기 ③ 일~년 탭)
@@ -763,6 +810,8 @@ struct CalendarView: View {
         let selMonth = cal.component(.month, from: selectedDate)
         let yearPrefix = String(format: "%04d", year)
         let monthly = viewModel.monthlySummaries(yearPrefix: yearPrefix, assigneeId: selectedAssigneeId)
+        // 1년 건수·매출은 서버 요약(받은 달만으로는 1년이 안 맞는다)
+        let summaryKey = "\(year)|\(selectedAssigneeId ?? -1)|\(viewModel.revision)"
 
         calendarAndList {
             // Grid — 한 줄의 칸들이 그 줄 가장 큰 칸 높이로 같이 늘어난다(예약 없는 줄은 낮게, 웹과 같이)
@@ -799,6 +848,7 @@ struct CalendarView: View {
         } list: {
             selectedMonthList(year: year, month: selMonth)  // 선택 월 예약 리스트
         }
+        .task(id: summaryKey) { await viewModel.ensureYearSummary(year: year, assigneeId: selectedAssigneeId) }
     }
 
     /// 웹 `Year` 달 칸 — 숫자만(고른 달은 보라 원), 예약 있으면 '3건'(보라 굵게)·금액, 없으면 비움. 아래 '자세히'.

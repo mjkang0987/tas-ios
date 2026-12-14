@@ -16,9 +16,74 @@ struct TASService {
     private var guest: GuestStore { .shared }
 
     // MARK: - Reservations — /api/reservations
-    func fetchReservations() async throws -> ReservationsResponse {
-        if guest.isActive { return guest.reservationsResponse }
-        return try await client.get("api/reservations")
+    // 서버엔 기간·단건·고객별로만 묻는다(파라미터 없는 전체 조회는 tas 11단계에서 없어진다).
+    // 게스트는 같은 결과를 기기 스냅샷에서 낸다.
+
+    /// 게스트 스냅샷의 예약 전부 + 이력 — 서버 모드면 nil. 게스트 캘린더는 지금처럼 전부 들고 있는다.
+    var guestReservations: ReservationsResponse? { guest.isActive ? guest.reservationsResponse : nil }
+
+    /// 기간 예약 — GET /api/reservations?from=&to= (양끝 포함, `to` 없으면 끝 없음, 이력 없음).
+    func fetchReservations(from: String, to: String?) async throws -> [Reservation] {
+        if guest.isActive {
+            return guest.snapshot.reservations.filter { $0.date >= from && (to == nil || $0.date <= to!) }
+        }
+        var query = ["from": from]
+        if let to { query["to"] = to }
+        let resp: ReservationListResponse = try await client.get("api/reservations", query: query)
+        return resp.reservations
+    }
+
+    /// 예약 하나 + 그 예약의 이력 — GET /api/reservations?id= (없으면 `APIError.notFound`).
+    func fetchReservation(id: Int) async throws -> ReservationDetailResponse {
+        if guest.isActive {
+            guard let r = guest.snapshot.reservations.first(where: { $0.id == id }) else { throw APIError.notFound }
+            return ReservationDetailResponse(reservation: r, history: guest.snapshot.history.filter { $0.reservationId == id })
+        }
+        return try await client.get("api/reservations", query: ["id": String(id)])
+    }
+
+    /// 고객 한 명의 전 기간 예약 — GET /api/reservations?customerId=.
+    func fetchReservations(customerId: Int) async throws -> [Reservation] {
+        if guest.isActive { return guest.snapshot.reservations.filter { $0.customerId == customerId } }
+        let resp: ReservationListResponse = try await client.get("api/reservations", query: ["customerId": String(customerId)])
+        return resp.reservations
+    }
+
+    /// 연 보기 달별 건수·매출(12칸) — GET /api/reservations/summary?year=[&assigneeId=].
+    func fetchYearSummary(year: Int, assigneeId: Int?) async throws -> [YearMonthSummary] {
+        if guest.isActive {
+            let all = RevenueStats.withResolvedPrices(guest.snapshot.reservations, catalog: guest.snapshot.services)
+            return RevenueStats.yearSummary(all, year: year, assigneeId: assigneeId)
+        }
+        struct Resp: Decodable { let months: [YearMonthSummary] }
+        var query = ["year": String(year)]
+        if let assigneeId { query["assigneeId"] = String(assigneeId) }
+        let resp: Resp = try await client.get("api/reservations/summary", query: query)
+        return resp.months
+    }
+
+    /// 매출 신규/재방문용 — 기간(from~to)에 예약이 있는 고객의 from 전 마지막 매출 대상 방문일(고객 번호 → 날짜).
+    /// GET /api/reservations/summary?priorVisitsBefore=&to=&mode=[&assigneeId=].
+    func fetchPriorVisits(from: String, to: String, mode: RevenueStats.FilterMode, assigneeId: Int?) async throws -> [Int: String] {
+        if guest.isActive {
+            return RevenueStats.priorVisits(guest.snapshot.reservations, before: from, mode: mode, assigneeId: assigneeId)
+        }
+        struct Resp: Decodable { let priorVisits: [String: String] }
+        var query = ["priorVisitsBefore": from, "to": to, "mode": mode == .completed ? "completed" : "booked"]
+        if let assigneeId { query["assigneeId"] = String(assigneeId) }
+        let resp: Resp = try await client.get("api/reservations/summary", query: query)
+        return Dictionary(resp.priorVisits.compactMap { k, v in Int(k).map { ($0, v) } }, uniquingKeysWith: { a, _ in a })
+    }
+
+    /// 고객별 예약 집계 — GET /api/customers/summary. 고객 번호 → 집계(예약 없는 고객은 빠진다).
+    func fetchCustomerSummaries() async throws -> [Int: CustomerStats.Summary] {
+        if guest.isActive {
+            let today = KST.dayKey.string(from: Date())
+            return CustomerStats.byCustomer(Dictionary(grouping: guest.snapshot.reservations, by: \.customerId), today: today)
+        }
+        struct Resp: Decodable { let customers: [CustomerSummaryRow] }
+        let resp: Resp = try await client.get("api/customers/summary")
+        return Dictionary(resp.customers.map { ($0.customerId, CustomerStats.Summary($0)) }, uniquingKeysWith: { a, _ in a })
     }
 
     /// 예약 생성 — POST /api/reservations (body=Reservation, 응답 `{reservation}`).
@@ -164,8 +229,11 @@ struct TASService {
     }
 
     // MARK: - Customers — /api/customers
+    /// 고객 — 첫 방문일은 서버가 예약으로 센 값. 게스트는 기기 예약으로 같은 값을 다시 센다(웹 `syncCustomerFirstVisitDates`).
     func fetchCustomers() async throws -> CustomersResponse {
-        if guest.isActive { return guest.customersResponse }
+        if guest.isActive {
+            return CustomersResponse(customers: Customer.syncFirstVisitDates(guest.snapshot.customers, reservations: guest.snapshot.reservations))
+        }
         return try await client.get("api/customers")
     }
 
