@@ -65,10 +65,10 @@ struct NotificationBellButton: View {
                 .font(.tasHeaderIcon)
                 .overlay(alignment: .topTrailing) {
                     if count > 0 {
-                        CountBadge(count: count).offset(x: 9, y: -9)
+                        CountBadge(count: count).offset(x: 10, y: -10) // 배지 가운데가 종 모서리에 걸치게
                     } else if dot {
                         // '곧 시작' 태그와 같은 보라 — 어두운 화면에선 밝아져 바탕 위에서 보인다
-                        Circle().fill(BadgeTone.paid.foreground).frame(width: 8, height: 8).offset(x: 2, y: -2)
+                        Circle().fill(BadgeTone.paid.foreground).frame(width: 10, height: 10).offset(x: 3, y: -3)
                     }
                 }
                 .frame(minWidth: 44, minHeight: 44)   // 누를 자리는 아이콘이 아니라 44pt 칸
@@ -346,16 +346,18 @@ private struct BookingRequestKindBadge: View {
     }
 }
 
-/// 대기 건수 배지(툴바 아이콘 위). 9건을 넘으면 웹과 같이 "9+".
+/// 대기 건수 배지(종 오른쪽 위). 9건을 넘으면 웹과 같이 "9+"(알약 모양으로 늘어난다).
+/// 22pt 종(`tasHeaderIcon`)에 맞춘 크기 — 한 자리는 지름 20 원.
 private struct CountBadge: View {
     let count: Int
 
     var body: some View {
         Text(count > 9 ? "9+" : "\(count)")
-            .font(.system(size: 9, weight: .bold))
+            .font(.system(size: 12, weight: .bold))
+            .fixedSize() // 종 overlay 가 종 폭만 내줘서 '9+' 가 '…' 로 잘리지 않게
             .foregroundStyle(.white)
-            .padding(.horizontal, 4)
-            .frame(minWidth: 14, minHeight: 14)
+            .padding(.horizontal, 5)
+            .frame(minWidth: 20, minHeight: 20)
             .background(Color.dangerFill, in: Capsule())
     }
 }
