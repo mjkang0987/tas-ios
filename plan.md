@@ -32,6 +32,20 @@
   `Features/Detail/DetailStack.swift`, `Features/Customers/CustomersViewModel.swift`·`CustomersView.swift`, `Features/Settings/PointManageView.swift`,
   `Features/Revenue/RevenueView.swift`, `Features/Services/ServicesView.swift`, 테스트, 버전(`project.yml`·`TAS.xcodeproj`), `README.md`.
 - 예상 결과: 첫 로드가 예약 전부+이력 전부 대신 3달치. 화면 동작은 그대로.
+- 검증: `xcodebuild test` 308개 통과(`MonthLoadTests` 추가). 시뮬레이터 iPhone 17 Pro를 로컬 웹 서버(hair_reservations main, DB `takeaseat_perf`, 예약 30,074건)에 붙여 실탭.
+  - 첫 로드 예약 요청: 전 `GET /api/reservations` 원본 9,856,167B·gzip 291,024B·서버 약 1초 → 후 `?from=2026-11-01&to=2027-01-31` 원본 419,968B·gzip 14,387B·약 0.13초
+    (+ 알림용 오늘~31일 gzip 1,469B).
+  - 달 넘기기: 12월→1월은 2월만, 12월→10월은 10·9월만 요청. 10/14 33건·9/27 33건 DB와 같음. 주 9/27~10/3은 8월만 새로 요청, 두 달 칸 모두 그려짐.
+  - 다른 달 겹침: 새 예약 날짜를 안 받은 5/12로 고르면 그 날만 조회하고 제인 10:00 겹침 경고 3건(저장 안 함).
+  - 상세 `?id=` 단건, 고객 상세 `?customerId=` + 고객 집계(전 기간 10건 = DB). 고객 탭은 집계만, 펼친 행은 그 고객만.
+  - 연 보기 `/summary?year=2026` 한 번. 매출 12/1~14 기간 조회 + 이전 방문일: 438건·13,140,000원·완료 7,530,000원 = DB.
+  - 앱 복귀: 받은 달 비우고 보이는 달(9~12월)만 다시. 게스트: 캘린더·매출·고객 돌 때 요청 0건.
+  - 스크린샷: PM 노트 폴더 `ios-resv-month-shots/`.
+- 리뷰 1회차 고침: 알림 센터에서 받은 달 밖 예약 요청을 수락한 뒤 안내 창이 '찾지 못했어요'로 뜨던 것(단건 조회로 연다) ·
+  달 받기 실패 시 위 스피너가 계속 돌던 것(받는 중일 때만) · 상세에서 네트워크 오류·취소가 '삭제된 예약'으로 보이던 것(404만, 그 밖은 다시 시도) ·
+  매출 기간을 빠르게 바꿀 때 취소 오류가 새 기간 오류로 보이던 것 · 재조회가 끼면 `ensureMonths` 가 못 받은 달을 성공으로 돌려주던 것 ·
+  고객 탭 다시 받을 때 펼친 행이 잠깐 비던 것.
+  그대로 둔 것: 알림용 기간 조회 실패 시 알림을 안 맞춤(받은 달로 대신 맞추면 안 받은 다음 달 알림을 지운다. 다음 재조회 때 맞춰짐).
 
 ## ✅ 캘린더 위 네이버 예약 '지금 동기화' 버튼 (`feat/naver-sync-button`, 0.42.0)
 - 요구(PM 2026-12-14, 사용자 결정): 앱엔 네이버 동기화가 없어 앱만 쓰면 네이버 예약이 안 들어온다. 캘린더 위 알림 종 옆에 수동 동기화 버튼.
