@@ -9,6 +9,17 @@
 
 ---
 
+## 🟡 안내 문구 새 종류 '전날 안내'(remind) (`feature/message-remind`, 0.44.0)
+- 요구(PM 2026-12-14, 무료 예약 안내 6단계): 웹 0.75.0(mjkang0987/tas#357)과 같게 `remind` 종류 추가. 라벨 '전날 안내', 종류 목록 맨 끝, 기본 문구 웹과 글자 하나 다르지 않게.
+  자동 제안 없음(새 예약·상태 변경·요청 수락 제안은 그대로 확정·변경·취소만). 보내기 창 종류 탭에서 고를 때만.
+- 구현
+  - `Core/MessageTemplate.swift`: `MessageKind.remind`(라벨·기본 문구). 이제 아는 종류라 `parse` 가 다른 종류처럼 정리(빈 글·기본과 같은 글 빼고 1000자). 그 밖의 모르는 키 보존은 그대로.
+  - 설정 > 안내 메시지·보내기 창·서버 저장(`PATCH /api/store {messageTemplates}`)·게스트 저장은 `MessageKind.allCases`/`parse` 를 거쳐 코드 변경 없이 따라옴(새 컴포넌트 없음).
+  - `ReservationMessageSheet`: 종류 탭 4개가 좁은 화면·큰 글자에서 안 들어가면 `ViewThatFits` 로 가로 스크롤(상세 버튼 줄과 같은 방식, 글자 안 자름).
+  - 테스트: 모르는 키 보존 테스트의 예시 키를 remind → later 로, `testRemindKind` 추가.
+- 영향 파일: `TAS/Core/MessageTemplate.swift`, `TAS/Features/Messages/ReservationMessageSheet.swift`·`MessageTemplatesView.swift`(주석), `TASTests/MessageTemplateTests.swift`, 버전(`project.yml`·`TAS.xcodeproj`), `README.md`.
+- 예상 결과: 설정에 '전날 안내' 카드, 보내기 창에 '전날 안내' 탭. 웹에서 고친 remind 문구가 앱에서도 보이고 앱에서 고쳐도 웹과 같은 키로 저장.
+
 ## ✅ 예약을 달 단위로 불러오기 (`claude/ios-resv-month`, 0.43.0)
 - 요구(PM 2026-12-14): tas 예약 조회 개편 **10단계**. 앱이 `GET /api/reservations`(파라미터 없음, 예약 전부+이력 전부)를 쓰지 않게 웹 9단계(#355)와 같은 규칙으로.
   11단계(서버 무파라미터 응답 제거)가 이걸 전제로 한다. 게스트(기기 저장)는 지금처럼 전체.
