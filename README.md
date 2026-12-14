@@ -108,6 +108,9 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 - `TASService` — 타입 지정 엔드포인트. 게스트 모드면 `GuestStore` 로컬 스냅샷을,
   로그인 모드면 API를 읽고 쓴다(웹 `shouldUseLocalDb()`와 동일 분기).
 - `Loadable<Value>` drives idle / loading / loaded / failed UI states.
+- 예약은 달 단위로 받는다(`CalendarViewModel`, 웹 `calendarStore` 이식): 보이는 달 ±1 + 오늘 달만 받고, 받은 달은 다시 받지 않는다.
+  주·3일은 걸친 달을 모두 받는다. 다른 달 옮기기·새 예약 날짜는 그 달/날을 먼저 받은 뒤 겹침을 본다.
+  재조회(앱 복귀·동기화·병합 뒤)는 받은 달을 비우고 보이는 달만 다시 받는다. 고객 상세는 고객별 조회, 매출은 기간 조회 + 이전 방문일, 연 보기는 서버 요약, 상세 이력은 단건 조회.
 - 색·라벨·판정·산식은 하드코딩하지 않고 웹 정의를 이식(`ReservationOverlap`,
   `PointMath`, `ServiceColor` 등 공용화). 자세한 컨벤션은 `CLAUDE.md`.
 - 캘린더 머리는 툴바 대신 화면 위에 그린다(웹 `CalendarHeader` 차례): ① 오늘·‹·›·날짜 제목(▾, 기본 달력 팝오버)·'＋ 예약'
@@ -116,7 +119,7 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 - 타임라인은 웹처럼 1시간 100pt, 블록은 담당자 색 1px 테두리. 휴무는 일 타임라인 바탕을 칠한다(요약 줄 없음).
   오늘을 열면 지금 시각 선이 화면 위 72pt 아래에 오게 스크롤(웹 scroll-margin-top, `scrollsToNow`), 3일·주 날짜 머리는 위에 붙는다(웹 sticky).
   취소·노쇼 이름은 취소선. 일~년 탭 등 세그먼트는 고른 칸 글자가 보라·굵게(`TASApp.styleSegmentedControls`).
-  신규 배지: 첫 방문일은 저장값이 아니라 불러온 예약에서 다시 센다(`Customer.syncFirstVisitDates` = 웹 `syncCustomerFirstVisitDates`).
+  신규 배지: 첫 방문일은 서버가 계산해 `/api/customers`에 담아 준다. 게스트만 로컬 예약에서 다시 센다(`Customer.syncFirstVisitDates` = 웹 `syncCustomerFirstVisitDates`).
   월·연 목록 머리는 `listHeader`(날짜·건수·금액, 월 목록은 '＋'로 그날 예약 추가).
 - 넓은 화면(콘텐츠 641pt 이상, 웹 `ReservationListSection` 과 같은 기준): 월·연 보기 예약 목록은 달력 오른쪽 기둥(30%, 200~280pt)이고 월 달력 줄은 남은 높이를 나눠 채운다.
   매출은 차트가 일별 목록 위(웹 데스크톱 차례).
@@ -149,6 +152,7 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 | 도메인 | 엔드포인트 | 메서드 |
 |--------|-----------|--------|
 | 예약   | `/api/reservations` | GET · POST · PUT · PATCH · DELETE |
+| 예약 조회 | `/api/reservations?from=&to=`(달 단위) · `?id=`(단건+이력) · `?customerId=` · `/api/reservations/summary?year=`(연 요약) · `?priorVisitsBefore=`(이전 방문일), `/api/customers/summary`(고객 집계). 무파라미터 전체 조회는 쓰지 않는다(게스트만 로컬 전체) | GET |
 | 고객   | `/api/customers`, `/api/customers/merge` | GET · POST |
 | 담당자 | `/api/assignees`, `/api/assignees/merge`(이관 뒤 같은 이름 병합, 로그인 전용) | GET · PUT · DELETE · POST |
 | 서비스 | `/api/services` | GET · PUT |
@@ -176,7 +180,8 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 고객 검색 필터·매치된 메모 태그 산출(`CustomersViewModel.filterResult`) ·
 예약 알림 대상·시각·내용·한도(`ReservationReminder`) ·
 초대코드 남은 시간·멤버 디코딩·SNS 연결 콜백과 challenge(`AccountModelsTests`) ·
-네이버 예약 동기화 버튼 노출 조건·결과 토스트 문구(`NaverSyncTests`).
+네이버 예약 동기화 버튼 노출 조건·결과 토스트 문구(`NaverSyncTests`) ·
+달 단위 불러오기(`MonthLoadTests` — 불러올 달 계산·이어진 달 묶음·받은 달 갈아끼우기, 무파라미터 조회 없음, 받은 달 재조회 없음, 게스트 스냅샷 보호).
 
 ```bash
 xcodebuild test -project TAS.xcodeproj -scheme TAS \
