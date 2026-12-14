@@ -124,7 +124,7 @@ final class CustomersViewModel {
             )
             state = .loaded(Data(
                 customers: cus.customers,
-                reservationsByCustomer: [:],
+                reservationsByCustomer: state.value?.reservationsByCustomer ?? [:], // 다시 받는 동안 펼친 행이 비지 않게
                 assigneesById: assigneesById,
                 serviceColorMap: serviceColorMap,
                 statsByCustomer: stats,
