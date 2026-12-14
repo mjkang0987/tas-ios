@@ -15,9 +15,10 @@
 - 구현
   - `Core/MessageTemplate.swift`: `MessageKind.remind`(라벨·기본 문구). 이제 아는 종류라 `parse` 가 다른 종류처럼 정리(빈 글·기본과 같은 글 빼고 1000자). 그 밖의 모르는 키 보존은 그대로.
   - 설정 > 안내 메시지·보내기 창·서버 저장(`PATCH /api/store {messageTemplates}`)·게스트 저장은 `MessageKind.allCases`/`parse` 를 거쳐 코드 변경 없이 따라옴(새 컴포넌트 없음).
-  - `ReservationMessageSheet`: 종류 탭 4개가 좁은 화면·큰 글자에서 안 들어가면 `ViewThatFits` 로 가로 스크롤(상세 버튼 줄과 같은 방식, 글자 안 자름).
+  - `ReservationMessageSheet`: 코드 변경 없음. 세그먼트 글자는 글자 크기 설정을 따라 커지지 않고(XXXL 확인) '예약 확정' 약 47pt 라
+    iPhone SE 폭(칸당 약 86pt)·아이패드 좁은 창(약 72pt)에 잘림 없이 들어간다(가로 스크롤 분기를 넣었다가 쓰이지 않아 뺌).
   - 테스트: 모르는 키 보존 테스트의 예시 키를 remind → later 로, `testRemindKind` 추가.
-- 영향 파일: `TAS/Core/MessageTemplate.swift`, `TAS/Features/Messages/ReservationMessageSheet.swift`·`MessageTemplatesView.swift`(주석), `TASTests/MessageTemplateTests.swift`, 버전(`project.yml`·`TAS.xcodeproj`), `README.md`.
+- 영향 파일: `TAS/Core/MessageTemplate.swift`, `TAS/Features/Messages/MessageTemplatesView.swift`(주석), `TASTests/MessageTemplateTests.swift`, 버전(`project.yml`·`TAS.xcodeproj`), `README.md`.
 - 예상 결과: 설정에 '전날 안내' 카드, 보내기 창에 '전날 안내' 탭. 웹에서 고친 remind 문구가 앱에서도 보이고 앱에서 고쳐도 웹과 같은 키로 저장.
 
 ## ✅ 예약을 달 단위로 불러오기 (`claude/ios-resv-month`, 0.43.0)
