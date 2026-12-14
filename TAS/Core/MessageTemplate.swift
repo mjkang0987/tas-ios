@@ -62,9 +62,10 @@ enum MessageTemplate {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// 서버·기기에서 읽은 값 정리 — 아는 종류의 비지 않은 글만, 1000자(글자 단위), 기본 문구와 같으면 뺀다.
+    /// 서버·기기에서 읽은 값 정리 — 아는 종류는 비지 않은 글만, 1000자(글자 단위), 기본 문구와 같으면 뺀다.
+    /// 모르는 종류(웹에 새로 생긴 것)는 값 그대로 둔다 — 서버 PATCH 가 통째로 덮어써, 버리면 앱 저장이 웹 문구를 지운다.
     static func parse(_ raw: [String: String]?) -> [String: String] {
-        var out: [String: String] = [:]
+        var out = (raw ?? [:]).filter { MessageKind(rawValue: $0.key) == nil }
         for kind in MessageKind.allCases {
             guard let value = raw?[kind.rawValue], !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
             // 웹은 코드포인트 단위로 자른다 — Swift Character(자소 묶음)보다 잘게라 unicodeScalars 로 맞춘다
