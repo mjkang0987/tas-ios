@@ -9,6 +9,12 @@
 
 ---
 
+## ✅ 시트 모서리 줄이기 (`claude/sheet-corner-radius-c003ca`, 0.45.1)
+- 요구(PM 2026-12-15): iOS 기본 시트 모서리가 너무 둥글어 위쪽 제목·닫기 버튼 끝을 가린다. 모든 시트를 줄인다.
+- 값 12pt: 웹 `--modal-radius-mobile: 12px`·안드로이드 `TasShapes.SheetTop` 12dp 와 같게. `Theme.swift` `SheetStyle.cornerRadius`.
+- 방식: `.sheet` 대신 `.tasSheet(isPresented:|item:)`(Theme.swift) — 띄우는 내용에 `presentationCornerRadius` 를 붙인다. 앱의 `.sheet` 28곳을 모두 바꿈(새 시트도 이것으로).
+- 확인(iOS 26.5 시뮬레이터, 게스트): 알림·예약 추가·고객 상세·예약 상세·안내 보내기·사용 안내 전후 비교. 로그인 전용(처리위탁 동의·회원 탈퇴) 시트는 못 열어 봄.
+
 ## ✅ 안내 보냄 표시 기록·표시·되돌리기 (`claude/notify-8-sent-marks-e157be`, 0.45.0)
 - 요구(PM 2026-12-15): 무료 예약 안내 **8단계**. 웹 7단계(0.77.0, mjkang0987/tas#361, 운영 배포)와 같은 API·규칙으로 앱도 기록하고 보인다.
   9단계 이후 "내일 예약 목록"·전날 알림이 안 보낸 사람을 거르는 데 쓴다. 안드로이드도 같은 일(별도 세션).
