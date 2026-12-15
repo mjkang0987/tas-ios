@@ -142,7 +142,8 @@ struct CustomersView: View {
                         if isOpen {
                             CustomerExpandedContent(
                                 customer: customer,
-                                groups: CustomerStats.groups(data?.reservationsByCustomer[customer.id] ?? [], today: data?.today ?? ""),
+                                // 받기 전엔 nil(스피너). 빈 목록으로 두면 '등록된 데이터가 없습니다'가 잠깐 비친다
+                                groups: data?.reservationsByCustomer[customer.id].map { CustomerStats.groups($0, today: data?.today ?? "") },
                                 serviceColorMap: viewModel.serviceColorMap,
                                 assigneesById: data?.assigneesById ?? [:],
                                 canRecharge: canRecharge,
@@ -289,7 +290,8 @@ private struct CustomerRow: View {
 /// `AddressCustomerReservations`(상태별 예약). 바꾸면 바로 저장하고 목록을 다시 읽는다(웹과 같다).
 private struct CustomerExpandedContent: View {
     let customer: Customer
-    let groups: [CustomerStats.Group]
+    /// nil 이면 그 고객 예약을 받는 중.
+    let groups: [CustomerStats.Group]?
     let serviceColorMap: [String: String]
     let assigneesById: [Int: Assignee]
     let canRecharge: Bool
@@ -361,7 +363,7 @@ private struct CustomerExpandedContent: View {
 
     /// 예약에서 생긴 이력은 누르면 그 예약(웹 `AddressCustomerRecharge`), 나머지는 글자만.
     @ViewBuilder private func historyRow(_ entry: PointHistoryEntry, open: @escaping (Reservation) -> Void) -> some View {
-        if let id = entry.relatedReservationId, let reservation = groups.flatMap(\.items).first(where: { $0.id == id }) {
+        if let id = entry.relatedReservationId, let reservation = groups?.flatMap(\.items).first(where: { $0.id == id }) {
             Button { open(reservation) } label: { PointHistoryRow(entry: entry) }
                 .buttonStyle(.plain)
                 .accessibilityHint("예약 상세 열기")
@@ -476,11 +478,13 @@ private struct CustomerExpandedContent: View {
     // MARK: 예약
 
     @ViewBuilder private var reservations: some View {
-        if groups.isEmpty {
+        if groups == nil {
+            ProgressView().frame(maxWidth: .infinity).padding(.vertical, 8).accessibilityLabel("예약 불러오는 중")
+        } else if groups?.isEmpty == true {
             Text("등록된 데이터가 없습니다").font(.footnote).foregroundStyle(Color.textSecondary)
                 .frame(maxWidth: .infinity).padding(.vertical, 8)
         }
-        ForEach(groups) { group in
+        ForEach(groups ?? []) { group in
             VStack(alignment: .leading, spacing: 6) {
                 sectionTitle("\(group.status.label) (\(group.items.count))")
                 ForEach(group.items) { reservation in
