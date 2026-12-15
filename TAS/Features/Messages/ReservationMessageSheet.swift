@@ -117,10 +117,27 @@ struct ReservationMessageSheet: View {
         return false
     }
 
+    /// 버튼을 누른 기록일 뿐 실제로 갔는지는 모른다 — "보냈어요" 라고 단정하지 않는다(웹과 같은 문구).
+    private var marked: String { " \(kind.noticeLabel) 보냄 표시를 남겼어요." }
+
+    /// 보냄 표시를 남긴다(서버, 게스트는 기기). 실패해도 보내기는 이미 됐다 — 토스트로만 알린다.
+    /// 누를 때의 종류로 남긴다(기다리는 사이 탭을 바꿔도).
+    private func markSent(_ via: NoticeVia) {
+        let id = reservation.id, kind = kind
+        Task {
+            do {
+                try await TASService().setNoticeSent(id: id, kind: kind, via: via)
+            } catch {
+                toast = Toast(text: "보냄 표시를 저장하지 못했어요. 다시 시도해 주세요.", kind: .error)
+            }
+        }
+    }
+
     private func copy() {
         guard ensureText() else { return }
         UIPasteboard.general.string = text
-        toast = Toast(text: "복사했어요.")
+        toast = Toast(text: "복사했어요." + marked)
+        markSent(.copy)
     }
 
     private func sendSms() {
@@ -135,7 +152,8 @@ struct ReservationMessageSheet: View {
             if number.isEmpty { UIPasteboard.general.string = text }
             UIApplication.shared.open(url) { opened in
                 if opened {
-                    toast = Toast(text: number.isEmpty ? "문자 앱을 열었어요. 글을 복사해 두었으니 받는 사람을 고른 뒤 붙여 넣어 주세요." : "문자 앱을 열었어요.", kind: .info)
+                    toast = Toast(text: (number.isEmpty ? "문자 앱을 열었어요. 글을 복사해 두었으니 받는 사람을 고른 뒤 붙여 넣어 주세요." : "문자 앱을 열었어요.") + marked, kind: .info)
+                    markSent(.sms)
                 } else {
                     copyAfterSmsFailure()
                 }
@@ -147,7 +165,9 @@ struct ReservationMessageSheet: View {
         compose.body = text
         MessageComposeDelegate.shared.onFinish = { result in
             switch result {
-            case .sent: toast = Toast(text: "문자를 보냈어요.")
+            case .sent:
+                toast = Toast(text: "문자를 보냈어요." + marked)
+                markSent(.sms)
             case .failed: toast = Toast(text: "문자를 보내지 못했어요. 다시 시도해 주세요.", kind: .error)
             default: break // 사장님이 직접 닫은 것 — 따로 알리지 않는다
             }
@@ -161,14 +181,18 @@ struct ReservationMessageSheet: View {
 
     private func copyAfterSmsFailure() {
         UIPasteboard.general.string = text
-        toast = Toast(text: "이 기기는 문자를 보낼 수 없어 복사했어요. 붙여 넣어 주세요.", kind: .info)
+        toast = Toast(text: "이 기기는 문자를 보낼 수 없어 복사했어요. 붙여 넣어 주세요." + marked, kind: .info)
+        markSent(.copy)
     }
 
     private func shareKakao() {
         guard ensureText() else { return }
         let share = UIActivityViewController(activityItems: [text], applicationActivities: nil)
         share.completionWithItemsHandler = { _, completed, _, error in
-            if completed { toast = Toast(text: "공유했어요.") }
+            if completed {
+                toast = Toast(text: "공유했어요." + marked)
+                markSent(.kakao)
+            }
             else if error != nil { copyAfterShareFailure() }
         }
         presentOnTop(share)
@@ -176,7 +200,8 @@ struct ReservationMessageSheet: View {
 
     private func copyAfterShareFailure() {
         UIPasteboard.general.string = text
-        toast = Toast(text: "공유 창을 열지 못해 복사했어요. 카카오톡에 붙여 넣어 주세요.", kind: .info)
+        toast = Toast(text: "공유 창을 열지 못해 복사했어요. 카카오톡에 붙여 넣어 주세요." + marked, kind: .info)
+        markSent(.copy)
     }
 
     /// 이 창(SwiftUI 시트) 위에 UIKit 창을 띄운다 — 맨 위 화면을 찾아 그 위에.
