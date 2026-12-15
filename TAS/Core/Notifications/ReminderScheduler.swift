@@ -33,7 +33,8 @@ final class ReminderScheduler: NSObject {
     func setNoticeAlerts(_ alerts: NoticeAlerts) {
         guard alerts != noticeAlerts else { return }
         noticeAlerts = alerts
-        Task { await resync() }
+        // 캘린더가 아직 예약을 넘기기 전이면 빈 목록으로 다시 걸어 있던 알림을 지우지 않는다(불러오기가 실패한 채여도)
+        if synced { Task { await resync() } }
     }
 
     override init() {
@@ -66,26 +67,42 @@ final class ReminderScheduler: NSObject {
     func clearAll() {
         lastReservations = []
         lastCustomers = [:]
-        generation += 1 // 진행 중인 resync 가 지운 뒤에 다시 걸지 않게
-        let mine = generation
+        synced = false
+        generation += 1 // 줄에 남은 옛 resync 는 건너뛴다
         Task {
-            let ids = await center.pendingNotificationRequests().map(\.identifier).filter(Self.isMine)
-            guard mine == generation else { return } // 그사이 새 로그인의 resync 가 걸었으면 건드리지 않는다
-            center.removePendingNotificationRequests(withIdentifiers: ids)
-            // 이미 울려 알림 센터에 남은 것도 — 나간 계정의 고객 이름이 잠금 화면에 남지 않게
-            let shown = await center.deliveredNotifications().map(\.request.identifier).filter(Self.isMine)
-            center.removeDeliveredNotifications(withIdentifiers: shown)
+            // 앞 작업의 add 가 다 끝난 뒤에 지운다. 뒤에 온 새 로그인의 resync 는 이 다음에 건다
+            await serially {
+                let ids = await self.center.pendingNotificationRequests().map(\.identifier).filter(Self.isMine)
+                self.center.removePendingNotificationRequests(withIdentifiers: ids)
+                // 이미 울려 알림 센터에 남은 것도 — 나간 계정의 고객 이름이 잠금 화면에 남지 않게
+                let shown = await self.center.deliveredNotifications().map(\.request.identifier).filter(Self.isMine)
+                self.center.removeDeliveredNotifications(withIdentifiers: shown)
+            }
         }
+    }
+
+    /// resync·clearAll 을 한 줄로 돌린다 — 기다리는 자리(add 등)가 있어 겹치면 지운 뒤에 옛 add 가 늦게 들어올 수 있다.
+    private var tail: Task<Void, Never>?
+    private func serially(_ work: @escaping @MainActor () async -> Void) async {
+        let previous = tail
+        let task = Task { @MainActor in
+            await previous?.value
+            await work()
+        }
+        tail = task
+        await task.value
     }
 
     // 설정을 바꿨을 때 다시 맞추려고 마지막으로 받은 예약을 들고 있는다(캘린더가 불러올 때마다 갱신).
     private var lastReservations: [Reservation] = []
     private var lastCustomers: [Int: Customer] = [:]
+    /// 이번 로그인에서 캘린더가 예약을 한 번이라도 넘겼는지
+    private var synced = false
 
     private nonisolated static func isMine(_ id: String) -> Bool { id.hasPrefix(idPrefix) || id.hasPrefix(evePrefix) }
 
     private let center = UNUserNotificationCenter.current()
-    // resync 는 중간에 기다리는 자리가 있어 겹칠 수 있다 — 나중에 시작한 것만 끝까지 쓰게 세대 번호로 가린다.
+    // 줄에서 차례를 기다리는 동안 더 새 resync·clearAll 이 오면 옛 것은 건너뛴다(세대 번호).
     private var generation = 0
 
     /// 켜져 있는데 아직 묻지 않았으면 권한을 묻는다. 거절 상태면 false.
@@ -107,12 +124,18 @@ final class ReminderScheduler: NSObject {
     func sync(reservations: [Reservation], customers: [Int: Customer]) async {
         lastReservations = reservations
         lastCustomers = customers
+        synced = true
         await resync()
     }
 
     private func resync() async {
         generation += 1
         let mine = generation
+        await serially { await self.apply(mine) }
+    }
+
+    private func apply(_ mine: Int) async {
+        guard mine == generation else { return }
         let now = Date()
         let eves = RemindList.eveItems(lastReservations, customers: lastCustomers, alert: noticeAlerts.eve, now: now)
         let items = ReservationReminder.upcoming(lastReservations, customerNames: lastCustomers.mapValues(\.name), leadMinutes: leadMinutes,
