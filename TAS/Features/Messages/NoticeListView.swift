@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 그 날 예약 손님에게 전날 안내(`remind`)를 차례로 보내는 목록 — 웹 `NoticeListLayer`.
-/// 날짜를 받는다: 지금은 내일(전날 저녁 알림·알림 종), 12단계에서 오늘(당일 아침)도 같은 화면을 쓴다.
+/// 날짜를 받는다: 내일(전날 저녁 알림·알림 종), 오늘(당일 아침 알림)이 같은 화면을 쓴다.
 /// 예약은 캘린더가 받은 값을 본다(보냄 표시가 바뀌면 캘린더가 그 예약만 고쳐 이 목록도 따라간다).
 struct NoticeListView: View {
     let date: String
@@ -65,7 +65,10 @@ struct NoticeListView: View {
         .presentationDetents([.large])
         // 그 날의 달을 받아야 목록이 맞다(캘린더는 받은 달만 들고 있다). 게스트는 기기 전체라 바로
         .task {
-            do { try await viewModel.ensureMonths([CalendarViewModel.month(of: date)]) } catch { loadFailed = true }
+            // 그사이 캘린더가 다시 불러오기를 시작하면 취소로 끝난다 — 실패가 아니니 한 번 더 받는다
+            do { try await viewModel.ensureMonths([CalendarViewModel.month(of: date)]) } catch is CancellationError {
+                do { try await viewModel.ensureMonths([CalendarViewModel.month(of: date)]) } catch { loadFailed = true }
+            } catch { loadFailed = true }
             loaded = true
         }
     }

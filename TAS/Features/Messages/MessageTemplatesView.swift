@@ -219,7 +219,8 @@ private struct MessageTemplateCard: View {
         isSaving = true
         defer { isSaving = false }
         do {
-            session.currentStore = try await service.updateMessageTemplates(current: current, next)
+            // 문구만 바꾼다 — 그사이 저장된 안내 알림 설정을 PATCH 전 매장 값으로 되돌리지 않게
+            session.currentStore?.messageTemplates = try await service.updateMessageTemplates(current: current, next).messageTemplates
             toast = Toast(text: done)
         } catch {
             toast = Toast(text: APIError.userMessage(error, fallback: "안내 메시지 저장에 실패했습니다."), kind: .error)
