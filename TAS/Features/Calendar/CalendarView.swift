@@ -278,7 +278,7 @@ struct CalendarView: View {
                         // 시트를 상세로 바꿔 띄운다(같은 `.tasSheet(item:)` — 알림을 닫고 상세가 올라온다).
                         // 받은 달에 없는 예약(불러온 뒤 들어온 요청·다른 달)은 상세가 단건으로 받아 연다.
                         onOpen: { id in activeSheet = .detail(id) },
-                        eveAlert: session.currentStore?.noticeAlerts.eve ?? NoticeAlerts.default.eve,
+                        noticeAlerts: session.currentStore?.noticeAlerts ?? .default,
                         onOpenNoticeList: { date in activeSheet = .noticeList(date) }
                     )
                 case .mergeSuggestion:

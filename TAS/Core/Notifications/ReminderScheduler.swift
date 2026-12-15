@@ -146,7 +146,7 @@ final class ReminderScheduler: NSObject {
             (Self.evePrefix + $0.date, "전날 안내", RemindList.alertLabel($0.progress).replacingOccurrences(of: " ›", with: ""), $0.fireDate, $0.date)
         }
         let mornings = RemindList.morningItems(lastReservations, customers: lastCustomers, alert: noticeAlerts.morning, now: now).map {
-            (Self.morningPrefix + $0.date, "당일 안내", RemindList.morningLabel($0.progress.total), $0.fireDate, $0.date)
+            (Self.morningPrefix + $0.date, "당일 안내", RemindList.morningLabel($0.progress).replacingOccurrences(of: " ›", with: ""), $0.fireDate, $0.date)
         }
         let notices = eves + mornings
         let items = ReservationReminder.upcoming(lastReservations, customerNames: lastCustomers.mapValues(\.name), leadMinutes: leadMinutes,

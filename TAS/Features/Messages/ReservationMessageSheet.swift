@@ -43,8 +43,10 @@ struct ReservationMessageSheet: View {
     }
 
     private static func filled(_ kind: MessageKind, reservation: Reservation, customer: Customer?, assigneeName: String?, store: Store?) -> String {
-        MessageTemplate.fill(MessageTemplate.template(store?.messageTemplates, kind),
-                             values: MessageTemplate.values(reservation: reservation, customer: customer, assigneeName: assigneeName, store: store))
+        let template = MessageTemplate.template(store?.messageTemplates, kind)
+        // 오늘 예약에 전날 안내를 고르면 안내 목록과 같이 '내일'을 '오늘'로
+        return MessageTemplate.fill(kind == .remind ? RemindList.remindTextForDay(template, date: reservation.date, today: KST.dayKey.string(from: Date())) : template,
+                                    values: MessageTemplate.values(reservation: reservation, customer: customer, assigneeName: assigneeName, store: store))
     }
 
     private func refill() {

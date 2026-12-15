@@ -115,7 +115,7 @@ final class RemindListTests: XCTestCase {
     func testMorningTargetsAndItems() {
         let list = [
             r(1, 1, "10:00", date: "2026-12-15"),
-            r(2, 4, "11:00", date: "2026-12-15", sent: [.remind]), // 전날 안내 보냄 → 뺀다
+            r(2, 4, "11:00", date: "2026-12-15", sent: [.remind]), // 전날 안내 보냄 → 줄엔 남고 건수에선 빠진다
             r(3, 1, "09:00", date: "2026-12-15"),                  // 알림 시각에 시작 → 이미 시작
             r(4, 1, "08:30", date: "2026-12-15"),                  // 알림 전에 시작
             r(5, 2, "12:00", date: "2026-12-15"),                  // 번호 없음
@@ -125,16 +125,25 @@ final class RemindListTests: XCTestCase {
             r(9, 1, "10:00", date: "2026-12-21"),                  // 7일째(오늘 포함) 안
             r(10, 1, "10:00", date: "2026-12-22"),                 // 8일째 밖
         ]
-        XCTAssertEqual(RemindList.morningTargets(list, on: "2026-12-15", customers: customers, after: "09:00").map(\.id), [1])
-        XCTAssertEqual(RemindList.morningLabel(3), "오늘 예약 중 안내 안 한 3건")
+        XCTAssertEqual(RemindList.morningTargets(list, on: "2026-12-15", customers: customers, after: "09:00").map(\.id), [1, 2])
+        // 10:00 예약은 09:59 까지 대상, 10:00 부터 빠진다(분 단위)
+        XCTAssertEqual(RemindList.morningTargets(list, on: "2026-12-15", customers: customers, after: "09:59").map(\.id), [1, 2])
+        XCTAssertEqual(RemindList.morningTargets(list, on: "2026-12-15", customers: customers, after: "10:00").map(\.id), [2])
+        XCTAssertEqual(RemindList.morningLabel(.init(total: 3, sent: 1)), "오늘 예약 중 안내 안 한 2건, 안내 보내기 ›")
         let morning = NoticeAlert(enabled: true, time: "09:00")
         let items = RemindList.morningItems(list, customers: customers, alert: morning, now: kst("2026-12-15 07:00"))
         XCTAssertEqual(items.map(\.date), ["2026-12-15", "2026-12-16", "2026-12-21"])
         XCTAssertEqual(items.first?.fireDate, kst("2026-12-15 09:00")) // 그 날 아침
-        XCTAssertEqual(items.first?.progress, .init(total: 1, sent: 0))
+        XCTAssertEqual(items.first?.progress, .init(total: 2, sent: 1))
         // 오늘 아침이 지났으면 내일 것부터
         XCTAssertEqual(RemindList.morningItems(list, customers: customers, alert: morning, now: kst("2026-12-15 09:00")).map(\.date), ["2026-12-16", "2026-12-21"])
         XCTAssertEqual(RemindList.morningItems(list, customers: customers, alert: NoticeAlert(enabled: false, time: "09:00"), now: kst("2026-12-15 07:00")), [])
+    }
+
+    func testRemindTextForDay() {
+        let text = "[고객명]님, 내일 예약을 알려 드려요. 내일 뵐게요."
+        XCTAssertEqual(RemindList.remindTextForDay(text, date: "2026-12-15", today: "2026-12-15"), "[고객명]님, 오늘 예약을 알려 드려요. 오늘 뵐게요.")
+        XCTAssertEqual(RemindList.remindTextForDay(text, date: "2026-12-16", today: "2026-12-15"), text)
     }
 
     @MainActor func testMonthsToLoadIncludesTomorrow() {

@@ -92,8 +92,8 @@ struct NotificationCenterView: View {
     let onApplied: () async -> Void
     /// 줄을 누르면 그 예약 상세 — 시트를 바꿔 띄우는 건 부르는 쪽이 한다.
     let onOpen: (Int) -> Void
-    /// 매장의 전날 안내 알림 설정 — 시각 이후·안 보낸 내일 예약이 있으면 '전체' 칸 맨 위에 한 줄(웹 9단계).
-    let eveAlert: NoticeAlert
+    /// 매장의 안내 알림 설정 — 시각 이후·안 보낸 예약이 있으면 '전체' 칸 맨 위에 한 줄씩(당일 아침이 위, 웹 12단계).
+    let noticeAlerts: NoticeAlerts
     /// 전날 안내 목록(그 날짜)을 연다 — 시트를 바꿔 띄우는 건 부르는 쪽이 한다.
     let onOpenNoticeList: (String) -> Void
 
@@ -172,15 +172,25 @@ struct NotificationCenterView: View {
         .presentationDetents([.fraction(0.6), .large])
     }
 
-    /// 웹 `NotificationCenter` 의 '전날 안내' 칸 — "내일 예약 3건 (1건 보냄), 안내 보내기 ›".
+    /// 웹 `NotificationCenter` 의 안내 칸 — '당일 아침 안내'("오늘 예약 중 안내 안 한 2건, 안내 보내기 ›")가
+    /// '전날 안내'("내일 예약 3건 (1건 보냄), 안내 보내기 ›") 위(시작이 더 가깝다).
     @ViewBuilder private func remindSection(now: Date) -> some View {
-        let date = RemindList.addDays(KST.dayKey.string(from: now), 1)
-        let progress = RemindList.progress(RemindList.targets(reservations, on: date, customers: customersById))
-        if RemindList.shouldAlert(eveAlert, now: now, progress: progress) {
-            Section("전날 안내") {
-                Button { onOpenNoticeList(date) } label: {
-                    Text(RemindList.alertLabel(progress)).font(.tasBody.weight(.semibold)).foregroundStyle(Color.primary)
-                }
+        let today = KST.dayKey.string(from: now)
+        let morning = RemindList.progress(RemindList.morningTargets(reservations, on: today, customers: customersById, after: RemindList.clock(now)))
+        if RemindList.shouldAlert(noticeAlerts.morning, now: now, progress: morning) {
+            noticeRow("당일 아침 안내", label: RemindList.morningLabel(morning), date: today)
+        }
+        let tomorrow = RemindList.addDays(today, 1)
+        let eve = RemindList.progress(RemindList.targets(reservations, on: tomorrow, customers: customersById))
+        if RemindList.shouldAlert(noticeAlerts.eve, now: now, progress: eve) {
+            noticeRow("전날 안내", label: RemindList.alertLabel(eve), date: tomorrow)
+        }
+    }
+
+    private func noticeRow(_ title: String, label: String, date: String) -> some View {
+        Section(title) {
+            Button { onOpenNoticeList(date) } label: {
+                Text(label).font(.tasBody.weight(.semibold)).foregroundStyle(Color.primary)
             }
         }
     }

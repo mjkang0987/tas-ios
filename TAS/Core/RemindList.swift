@@ -99,19 +99,25 @@ enum RemindList {
         }
     }
 
-    /// 당일 아침 알림 대상: 그 날 안내 대상 중 전날 안내(remind)를 안 보냈고 [time] 뒤에 시작하는 예약(울릴 때 아직 시작 전).
+    /// 당일 아침 안내 대상: 그 날 `targets` 중 아직 시작 전인 것(시작 시각 > [time] 'HH:mm', 분 단위, 웹 `morningTargets`).
+    /// 10:00 예약은 09:59 까지 대상이고 10:00 부터 빠진다. 보낸 것도 남는다(보냄 표시·취소), 안 보낸 수는 `progress` 로.
     static func morningTargets(_ reservations: [Reservation], on dateKey: String, customers: [Int: Customer], after time: String) -> [Reservation] {
-        targets(reservations, on: dateKey, customers: customers).filter { $0.noticeSent?[.remind] == nil && $0.startTime > time }
+        targets(reservations, on: dateKey, customers: customers).filter { $0.startTime > time }
     }
 
-    /// 아침 알림 문구: "오늘 예약 중 안내 안 한 N건"
-    static func morningLabel(_ count: Int) -> String { "오늘 예약 중 안내 안 한 \(count)건" }
+    /// 아침 알림 종 한 줄: "오늘 예약 중 안내 안 한 2건, 안내 보내기 ›"
+    static func morningLabel(_ p: Progress) -> String { "오늘 예약 중 안내 안 한 \(p.total - p.sent)건, 안내 보내기 ›" }
 
-    /// 걸어 둘 당일 아침 알림 — 오늘부터 [days]일 치. 그 날 아침 설정 시각에 그 날 건수로, 0건인 날·이미 지난 시각은 뺀다.
+    /// 전날 안내 틀을 당일에 보낼 때: 예약 날짜가 오늘이면 '내일'을 '오늘'로(웹 `remindTextForDay`). 값을 채우기 **전** 틀에 건다.
+    static func remindTextForDay(_ text: String, date: String, today: String) -> String {
+        date == today ? text.replacingOccurrences(of: "내일", with: "오늘") : text
+    }
+
+    /// 걸어 둘 당일 아침 알림 — 오늘부터 [days]일 치. 그 날 아침 설정 시각에, 그때 시작 전이고 안 보낸 건수로. 0건인 날·이미 지난 시각은 뺀다.
     static func morningItems(_ reservations: [Reservation], customers: [Int: Customer], alert: NoticeAlert, now: Date, days: Int = 7) -> [AlertItem] {
         alertItems(alert, now: now, offsets: 0...max(0, days - 1), fireDayOffset: 0) { date in
-            let n = morningTargets(reservations, on: date, customers: customers, after: alert.time).count
-            return n > 0 ? Progress(total: n, sent: 0) : nil
+            let p = progress(morningTargets(reservations, on: date, customers: customers, after: alert.time))
+            return p.sent < p.total ? p : nil
         }
     }
 

@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 그 날 예약 손님에게 전날 안내(`remind`)를 차례로 보내는 목록 — 웹 `NoticeListLayer`.
 /// 날짜를 받는다: 내일(전날 저녁 알림·알림 종), 오늘(당일 아침 알림)이 같은 화면을 쓴다.
+/// 오늘이면 시작 전 예약만 보이고(웹 `morningTargets`), 글의 '내일'은 '오늘'로 바꿔 채운다.
 /// 예약은 캘린더가 받은 값을 본다(보냄 표시가 바뀌면 캘린더가 그 예약만 고쳐 이 목록도 따라간다).
 struct NoticeListView: View {
     let date: String
@@ -23,7 +24,11 @@ struct NoticeListView: View {
 
     var body: some View {
         let customers = viewModel.state.value?.customersById ?? [:]
-        let targets = RemindList.targets(viewModel.allReservations, on: date, customers: customers)
+        // 오늘이면 아침 알림과 같은 기준(시작한 예약은 빠진다). 열려 있는 동안엔 다시 그릴 때의 시각
+        let isToday = date == KST.dayKey.string(from: Date())
+        let targets = isToday
+            ? RemindList.morningTargets(viewModel.allReservations, on: date, customers: customers, after: RemindList.clock(Date()))
+            : RemindList.targets(viewModel.allReservations, on: date, customers: customers)
         let progress = RemindList.progress(targets)
         NavigationStack {
             ScrollView {
@@ -37,11 +42,11 @@ struct NoticeListView: View {
                         Text("**\(progress.total)건** 중 **\(progress.sent)건** 보냄")
                             .font(.tasMedium).foregroundStyle(Color.textPrimary)
                             .padding(.bottom, 6)
-                        Text("줄마다 문자나 카카오톡을 누르면 전날 안내 글이 채워져요. 문자는 휴대폰 요금제의 문자 한도를 쓰고, 한꺼번에 많이 보내면 통신사가 스팸으로 볼 수 있어요.")
+                        Text("줄마다 문자나 카카오톡을 누르면 전날 안내 글이 채워져요.\(isToday ? " 오늘 예약이라 글의 '내일'은 '오늘'로 바꿔 채워요." : "") 문자는 휴대폰 요금제의 문자 한도를 쓰고, 한꺼번에 많이 보내면 통신사가 스팸으로 볼 수 있어요.")
                             .font(.tasSmall).foregroundStyle(Color.textTertiary)
                             .padding(.bottom, 12)
                         if targets.isEmpty {
-                            Text("보낼 예약이 없어요. 전화번호가 있는 예약만 보여요(네이버 예약은 네이버가 알려요).")
+                            Text("보낼 예약이 없어요. 전화번호가 있는 예약만 보여요(네이버 예약은 네이버가 알려요).\(isToday ? " 이미 시작한 예약은 빠져요." : "")")
                                 .font(.tasSmall).foregroundStyle(Color.textSecondary)
                         } else {
                             ForEach(Array(targets.enumerated()), id: \.element.id) { index, r in
@@ -130,7 +135,9 @@ struct NoticeListView: View {
     private func sender(_ r: Reservation, customer: Customer?) -> MessageSend {
         let store = session.currentStore
         let assignee = r.assigneeId.flatMap { viewModel.state.value?.assigneesById[$0] }?.name
-        let text = MessageTemplate.fill(MessageTemplate.template(store?.messageTemplates, .remind),
+        let template = RemindList.remindTextForDay(MessageTemplate.template(store?.messageTemplates, .remind),
+                                                   date: r.date, today: KST.dayKey.string(from: Date()))
+        let text = MessageTemplate.fill(template,
                                         values: MessageTemplate.values(reservation: r, customer: customer, assigneeName: assignee, store: store))
         return MessageSend(reservationId: r.id, kind: .remind, tel: customer?.tel.trimmingCharacters(in: .whitespaces) ?? "", text: text) { toast = $0 }
     }
