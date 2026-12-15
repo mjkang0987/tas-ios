@@ -3,6 +3,7 @@ import Observation
 import UserNotifications
 
 /// 예약 알림 등록 — 알릴 예약(`ReservationReminder`)마다 로컬 알림을 걸고, 빠진 것은 지운다.
+/// 전날 안내 알림(`RemindList.eveItems`, 매장 설정 `noticeAlerts.eve`)도 여기서 같이 건다 — iOS 대기 알림 64개를 나눠 쓴다.
 /// 로컬 알림은 OS 가 정한 시각에 정확히 울린다(안드로이드처럼 따로 정확한 알람 권한이 없다).
 /// 알림을 누르면 `pendingReservationId` 에 담아 캘린더가 그 예약 상세를 연다.
 ///
@@ -14,9 +15,39 @@ import UserNotifications
 final class ReminderScheduler: NSObject {
     static let shared = ReminderScheduler()
 
-    private static let idPrefix = "reservation-reminder-"
+    nonisolated private static let idPrefix = "reservation-reminder-"
     private static let leadKey = "reminderLeadMinutes"
     nonisolated static let reservationIdKey = "reservationId"
+    nonisolated private static let evePrefix = "notice-eve-"
+    nonisolated private static let eveHintSeenKey = "noticeEveHintSeen"
+    nonisolated static let noticeDateKey = "noticeDate"
+    /// iOS 앱당 대기 알림 한도
+    private static let pendingLimit = 64
+
+    /// 전날 안내 알림을 눌러 열 목록 날짜("YYYY-MM-DD") — 캘린더가 목록을 연 뒤 비운다.
+    var pendingNoticeDate: String?
+
+    /// 매장 설정의 안내 알림 — 매장을 불러오거나 설정을 바꾸면 `setNoticeAlerts`.
+    private(set) var noticeAlerts: NoticeAlerts = .default
+
+    func setNoticeAlerts(_ alerts: NoticeAlerts) {
+        guard alerts != noticeAlerts else { return }
+        noticeAlerts = alerts
+        Task { await resync() }
+    }
+
+    override init() {
+        super.init()
+        // 보냄 표시가 바뀌면 그 날 건수를 다시 센다(다 보낸 날은 알림을 지운다)
+        NotificationCenter.default.addObserver(forName: .reservationNoticeChanged, object: nil, queue: .main) { [weak self] note in
+            guard let change = note.noticeChange else { return }
+            MainActor.assumeIsolated {
+                guard let self, self.lastReservations.contains(where: { $0.id == change.id }) else { return }
+                self.lastReservations.applyNotice(change)
+                Task { await self.resync() }
+            }
+        }
+    }
 
     /// 알림을 눌러 열 예약 — 캘린더가 상세를 연 뒤 비운다.
     var pendingReservationId: Int?
@@ -34,22 +65,24 @@ final class ReminderScheduler: NSObject {
     /// 로그아웃·게스트 데이터 삭제 — 없어진 예약의 알림이 울리지 않게 모두 지운다.
     func clearAll() {
         lastReservations = []
-        lastNames = [:]
+        lastCustomers = [:]
         generation += 1 // 진행 중인 resync 가 지운 뒤에 다시 걸지 않게
         let mine = generation
         Task {
-            let ids = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(Self.idPrefix) }
+            let ids = await center.pendingNotificationRequests().map(\.identifier).filter(Self.isMine)
             guard mine == generation else { return } // 그사이 새 로그인의 resync 가 걸었으면 건드리지 않는다
             center.removePendingNotificationRequests(withIdentifiers: ids)
             // 이미 울려 알림 센터에 남은 것도 — 나간 계정의 고객 이름이 잠금 화면에 남지 않게
-            let shown = await center.deliveredNotifications().map(\.request.identifier).filter { $0.hasPrefix(Self.idPrefix) }
+            let shown = await center.deliveredNotifications().map(\.request.identifier).filter(Self.isMine)
             center.removeDeliveredNotifications(withIdentifiers: shown)
         }
     }
 
     // 설정을 바꿨을 때 다시 맞추려고 마지막으로 받은 예약을 들고 있는다(캘린더가 불러올 때마다 갱신).
     private var lastReservations: [Reservation] = []
-    private var lastNames: [Int: String] = [:]
+    private var lastCustomers: [Int: Customer] = [:]
+
+    private nonisolated static func isMine(_ id: String) -> Bool { id.hasPrefix(idPrefix) || id.hasPrefix(evePrefix) }
 
     private let center = UNUserNotificationCenter.current()
     // resync 는 중간에 기다리는 자리가 있어 겹칠 수 있다 — 나중에 시작한 것만 끝까지 쓰게 세대 번호로 가린다.
@@ -58,7 +91,7 @@ final class ReminderScheduler: NSObject {
     /// 켜져 있는데 아직 묻지 않았으면 권한을 묻는다. 거절 상태면 false.
     @discardableResult
     func requestAuthorizationIfNeeded() async -> Bool {
-        guard leadMinutes > 0 else { return true }
+        guard leadMinutes > 0 || noticeAlerts.eve.enabled else { return true }
         let settings = await center.notificationSettings()
         switch settings.authorizationStatus {
         case .notDetermined:
@@ -71,20 +104,37 @@ final class ReminderScheduler: NSObject {
     }
 
     /// 지금 예약에 맞춰 알림을 다시 건다. 캘린더가 예약을 불러올 때마다(추가·변경·취소 뒤 reload 포함) 부른다.
-    func sync(reservations: [Reservation], customerNames: [Int: String]) async {
+    func sync(reservations: [Reservation], customers: [Int: Customer]) async {
         lastReservations = reservations
-        lastNames = customerNames
+        lastCustomers = customers
         await resync()
     }
 
     private func resync() async {
         generation += 1
         let mine = generation
-        let items = ReservationReminder.upcoming(lastReservations, customerNames: lastNames, leadMinutes: leadMinutes, now: Date())
-        let keep = Set(items.map { Self.idPrefix + String($0.reservationId) })
-        let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(Self.idPrefix) }
+        let now = Date()
+        let eves = RemindList.eveItems(lastReservations, customers: lastCustomers, alert: noticeAlerts.eve, now: now)
+        let items = ReservationReminder.upcoming(lastReservations, customerNames: lastCustomers.mapValues(\.name), leadMinutes: leadMinutes,
+                                                 now: now, limit: Self.pendingLimit - eves.count)
+        let keep = Set(items.map { Self.idPrefix + String($0.reservationId) } + eves.map { Self.evePrefix + $0.date })
+        let pending = await center.pendingNotificationRequests().map(\.identifier).filter(Self.isMine)
+        // 한 번이라도 뜬 전날 알림이 있으면 "설정에서 끌 수 있어요" 는 이제 안 붙인다
+        if await center.deliveredNotifications().contains(where: { $0.request.identifier.hasPrefix(Self.evePrefix) }) {
+            UserDefaults.standard.set(true, forKey: Self.eveHintSeenKey)
+        }
         guard mine == generation else { return } // 그사이 더 새 resync(또는 clearAll)가 시작됐다
         center.removePendingNotificationRequests(withIdentifiers: pending.filter { !keep.contains($0) })
+        let hint = UserDefaults.standard.bool(forKey: Self.eveHintSeenKey) ? "" : "\n설정에서 끌 수 있어요"
+        for eve in eves {
+            guard mine == generation else { return }
+            let content = UNMutableNotificationContent()
+            content.title = "전날 안내"
+            content.body = RemindList.alertLabel(eve.progress).replacingOccurrences(of: " ›", with: "") + hint
+            content.sound = .default
+            content.userInfo = [Self.noticeDateKey: eve.date]
+            try? await center.add(UNNotificationRequest(identifier: Self.evePrefix + eve.date, content: content, trigger: Self.trigger(eve.fireDate)))
+        }
         for item in items {
             guard mine == generation else { return }
             let content = UNMutableNotificationContent()
@@ -92,12 +142,15 @@ final class ReminderScheduler: NSObject {
             content.body = item.body
             content.sound = .default
             content.userInfo = [Self.reservationIdKey: item.reservationId]
-            var components = KST.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: item.fireDate)
-            components.timeZone = KST.timeZone // 기기 시간대와 달라도 매장 시각에 울린다
-            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
             // 같은 식별자는 덮어쓴다 — 시각이 바뀐 예약도 새 시각으로 바뀐다
-            try? await center.add(UNNotificationRequest(identifier: Self.idPrefix + String(item.reservationId), content: content, trigger: trigger))
+            try? await center.add(UNNotificationRequest(identifier: Self.idPrefix + String(item.reservationId), content: content, trigger: Self.trigger(item.fireDate)))
         }
+    }
+
+    private static func trigger(_ date: Date) -> UNCalendarNotificationTrigger {
+        var components = KST.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        components.timeZone = KST.timeZone // 기기 시간대와 달라도 매장 시각에 울린다
+        return UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
     }
 }
 
@@ -110,12 +163,17 @@ extension ReminderScheduler: UNUserNotificationCenterDelegate {
         [.banner, .sound, .list]
     }
 
-    /// 알림을 누르면 그 예약 상세로.
+    /// 알림을 누르면 그 예약 상세로, 전날 안내 알림은 그 날 목록으로.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        guard let id = response.notification.request.content.userInfo[Self.reservationIdKey] as? Int else { return }
-        await MainActor.run { self.pendingReservationId = id }
+        let info = response.notification.request.content.userInfo
+        if let date = info[Self.noticeDateKey] as? String {
+            UserDefaults.standard.set(true, forKey: Self.eveHintSeenKey)
+            await MainActor.run { self.pendingNoticeDate = date }
+        } else if let id = info[Self.reservationIdKey] as? Int {
+            await MainActor.run { self.pendingReservationId = id }
+        }
     }
 }

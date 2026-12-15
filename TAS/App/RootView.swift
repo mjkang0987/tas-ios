@@ -91,6 +91,7 @@ struct MainTabView: View {
     /// 웹 localStorage `aside-visible` 처럼 접은 상태를 기억한다
     @AppStorage("aside-visible") private var asideVisible = true
     @Environment(ReminderScheduler.self) private var reminders
+    @Environment(SessionStore.self) private var session
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var isWide: Bool { sizeClass == .regular }
@@ -146,6 +147,14 @@ struct MainTabView: View {
         // 예약 알림을 눌러 들어오면 캘린더 탭으로 — 상세는 캘린더가 연다
         .onChange(of: reminders.pendingReservationId) { _, id in
             if id != nil { destination = .calendar }
+        }
+        // 전날 안내 알림도 캘린더 탭으로 — 목록은 캘린더가 연다
+        .onChange(of: reminders.pendingNoticeDate, initial: true) { _, date in
+            if date != nil { destination = .calendar }
+        }
+        // 매장의 전날 안내 알림 설정 → 알림을 다시 건다(설정 변경·다른 기기에서 바꾼 값 모두)
+        .onChange(of: session.currentStore?.noticeAlerts, initial: true) { _, alerts in
+            reminders.setNoticeAlerts(alerts ?? .default)
         }
     }
 
