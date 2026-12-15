@@ -597,6 +597,19 @@ struct TASService {
         return updated
     }
 
+    /// 안내 알림 저장 — PATCH /api/store `{noticeAlerts}`(오너만, 두 칸을 통째로 덮어쓴다).
+    @discardableResult
+    func updateNoticeAlerts(current: Store, _ alerts: NoticeAlerts) async throws -> Store {
+        if guest.isActive { return guest.updateNoticeAlerts(alerts) }
+        struct Body: Encodable { let noticeAlerts: NoticeAlerts }
+        struct PatchResponse: Decodable { let error: String? }
+        let resp: PatchResponse = try await client.patch("api/store", body: Body(noticeAlerts: alerts))
+        if let error = resp.error { throw APIError.server(status: 400, message: error) }
+        var updated = current
+        updated.noticeAlerts = alerts
+        return updated
+    }
+
     // MARK: - 온라인 예약 설정 — PATCH /api/store (bookingSlug + bookingSettings)
 
     /// 공개 예약 페이지는 서버가 호스팅하므로 게스트(로컬)에선 설정할 것이 없다.

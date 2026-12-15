@@ -43,6 +43,7 @@
 		259F64C4805F0AD9DC9621CE /* FilterChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FC21CB6C2888D62B0248663 /* FilterChip.swift */; };
 		27C23799DD44BFD5512ECD84 /* chair-purple.png in Resources */ = {isa = PBXBuildFile; fileRef = BBB05BDAA690E17246FA3E5B /* chair-purple.png */; };
 		292E1419660200C8F69AE9E7 /* MessageTemplatesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87BA4236A4944AEB3861132A /* MessageTemplatesView.swift */; };
+		29CCACF32A57EE1BB1AF6746 /* RemindListTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C8CEC99EB496C2815EEB2F8 /* RemindListTests.swift */; };
 		2A7BECC23C689BF80FA68EB0 /* Notice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DDACAFEA7844A1E0F6817B5 /* Notice.swift */; };
 		2BD49D8FCA798CAADA6F481F /* CustomerDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C962E4F20D8566F76883BB7F /* CustomerDetailView.swift */; };
 		2C8561EC8216772DDBFE9EE7 /* CouponDecodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BA3D186ED7933CC3D3B0F66 /* CouponDecodingTests.swift */; };
@@ -83,6 +84,7 @@
 		5C722F998F53A57402965417 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13F5BEA61DD380BA72ABE012 /* LoginView.swift */; };
 		647C2355C521BD595077EBE5 /* Color+Hex.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCF5F2C4E2A9CF15FB170D7B /* Color+Hex.swift */; };
 		648AA73983370B5BA9726FC0 /* CustomerStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6DA9456A6095443D5C4D36 /* CustomerStatsTests.swift */; };
+		672A80AAE814716703193499 /* RemindList.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD4590EB0036157BF4277FA /* RemindList.swift */; };
 		6770D62031D521ADACEDD113 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38BD50E7ED486AE0EF89388F /* RootView.swift */; };
 		6CE7531247DC2E77D4E138A6 /* NameSortTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93EE5F6FCD8758D6355E9E30 /* NameSortTests.swift */; };
 		6D24C8F083ABC2D9A5E0B930 /* TelLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DFC031F031A2C7743D8AA0E /* TelLink.swift */; };
@@ -122,6 +124,7 @@
 		AAFE2E14ECABA89290E06D8A /* GuestSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 123F28534A5A014DF55B772B /* GuestSnapshot.swift */; };
 		AF217390F1559CA9F07C87C0 /* ReservationCreateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AC837C1A5663DE0346A608D /* ReservationCreateView.swift */; };
 		AF35F4514F0C6E9E94AD274B /* ColorAccents.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5BA520F00C877334F1E45F /* ColorAccents.swift */; };
+		B0C98B63C7D8E08CFAA78BB2 /* NoticeListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3D241ADE5D1FFFFAD9E9B3F /* NoticeListView.swift */; };
 		B4D17F31CBC616F6AF76B5DF /* PointRechargeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FD92F31E6695D62BCBA3C13 /* PointRechargeView.swift */; };
 		B77A150735765FE3CD9F58EC /* ServiceChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EC7DE2820F9B8CCE8CA448D /* ServiceChip.swift */; };
 		B7AD7386CC658B5C77C9FD9F /* ReservationHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A1E6E96BC207F687A481FF1 /* ReservationHistoryView.swift */; };
@@ -249,6 +252,7 @@
 		69AFD8F98987BF68E1DD6DB8 /* ReservationDiffTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReservationDiffTests.swift; sourceTree = "<group>"; };
 		6B71C7A5CA9DB9CEBC6387C1 /* Chosung.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chosung.swift; sourceTree = "<group>"; };
 		6BA3D186ED7933CC3D3B0F66 /* CouponDecodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CouponDecodingTests.swift; sourceTree = "<group>"; };
+		6C8CEC99EB496C2815EEB2F8 /* RemindListTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindListTests.swift; sourceTree = "<group>"; };
 		6E68D54449A4BD8C0297045F /* PointSettingsEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointSettingsEditView.swift; sourceTree = "<group>"; };
 		6E6A3CACE17ED28BF2DFE290 /* CustomersViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomersViewModel.swift; sourceTree = "<group>"; };
 		7116065DD27F67F4639D0F61 /* SearchHighlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchHighlight.swift; sourceTree = "<group>"; };
@@ -294,6 +298,7 @@
 		AC8EA856083CD6EE9C9D5250 /* ReservationPaymentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReservationPaymentView.swift; sourceTree = "<group>"; };
 		AE25BD9C6BC2C011F0A8BF3B /* Coupon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Coupon.swift; sourceTree = "<group>"; };
 		B331F6FA4115DF71589C5D3F /* WrapLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WrapLayout.swift; sourceTree = "<group>"; };
+		B3D241ADE5D1FFFFAD9E9B3F /* NoticeListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoticeListView.swift; sourceTree = "<group>"; };
 		B7FA9768D1E4C8C482543D56 /* ReservationCreateRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReservationCreateRulesTests.swift; sourceTree = "<group>"; };
 		BA3DF5093A72A7E4625DB310 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		BB1C6F0A9C0D34DBA598E6CA /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
@@ -338,6 +343,7 @@
 		E57DE55BC32AC382DF8BAD5E /* NoticesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoticesView.swift; sourceTree = "<group>"; };
 		E70C9276061F632F9FB408D3 /* AccountModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountModelsTests.swift; sourceTree = "<group>"; };
 		E73D33EC3CF4F199705D6737 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		EBD4590EB0036157BF4277FA /* RemindList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindList.swift; sourceTree = "<group>"; };
 		EBEA56189BC0D40AC67F0150 /* BookingRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookingRequest.swift; sourceTree = "<group>"; };
 		EE1FC3B13F3CDB07E35F7E04 /* CustomerSaveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomerSaveTests.swift; sourceTree = "<group>"; };
 		F00E26774B2A78180AADAAFD /* DayColumnsTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayColumnsTimelineView.swift; sourceTree = "<group>"; };
@@ -375,6 +381,7 @@
 				63A7021216C257BC7D810457 /* NameSort.swift */,
 				1219FF13C457EFEDF0944B38 /* NaverSync.swift */,
 				C35B233C8966E45F530E48D9 /* PointMath.swift */,
+				EBD4590EB0036157BF4277FA /* RemindList.swift */,
 				C8F32DDB54C8E8C51C67E054 /* ReservationDiff.swift */,
 				0D5111A10AA59B3865CBEAF5 /* ReservationOverlap.swift */,
 				8A619A7CC9188F9D0E1395A7 /* ReservationReminder.swift */,
@@ -567,6 +574,7 @@
 				26934AF8F7CB34F5FE2C508E /* NoticeTests.swift */,
 				340111E07CA667E86FB1FCDE /* PointLedgerTests.swift */,
 				56D04C70208D730C54D4914D /* PointMathTests.swift */,
+				6C8CEC99EB496C2815EEB2F8 /* RemindListTests.swift */,
 				B7FA9768D1E4C8C482543D56 /* ReservationCreateRulesTests.swift */,
 				69AFD8F98987BF68E1DD6DB8 /* ReservationDiffTests.swift */,
 				5B1F15E1A1E8180A342C3566 /* ReservationOverlapTests.swift */,
@@ -601,6 +609,7 @@
 			isa = PBXGroup;
 			children = (
 				87BA4236A4944AEB3861132A /* MessageTemplatesView.swift */,
+				B3D241ADE5D1FFFFAD9E9B3F /* NoticeListView.swift */,
 				5002EC3A108CF041EE738389 /* ReservationMessageSheet.swift */,
 			);
 			path = Messages;
@@ -891,6 +900,7 @@
 				8C0132640D8E321F1CC9334D /* NoticeTests.swift in Sources */,
 				F4647F5BF3A3FF884EA2122A /* PointLedgerTests.swift in Sources */,
 				0225CD49781CE424484FAEB6 /* PointMathTests.swift in Sources */,
+				29CCACF32A57EE1BB1AF6746 /* RemindListTests.swift in Sources */,
 				51B5960E20D3CA71FFB4A55E /* ReservationCreateRulesTests.swift in Sources */,
 				A1481272E77FC5895BAABE91 /* ReservationDiffTests.swift in Sources */,
 				D8959835934F4F15BC75F99D /* ReservationOverlapTests.swift in Sources */,
@@ -977,6 +987,7 @@
 				06B89183D9C679E9E5D104E5 /* NaverSync.swift in Sources */,
 				2A7BECC23C689BF80FA68EB0 /* Notice.swift in Sources */,
 				18C3297E19520DAE0FDC11BD /* NoticeFormView.swift in Sources */,
+				B0C98B63C7D8E08CFAA78BB2 /* NoticeListView.swift in Sources */,
 				C533A105D86C956995EB2C09 /* NoticeSent.swift in Sources */,
 				9628E95DFC090B9E59449D5C /* NoticesView.swift in Sources */,
 				906F2A283C1062468498F1B9 /* NotificationCenterView.swift in Sources */,
@@ -986,6 +997,7 @@
 				4E3E07943311225E12744298 /* PointMath.swift in Sources */,
 				B4D17F31CBC616F6AF76B5DF /* PointRechargeView.swift in Sources */,
 				EBEB839589247392AFCD122C /* PointSettingsEditView.swift in Sources */,
+				672A80AAE814716703193499 /* RemindList.swift in Sources */,
 				471915589129021F8D1C4F41 /* ReminderScheduler.swift in Sources */,
 				311977C4889E76FC21C1E8F5 /* Reservation.swift in Sources */,
 				AF217390F1559CA9F07C87C0 /* ReservationCreateView.swift in Sources */,
