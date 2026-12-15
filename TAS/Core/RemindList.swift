@@ -43,7 +43,7 @@ enum RemindList {
     static func targets(_ reservations: [Reservation], on dateKey: String, customers: [Int: Customer]) -> [Reservation] {
         reservations
             .filter { r in
-                guard r.date == dateKey, (r.status ?? .active) == .active, r.naverBookingId == nil,
+                guard r.date == dateKey, (r.status ?? .active) == .active, (r.naverBookingId ?? "").isEmpty,
                       let customer = customers[r.customerId], customer.deleted != true else { return false }
                 return customer.tel.contains { $0.isASCII && $0.isNumber }
             }
