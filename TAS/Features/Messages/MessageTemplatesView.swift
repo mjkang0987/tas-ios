@@ -58,12 +58,12 @@ private struct NoticeAlertsCard: View {
                     let alert = alerts[keyPath: row.key]
                     VStack(alignment: .leading, spacing: 6) {
                         Toggle(row.label, isOn: Binding(get: { alert.enabled }, set: { on in
-                            save(row.key, NoticeAlert(enabled: on, time: alert.time), done: "\(row.label)을 \(on ? "켰어요" : "껐어요").")
+                            Task { await save(row.key, done: "\(row.label)을 \(on ? "켰어요" : "껐어요").") { $0.enabled = on } }
                         }))
                         .font(.tasBody.weight(.semibold))
                         .tint(Color.accentColor)
                         AlertTimePicker(time: alert.time, label: "\(row.label) 시각") { time in
-                            save(row.key, NoticeAlert(enabled: alert.enabled, time: time), done: "\(row.label) 시각을 \(time)로 바꿨어요.")
+                            await save(row.key, done: "\(row.label) 시각을 \(time)로 바꿨어요.") { $0.time = time }
                         }
                         .disabled(!alert.enabled)
                         Text(row.hint).font(.tasSmall).foregroundStyle(Color.textTertiary)
@@ -91,20 +91,26 @@ private struct NoticeAlertsCard: View {
         }
     }
 
-    private func save(_ key: WritableKeyPath<NoticeAlerts, NoticeAlert>, _ value: NoticeAlert, done: String) {
-        guard let current = session.currentStore, current.noticeAlerts[keyPath: key] != value else { return }
+    /// 지금 저장된 값에서 한 칸만 바꿔 저장한다(두 칸을 통째로 보낸다). 저장했으면 true.
+    /// 저장 중이면 받지 않는다 — 겹치면 늦게 온 PATCH 가 먼저 바꾼 칸을 덮는다.
+    @discardableResult
+    private func save(_ key: WritableKeyPath<NoticeAlerts, NoticeAlert>, done: String, _ change: (inout NoticeAlert) -> Void) async -> Bool {
+        guard !isSaving, let current = session.currentStore else { return false }
         var next = current.noticeAlerts
-        next[keyPath: key] = value
+        change(&next[keyPath: key])
+        guard next != current.noticeAlerts else { return true }
         isSaving = true
-        Task {
-            defer { isSaving = false }
-            do {
-                session.currentStore = try await service.updateNoticeAlerts(current: current, next)
-                toast = Toast(text: done)
-                if value.enabled { notificationsDenied = !(await reminders.requestAuthorizationIfNeeded()) }
-            } catch {
-                toast = Toast(text: APIError.userMessage(error, fallback: "안내 알림 저장에 실패했습니다."), kind: .error)
-            }
+        defer { isSaving = false }
+        do {
+            try await service.updateNoticeAlerts(current: current, next)
+            // 기다리는 사이 다른 카드(문구 틀)가 매장을 바꿨을 수 있다 — 이 칸만 고친다
+            session.currentStore?.noticeAlerts = next
+            toast = Toast(text: done)
+            if next[keyPath: key].enabled { notificationsDenied = !(await reminders.requestAuthorizationIfNeeded()) }
+            return true
+        } catch {
+            toast = Toast(text: APIError.userMessage(error, fallback: "안내 알림 저장에 실패했습니다."), kind: .error)
+            return false
         }
     }
 }
@@ -113,7 +119,8 @@ private struct NoticeAlertsCard: View {
 private struct AlertTimePicker: View {
     let time: String
     let label: String
-    let onCommit: (String) -> Void
+    /// 저장했으면 true. 못 했으면 칸을 저장된 시각으로 되돌린다.
+    let onCommit: (String) async -> Bool
     @State private var draft = Date()
 
     private static func date(_ time: String) -> Date {
@@ -132,7 +139,7 @@ private struct AlertTimePicker: View {
                 guard picked != time else { return }
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled else { return }
-                onCommit(picked)
+                if !(await onCommit(picked)) { draft = Self.date(time) }
             }
     }
 }
