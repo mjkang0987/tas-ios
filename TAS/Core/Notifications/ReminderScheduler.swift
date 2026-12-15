@@ -187,16 +187,23 @@ extension ReminderScheduler: UNUserNotificationCenterDelegate {
     }
 
     /// 알림을 누르면 그 예약 상세로, 전날 안내 알림은 그 날 목록으로.
+    /// async 판은 메인 밖에서 끝나 UIKit 이 "Call must be made on main thread" 로 앱을 죽인다 — 완료는 메인에서 부른다.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping @Sendable () -> Void
+    ) {
         let info = response.notification.request.content.userInfo
-        if let date = info[Self.noticeDateKey] as? String {
-            UserDefaults.standard.set(true, forKey: Self.eveHintSeenKey)
-            await MainActor.run { self.pendingNoticeDate = date }
-        } else if let id = info[Self.reservationIdKey] as? Int {
-            await MainActor.run { self.pendingReservationId = id }
+        let date = info[Self.noticeDateKey] as? String
+        let id = info[Self.reservationIdKey] as? Int
+        if date != nil { UserDefaults.standard.set(true, forKey: Self.eveHintSeenKey) }
+        Task { @MainActor in
+            if let date {
+                self.pendingNoticeDate = date
+            } else if let id {
+                self.pendingReservationId = id
+            }
+            completionHandler()
         }
     }
 }
