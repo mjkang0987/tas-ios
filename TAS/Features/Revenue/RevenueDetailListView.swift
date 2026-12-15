@@ -42,7 +42,7 @@ struct RevenueDetailListView: View {
                     Button("닫기") { dismiss() }
                 }
             }
-            .sheet(item: $route) { route in
+            .tasSheet(item: $route) { route in
                 if let data = viewModel.detailData {
                     DetailSheet(route: route, data: data, reload: onChanged)
                 }

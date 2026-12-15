@@ -35,7 +35,7 @@ struct CustomersView: View {
                 AddPillButton(title: "고객") { activeSheet = .create }
                     .disabled(viewModel.state.value == nil)
             }
-            .sheet(item: $activeSheet) { sheet in
+            .tasSheet(item: $activeSheet) { sheet in
                 switch sheet {
                 case .detail(let route):
                     if let data = viewModel.detailData {
@@ -340,7 +340,7 @@ private struct CustomerExpandedContent: View {
         }
         .disabled(isSaving)
         .padding(.bottom, 4)
-        .sheet(isPresented: $showsAllHistories, onDismiss: {
+        .tasSheet(isPresented: $showsAllHistories, onDismiss: {
             if let reservation = pendingReservation {
                 pendingReservation = nil
                 onReservationTap(reservation)

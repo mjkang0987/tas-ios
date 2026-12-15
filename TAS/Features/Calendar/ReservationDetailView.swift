@@ -157,12 +157,12 @@ struct ReservationDetailView: View {
                 guard let kind = MessageTemplate.kindForChange(before: before, after: reservation) else { return }
                 offer(kind)
             }
-            .sheet(item: $messageTarget) { target in
+            .tasSheet(item: $messageTarget) { target in
                 ReservationMessageSheet(reservation: reservation, customer: customer, assigneeName: assignee?.name,
                                         initialKind: target.kind, store: session.currentStore)
                     .environment(session)
             }
-            .sheet(isPresented: $showPayment) {
+            .tasSheet(isPresented: $showPayment) {
                 ReservationPaymentView(
                     reservation: reservation,
                     customer: customer,

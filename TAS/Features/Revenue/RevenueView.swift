@@ -625,7 +625,7 @@ struct RevenueView: View {
         // 않아 앱을 껐다 켜야 복구된다. 다른 탭 루트 둘과 같이 당겨서 새로고침을 연다.
         .refreshable { await viewModel.load() }
         .tabHeader("매출")
-        .sheet(item: $detailKey) { key in
+        .tasSheet(item: $detailKey) { key in
             RevenueDetailListView(
                 key: key,
                 viewModel: viewModel,
@@ -834,7 +834,7 @@ struct RevenueView: View {
         }
         .padding(12)
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.borderLine))
-        .sheet(item: $route) { route in
+        .tasSheet(item: $route) { route in
             if let data = viewModel.detailData {
                 DetailSheet(route: route, data: data, reload: { await viewModel.load() })
             }

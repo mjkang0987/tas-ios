@@ -46,7 +46,7 @@ struct AccountView: View {
         .toast($toast)
         .navigationTitle("계정 관리")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $showDelete) {
+        .tasSheet(isPresented: $showDelete) {
             AccountDeleteView(isOwner: session.user?.role == .owner)
                 .environment(session)
         }

@@ -132,7 +132,7 @@ struct NotificationCenterView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("닫기") { dismiss() } }
             }
             .toast($toast)
-            .sheet(item: $messageTarget) { target in
+            .tasSheet(item: $messageTarget) { target in
                 if let reservation = reservations.first(where: { $0.id == target.reservationId })
                     ?? lookedUp.flatMap({ $0.id == target.reservationId ? $0 : nil }) {
                     ReservationMessageSheet(reservation: reservation, customer: customersById[reservation.customerId],

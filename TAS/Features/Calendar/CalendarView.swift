@@ -256,7 +256,7 @@ struct CalendarView: View {
             // 머리는 화면 안에 그린다(웹 `Header` 세 줄) — iOS 26 툴바는 버튼을 유리 알약에 담고 좁으면 ⋯ 로 접어 웹과 달라진다
             .toolbar(.hidden, for: .navigationBar)
             // 다른 시트가 닫히면 기다리던 병합 추천을 띄운다
-            .sheet(item: $activeSheet, onDismiss: syncMergeSheet) { sheet in
+            .tasSheet(item: $activeSheet, onDismiss: syncMergeSheet) { sheet in
                 switch sheet {
                 case .detail(let id):
                     if let data = viewModel.detailData {
@@ -273,7 +273,7 @@ struct CalendarView: View {
                         customersById: viewModel.state.value?.customersById ?? [:],
                         assigneesById: viewModel.state.value?.assigneesById ?? [:],
                         onApplied: { await viewModel.reload() },
-                        // 시트를 상세로 바꿔 띄운다(같은 `.sheet(item:)` — 알림을 닫고 상세가 올라온다).
+                        // 시트를 상세로 바꿔 띄운다(같은 `.tasSheet(item:)` — 알림을 닫고 상세가 올라온다).
                         // 받은 달에 없는 예약(불러온 뒤 들어온 요청·다른 달)은 상세가 단건으로 받아 연다.
                         onOpen: { id in activeSheet = .detail(id) }
                     )

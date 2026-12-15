@@ -34,12 +34,12 @@ struct PointManageView: View {
         .navigationTitle("적립금 관리")
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
-        .sheet(item: $route) { route in
+        .tasSheet(item: $route) { route in
             if let data = viewModel.detailData {
                 DetailSheet(route: route, data: data, reload: { await viewModel.load() })
             }
         }
-        .sheet(isPresented: $showSettings) { PointSettingsEditView().environment(session) }
+        .tasSheet(isPresented: $showSettings) { PointSettingsEditView().environment(session) }
     }
 
     private func save(_ updated: Customer) async throws {

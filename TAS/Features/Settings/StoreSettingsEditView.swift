@@ -87,7 +87,7 @@ struct StoreSettingsEditView: View {
             }
             .onAppear(perform: setup)
             .toast($toast)
-            .sheet(isPresented: $showHours) {
+            .tasSheet(isPresented: $showHours) {
                 StoreHoursEditView(onSaved: { toast = Toast(text: $0) }).environment(session)
             }
         }

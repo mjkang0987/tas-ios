@@ -100,3 +100,28 @@ extension View {
         frame(maxWidth: ReadableWidth.max).frame(maxWidth: .infinity)
     }
 }
+
+// MARK: - 시트 모서리
+
+/// 시트 위쪽 모서리 — 웹 --modal-radius-mobile(12px)·안드로이드 `TasShapes.SheetTop`(12dp) 과 같은 값.
+/// iOS 기본값은 이보다 훨씬 둥글어 위쪽 제목·버튼 끝을 가린다(지시자 2026-12-15).
+enum SheetStyle {
+    static let cornerRadius: CGFloat = 12
+}
+
+extension View {
+    /// `.sheet` 대신 쓴다 — 띄우는 내용에 공용 모서리를 붙인다. 새 시트도 이것으로 띄울 것.
+    func tasSheet<Content: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil,
+                                 @ViewBuilder content: @escaping () -> Content) -> some View {
+        sheet(isPresented: isPresented, onDismiss: onDismiss) {
+            content().presentationCornerRadius(SheetStyle.cornerRadius)
+        }
+    }
+
+    func tasSheet<Item: Identifiable, Content: View>(item: Binding<Item?>, onDismiss: (() -> Void)? = nil,
+                                                     @ViewBuilder content: @escaping (Item) -> Content) -> some View {
+        sheet(item: item, onDismiss: onDismiss) {
+            content($0).presentationCornerRadius(SheetStyle.cornerRadius)
+        }
+    }
+}

@@ -161,7 +161,7 @@ struct MembershipsView: View {
                 }
             }
         }
-        .sheet(item: $activeSheet) { sheet in
+        .tasSheet(item: $activeSheet) { sheet in
             switch sheet {
             case .create:
                 MembershipFormView { await viewModel.save($0, isNew: true) }

@@ -178,7 +178,7 @@ struct DetailSheet: View {
                 guard fetched.reservation?.id == change.id else { return }
                 fetched.reservation?.noticeSent = change.noticeSent
             }
-            .sheet(item: $next) { nextRoute in
+            .tasSheet(item: $next) { nextRoute in
                 DetailSheet(route: nextRoute, data: data, reload: reload, parent: route, onEditSaved: { editSaves += 1 })
             }
     }
