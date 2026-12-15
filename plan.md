@@ -9,6 +9,26 @@
 
 ---
 
+## 🟡 전날 안내 알림·목록 (`claude/notify11-eve-alert`, 0.46.0)
+- 요구(PM 2026-12-15): 무료 예약 안내 **11단계**. 웹 9단계(mjkang0987/tas#363, 0.78.0)와 같은 규칙·문구로 iOS 에 설정·목록·로컬 알림. 12단계(당일 아침)가 목록·설정을 재사용.
+- 계약(웹, 읽기만): `GET/PATCH /api/store` 의 `noticeAlerts = {eve:{enabled,time:"HH:mm"}, morning:{…}}`. null·깨진 칸 = 처음 값(켜짐 18:00 / 09:00). PATCH 는 오너만·두 칸 모두 유효해야(통째로 덮어씀).
+  대상 규칙 `remindList.ts`: 그 날 active · 전화번호 숫자 있음 · 네이버 아님 · 고객 있음·지운 고객 아님, 시작 시각→id 순. 보냄 = `noticeSent.remind`.
+- 구현
+  - 순수 규칙 `Core/RemindList.swift`: `NoticeAlert(s)`(처음 값·읽기·시각 검사) · `targets`·`progress`·`alertLabel`·`shouldAlert` · `eveItems`(다음 며칠 저녁 알림: 날마다 그 날 건수, 안 보낸 것 0건이면 안 검).
+  - 매장 `Store.noticeAlerts`(읽을 때 칸마다 처음 값으로), `TASService.updateNoticeAlerts`(PATCH, 게스트는 `GuestSnapshot.noticeAlerts`).
+  - 설정 > 안내 메시지 맨 위 "안내 알림" 카드: 전날 안내 알림 [켜기] 시각 [18:00] · 당일 아침 알림 [켜기] 시각 [09:00](당일 아침은 저장만, 동작은 12단계). 결과 토스트.
+    알림 권한이 거절이면 "알림이 꺼져 있어요 [기기 설정 열기]".
+  - 목록 `Features/Messages/NoticeListView`(날짜를 받음): 웹 `NoticeListLayer` 문구·차례. 줄마다 [문자][카톡] → 보내기 창과 같은 보내기 길(`MessageSend` 로 뽑아 둘이 같이 씀)로 `remind` 문구를 보내고 기록.
+    "보냄 ✓ 12/15 18:42 [보냄 취소]"(확인 창 → DELETE → 토스트), "확정 안내도 안 보냄", 맨 위 "N건 중 M건 보냄"·문자 한도·스팸 안내. `.tasSheet`.
+  - 알림 `ReminderScheduler`: 캘린더를 불러올 때(예약 알림과 같은 자리·같은 오늘~30일 예약)마다 내일부터 7일 치 저녁 알림을 그 날 건수로 다시 건다. 64개 한도: 예약 알림은 64 − 저녁 알림 수.
+    보냄 표시가 바뀌면(`.reservationNoticeChanged`) 다시 센다. 설정 변경 때 다시 걸고, 로그아웃(clearAll) 때 지운다. 첫 알림(아직 한 번도 안 뜸)에 "설정에서 끌 수 있어요".
+    누르면 캘린더 탭 → 그 날 목록. 권한 요청은 기존 `requestAuthorizationIfNeeded`(예약 알림 끔이어도 전날 알림이 켜져 있으면 묻는다).
+  - 알림 종: 웹처럼 '전체' 칸 맨 위 "전날 안내" 줄("내일 예약 N건 (M건 보냄), 안내 보내기 ›", 설정 시각 이후·안 보낸 대상 있을 때). 달력 위 배너는 넣지 않음(앱은 기기 알림이 그 몫, 보고에 이유).
+- 영향 파일: 새 `Core/RemindList.swift`·`Features/Messages/NoticeListView.swift`·`TASTests/RemindListTests.swift`, `Models/Store.swift`, `Core/Networking/TASService.swift`, `Core/Storage/GuestStore.swift`·`GuestSnapshot.swift`,
+  `Core/Notifications/ReminderScheduler.swift`, `Features/Messages/MessageTemplatesView.swift`·`ReservationMessageSheet.swift`, `Features/Calendar/CalendarView.swift`·`CalendarViewModel.swift`·`NotificationCenterView.swift`, `App/RootView.swift`, 버전, `README.md`.
+- 예상 결과: 설정에서 켜고 시각을 바꾸면 서버(게스트는 기기)에 남고, 그 시각에 "내일 예약 N건" 알림이 뜨며, 누르면 목록에서 줄마다 보내고 보냄 표시가 남는다.
+- 알고 둔 한계(기획 위험 5): 알림 건수는 등록 때 정해진다. 다른 기기에서 바뀐 예약·보냄은 다음 불러오기까지 건수가 틀릴 수 있다(목록을 열면 맞는 값). 시각은 매장(KST) 기준(웹은 기기 시각, 한국 매장이면 같음).
+
 ## ✅ 시트 모서리 줄이기 (`claude/sheet-corner-radius-c003ca`, 0.45.1)
 - 요구(PM 2026-12-15): iOS 기본 시트 모서리가 너무 둥글어 위쪽 제목·닫기 버튼 끝을 가린다. 모든 시트를 줄인다.
 - 값 12pt: 웹 `--modal-radius-mobile: 12px`·안드로이드 `TasShapes.SheetTop` 12dp 와 같게. `Theme.swift` `SheetStyle.cornerRadius`.
