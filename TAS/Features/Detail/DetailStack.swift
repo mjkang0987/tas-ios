@@ -68,6 +68,8 @@ struct DetailSheet: View {
     /// 상세가 알려준 내용 높이 — 웹 레이어처럼 내용만큼만 올라온다(아래가 비지 않게). 0 이면 아직 모름.
     @State private var fitHeight: CGFloat = 0
     @State private var editSaves = 0
+    /// 이 예약의 보냄 표시가 이 기기에서 바뀐 횟수 — `data` 는 task 시작 때 값으로 굳어 있어 살아 있는 @State 로 센다
+    @State private var noticeEdits = 0
     /// 이 레이어가 서버에서 받은 것(게스트는 기기 스냅샷에서 같은 값).
     @State private var fetched = Fetched()
     /// '다시 시도' 누른 횟수 — 바뀌면 다시 받는다.
@@ -99,7 +101,14 @@ struct DetailSheet: View {
         switch route {
         case .reservation(let id), .editReservation(let id):
             do {
+                let seen = noticeEdits
                 let r = try await service.fetchReservation(id: id)
+                // 탭이 받아 둔 값보다 방금 받은 단건이 새것이다 — 다른 기기에서 남긴 보냄 표시를 탭 데이터에도 맞춘다(상세는 탭 데이터를 먼저 그린다).
+                // 받는 사이 이 기기에서 표시가 바뀌었으면(보내기·취소) 이 응답이 더 낡았다 — 덮지 않는다
+                if let cached = data.reservation(id), noticeEdits == seen, cached.noticeSent != r.reservation.noticeSent {
+                    NotificationCenter.default.post(name: .reservationNoticeChanged, object: nil,
+                                                    userInfo: ["id": id, "noticeSent": r.reservation.noticeSent as Any])
+                }
                 fetched.reservation = r.reservation
                 fetched.history = r.history.sorted { $0.timestamp > $1.timestamp }
                 fetched.failed = false
@@ -159,6 +168,16 @@ struct DetailSheet: View {
             // iOS 26 은 낮은 높이 시트를 유리처럼 비춰 뒤 달력 글자가 겹친다 — 불투명 바탕으로 글자 대비를 지킨다
             .presentationBackground(Color(.systemBackground))
             .task(id: "\(route)|\(data.revision)|\(attempt)") { await fetch() }
+            // 보냄 표시를 남기거나 지웠다 — 받은 단건(탭 데이터에 없는 예약)도 그 값으로
+            .onReceive(NotificationCenter.default.publisher(for: .reservationNoticeChanged)) { note in
+                guard let change = note.noticeChange else { return }
+                switch route {
+                case .reservation(let id), .editReservation(let id): if id == change.id { noticeEdits += 1 }
+                default: break
+                }
+                guard fetched.reservation?.id == change.id else { return }
+                fetched.reservation?.noticeSent = change.noticeSent
+            }
             .sheet(item: $next) { nextRoute in
                 DetailSheet(route: nextRoute, data: data, reload: reload, parent: route, onEditSaved: { editSaves += 1 })
             }

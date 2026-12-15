@@ -120,6 +120,18 @@ final class GuestStore {
         }
     }
 
+    /// 보냄 표시 하나를 남기거나(via) 지운다(nil) — 웹 게스트와 같은 모양(기기 시각). 예약 수정이 아니라 이력은 남기지 않는다. 없는 예약이면 nil.
+    func setNoticeSent(id: Int, kind: MessageKind, via: NoticeVia?) -> Reservation? {
+        var result: Reservation?
+        mutate { s in
+            guard let i = s.reservations.firstIndex(where: { $0.id == id }) else { return }
+            s.reservations[i].noticeSent = NoticeSent.with(s.reservations[i].noticeSent, kind,
+                                                           via.map { NoticeSentEntry(at: NoticeSent.nowISO(), via: $0) })
+            result = s.reservations[i]
+        }
+        return result
+    }
+
     /// 상태 변경(취소/노쇼/복원 등) + 변경 이력 기록. 없으면 nil.
     func setReservationStatus(id: Int, status: ReservationStatus) -> Reservation? {
         var result: Reservation?

@@ -91,6 +91,8 @@ TAS/
     Services/          서비스 카탈로그
     Messages/          손님에게 안내 보내기 창(종류 탭 확정·변경·취소·전날 안내 · 글 고치기·복사·문자·카카오톡 공유) · 설정 > 안내 메시지 문구 틀 ·
                        상태 변경·새 예약 저장 뒤 '안내 보내기' 토스트 제안(새 예약은 확정·네이버 아님·오늘 이후·번호 있음일 때만, 전날 안내는 권하지 않음)
+                       복사·문자·카카오톡을 누르면 '보냄 표시'를 남김(`POST /api/reservations/notice`, 게스트는 기기) → 예약 상세 안내 버튼 아래
+                       "확정 안내 보냄 12/8 14:02 [보냄 취소]" 줄(웹 noticeLines 규칙, 모델·판정 `Models/NoticeSent`), 변경은 `.reservationNoticeChanged` 알림으로 탭에 반영
     Notices/ Coupons/ Memberships/   설정 하위 관리 화면
     Revenue/           매출(웹 휴대폰 배치 — 오늘·7일·30일·기간 · 담당자 · 예약완료/예약매출 · 숫자 카드 2열 · 일별 목록 펼치기 · 아래 추이·담당자별) — 숫자 카드를 누르면 근거 목록(RevenueDetailListView)
                        칩은 웹 RevenueFilters 모양(FilterChip .fill/.inverse/.outline), 날짜 칸은 테두리 사각 칸 + 기본 달력, 합계 줄은 탭바 위에 붙음,
