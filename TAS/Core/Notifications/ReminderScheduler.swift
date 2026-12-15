@@ -3,7 +3,7 @@ import Observation
 import UserNotifications
 
 /// 예약 알림 등록 — 알릴 예약(`ReservationReminder`)마다 로컬 알림을 걸고, 빠진 것은 지운다.
-/// 전날 안내 알림(`RemindList.eveItems`, 매장 설정 `noticeAlerts.eve`)도 여기서 같이 건다 — iOS 대기 알림 64개를 나눠 쓴다.
+/// 안내 알림(전날 저녁 `RemindList.eveItems`·당일 아침 `morningItems`, 매장 설정 `noticeAlerts`)도 여기서 같이 건다 — iOS 대기 알림 64개를 나눠 쓴다.
 /// 로컬 알림은 OS 가 정한 시각에 정확히 울린다(안드로이드처럼 따로 정확한 알람 권한이 없다).
 /// 알림을 누르면 `pendingReservationId` 에 담아 캘린더가 그 예약 상세를 연다.
 ///
@@ -19,12 +19,13 @@ final class ReminderScheduler: NSObject {
     private static let leadKey = "reminderLeadMinutes"
     nonisolated static let reservationIdKey = "reservationId"
     nonisolated private static let evePrefix = "notice-eve-"
+    nonisolated private static let morningPrefix = "notice-morning-"
     nonisolated private static let eveHintSeenKey = "noticeEveHintSeen"
     nonisolated static let noticeDateKey = "noticeDate"
     /// iOS 앱당 대기 알림 한도
     private static let pendingLimit = 64
 
-    /// 전날 안내 알림을 눌러 열 목록 날짜("YYYY-MM-DD") — 캘린더가 목록을 연 뒤 비운다.
+    /// 안내 알림(전날·당일 아침)을 눌러 열 목록 날짜("YYYY-MM-DD") — 캘린더가 목록을 연 뒤 비운다.
     var pendingNoticeDate: String?
 
     /// 매장 설정의 안내 알림 — 매장을 불러오거나 설정을 바꾸면 `setNoticeAlerts`.
@@ -99,7 +100,8 @@ final class ReminderScheduler: NSObject {
     /// 이번 로그인에서 캘린더가 예약을 한 번이라도 넘겼는지
     private var synced = false
 
-    private nonisolated static func isMine(_ id: String) -> Bool { id.hasPrefix(idPrefix) || id.hasPrefix(evePrefix) }
+    private nonisolated static func isNotice(_ id: String) -> Bool { id.hasPrefix(evePrefix) || id.hasPrefix(morningPrefix) }
+    private nonisolated static func isMine(_ id: String) -> Bool { id.hasPrefix(idPrefix) || isNotice(id) }
 
     private let center = UNUserNotificationCenter.current()
     // 줄에서 차례를 기다리는 동안 더 새 resync·clearAll 이 오면 옛 것은 건너뛴다(세대 번호).
@@ -108,7 +110,7 @@ final class ReminderScheduler: NSObject {
     /// 켜져 있는데 아직 묻지 않았으면 권한을 묻는다. 거절 상태면 false.
     @discardableResult
     func requestAuthorizationIfNeeded() async -> Bool {
-        guard leadMinutes > 0 || noticeAlerts.eve.enabled else { return true }
+        guard leadMinutes > 0 || noticeAlerts.eve.enabled || noticeAlerts.morning.enabled else { return true }
         let settings = await center.notificationSettings()
         switch settings.authorizationStatus {
         case .notDetermined:
@@ -137,26 +139,34 @@ final class ReminderScheduler: NSObject {
     private func apply(_ mine: Int) async {
         guard mine == generation else { return }
         let now = Date()
-        let eves = RemindList.eveItems(lastReservations, customers: lastCustomers, alert: noticeAlerts.eve, now: now)
+        // 안내 알림(전날 저녁·당일 아침): (식별자, 제목, 본문, 울릴 때, 열 날짜)
+        let eves = RemindList.eveItems(lastReservations, customers: lastCustomers, alert: noticeAlerts.eve, now: now).map {
+            (Self.evePrefix + $0.date, "전날 안내", RemindList.alertLabel($0.progress).replacingOccurrences(of: " ›", with: ""), $0.fireDate, $0.date)
+        }
+        let mornings = RemindList.morningItems(lastReservations, customers: lastCustomers, alert: noticeAlerts.morning, now: now).map {
+            (Self.morningPrefix + $0.date, "당일 안내", RemindList.morningLabel($0.progress.total), $0.fireDate, $0.date)
+        }
+        let notices = eves + mornings
         let items = ReservationReminder.upcoming(lastReservations, customerNames: lastCustomers.mapValues(\.name), leadMinutes: leadMinutes,
-                                                 now: now, limit: Self.pendingLimit - eves.count)
-        let keep = Set(items.map { Self.idPrefix + String($0.reservationId) } + eves.map { Self.evePrefix + $0.date })
+                                                 now: now, limit: Self.pendingLimit - notices.count)
+        let keep = Set(items.map { Self.idPrefix + String($0.reservationId) } + notices.map(\.0))
         let pending = await center.pendingNotificationRequests().map(\.identifier).filter(Self.isMine)
-        // 한 번이라도 뜬 전날 알림이 있으면 "설정에서 끌 수 있어요" 는 이제 안 붙인다
-        if await center.deliveredNotifications().contains(where: { $0.request.identifier.hasPrefix(Self.evePrefix) }) {
+        // 한 번이라도 뜬 안내 알림이 있으면 "설정에서 끌 수 있어요" 는 이제 안 붙인다
+        if await center.deliveredNotifications().contains(where: { Self.isNotice($0.request.identifier) }) {
             UserDefaults.standard.set(true, forKey: Self.eveHintSeenKey)
         }
         guard mine == generation else { return } // 그사이 더 새 resync(또는 clearAll)가 시작됐다
         center.removePendingNotificationRequests(withIdentifiers: pending.filter { !keep.contains($0) })
         let hint = UserDefaults.standard.bool(forKey: Self.eveHintSeenKey) ? "" : "\n설정에서 끌 수 있어요"
-        for eve in eves {
+        // 시각순으로 걸어 처음 울릴 것에만 안내 문구를 붙인다
+        for (index, notice) in notices.sorted(by: { $0.3 < $1.3 }).enumerated() {
             guard mine == generation else { return }
             let content = UNMutableNotificationContent()
-            content.title = "전날 안내"
-            content.body = RemindList.alertLabel(eve.progress).replacingOccurrences(of: " ›", with: "") + hint
+            content.title = notice.1
+            content.body = notice.2 + (index == 0 ? hint : "")
             content.sound = .default
-            content.userInfo = [Self.noticeDateKey: eve.date]
-            try? await center.add(UNNotificationRequest(identifier: Self.evePrefix + eve.date, content: content, trigger: Self.trigger(eve.fireDate)))
+            content.userInfo = [Self.noticeDateKey: notice.4]
+            try? await center.add(UNNotificationRequest(identifier: notice.0, content: content, trigger: Self.trigger(notice.3)))
         }
         for item in items {
             guard mine == generation else { return }
@@ -186,7 +196,7 @@ extension ReminderScheduler: UNUserNotificationCenterDelegate {
         [.banner, .sound, .list]
     }
 
-    /// 알림을 누르면 그 예약 상세로, 전날 안내 알림은 그 날 목록으로.
+    /// 알림을 누르면 그 예약 상세로, 안내 알림은 그 날 목록으로.
     /// async 판은 메인 밖에서 끝나 UIKit 이 "Call must be made on main thread" 로 앱을 죽인다 — 완료는 메인에서 부른다.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,

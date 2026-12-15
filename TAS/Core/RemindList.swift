@@ -83,8 +83,8 @@ enum RemindList {
         return KST.dayKey.string(from: next)
     }
 
-    struct EveItem: Equatable {
-        /// 안내할 예약 날짜(알림은 그 전날 저녁)
+    struct AlertItem: Equatable {
+        /// 안내할 예약 날짜(전날 알림은 그 전날 저녁, 아침 알림은 그 날 아침에 울린다)
         var date: String
         var fireDate: Date
         var progress: Progress
@@ -92,17 +92,41 @@ enum RemindList {
 
     /// 걸어 둘 전날 저녁 알림 — 내일부터 [days]일 치. 날마다 그 날 건수로, 안 보낸 대상이 없는 날·이미 지난 시각은 뺀다.
     /// 로컬 알림은 울릴 때 다시 셀 수 없어 캘린더를 불러올 때마다 다시 건다.
-    static func eveItems(_ reservations: [Reservation], customers: [Int: Customer], alert: NoticeAlert, now: Date, days: Int = 7) -> [EveItem] {
+    static func eveItems(_ reservations: [Reservation], customers: [Int: Customer], alert: NoticeAlert, now: Date, days: Int = 7) -> [AlertItem] {
+        alertItems(alert, now: now, offsets: 1...max(1, days), fireDayOffset: -1) { date in
+            let p = progress(targets(reservations, on: date, customers: customers))
+            return p.sent < p.total ? p : nil
+        }
+    }
+
+    /// 당일 아침 알림 대상: 그 날 안내 대상 중 전날 안내(remind)를 안 보냈고 [time] 뒤에 시작하는 예약(울릴 때 아직 시작 전).
+    static func morningTargets(_ reservations: [Reservation], on dateKey: String, customers: [Int: Customer], after time: String) -> [Reservation] {
+        targets(reservations, on: dateKey, customers: customers).filter { $0.noticeSent?[.remind] == nil && $0.startTime > time }
+    }
+
+    /// 아침 알림 문구: "오늘 예약 중 안내 안 한 N건"
+    static func morningLabel(_ count: Int) -> String { "오늘 예약 중 안내 안 한 \(count)건" }
+
+    /// 걸어 둘 당일 아침 알림 — 오늘부터 [days]일 치. 그 날 아침 설정 시각에 그 날 건수로, 0건인 날·이미 지난 시각은 뺀다.
+    static func morningItems(_ reservations: [Reservation], customers: [Int: Customer], alert: NoticeAlert, now: Date, days: Int = 7) -> [AlertItem] {
+        alertItems(alert, now: now, offsets: 0...max(0, days - 1), fireDayOffset: 0) { date in
+            let n = morningTargets(reservations, on: date, customers: customers, after: alert.time).count
+            return n > 0 ? Progress(total: n, sent: 0) : nil
+        }
+    }
+
+    /// 날마다 [count] 가 nil 이 아니면 (그 날 + fireDayOffset) 의 설정 시각(매장)에 울릴 알림 하나. 지난 시각은 뺀다.
+    private static func alertItems(_ alert: NoticeAlert, now: Date, offsets: ClosedRange<Int>, fireDayOffset: Int,
+                                   count: (String) -> Progress?) -> [AlertItem] {
         guard alert.enabled, isAlertTime(alert.time) else { return [] }
         let today = KST.dayKey.string(from: now)
         let hm = alert.time.split(separator: ":").compactMap { Int($0) }
-        return (1...max(1, days)).compactMap { offset in
+        return offsets.compactMap { offset in
             let date = addDays(today, offset)
-            let p = progress(targets(reservations, on: date, customers: customers))
-            guard p.sent < p.total, let eve = KST.dayKey.date(from: addDays(date, -1)),
-                  let fire = KST.calendar.date(bySettingHour: hm[0], minute: hm[1], second: 0, of: eve),
+            guard let p = count(date), let day = KST.dayKey.date(from: addDays(date, fireDayOffset)),
+                  let fire = KST.calendar.date(bySettingHour: hm[0], minute: hm[1], second: 0, of: day),
                   fire > now else { return nil }
-            return EveItem(date: date, fireDate: fire, progress: p)
+            return AlertItem(date: date, fireDate: fire, progress: p)
         }
     }
 }

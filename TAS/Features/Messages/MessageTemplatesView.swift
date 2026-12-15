@@ -33,7 +33,7 @@ struct MessageTemplatesView: View {
 }
 
 /// 안내 알림 — 웹 `NoticeAlertsCard`. 전날 안내 알림·당일 아침 알림 켜기와 시각(매장 설정, 처음 값 켜짐 18:00 / 09:00).
-/// 앱은 이 시각에 기기 알림을 건다(`ReminderScheduler`). 당일 아침은 12단계에서 울린다.
+/// 앱은 이 시각에 기기 알림을 건다(`ReminderScheduler`).
 private struct NoticeAlertsCard: View {
     @Binding var toast: Toast?
 
