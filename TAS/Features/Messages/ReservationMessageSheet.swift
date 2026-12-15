@@ -124,7 +124,10 @@ struct ReservationMessageSheet: View {
     /// 누를 때의 종류로 남긴다(기다리는 사이 탭을 바꿔도).
     private func markSent(_ via: NoticeVia) {
         let id = reservation.id, kind = kind
+        // 문자 앱으로 넘어가 이 앱이 뒤로 가도 요청은 끝까지 가게(웹 keepalive)
+        let background = UIApplication.shared.beginBackgroundTask()
         Task {
+            defer { UIApplication.shared.endBackgroundTask(background) }
             do {
                 try await TASService().setNoticeSent(id: id, kind: kind, via: via)
             } catch {
@@ -150,10 +153,11 @@ struct ReservationMessageSheet: View {
             guard let url = URL(string: "sms:\(number)&body=\(body)") else { return copyAfterSmsFailure() }
             // 받는 사람 없는 주소는 문자 앱이 글을 버리고 목록만 열 수 있다(시뮬레이터에서 확인) — 글을 미리 복사해 둔다
             if number.isEmpty { UIPasteboard.general.string = text }
+            // 문자 앱으로 넘어가기 전에 남긴다(웹과 같다). 못 열면 아래 복사가 copy 로 다시 남긴다
+            markSent(.sms)
             UIApplication.shared.open(url) { opened in
                 if opened {
                     toast = Toast(text: (number.isEmpty ? "문자 앱을 열었어요. 글을 복사해 두었으니 받는 사람을 고른 뒤 붙여 넣어 주세요." : "문자 앱을 열었어요.") + marked, kind: .info)
-                    markSent(.sms)
                 } else {
                     copyAfterSmsFailure()
                 }
@@ -188,10 +192,11 @@ struct ReservationMessageSheet: View {
     private func shareKakao() {
         guard ensureText() else { return }
         let share = UIActivityViewController(activityItems: [text], applicationActivities: nil)
-        share.completionWithItemsHandler = { _, completed, _, error in
+        share.completionWithItemsHandler = { activity, completed, _, error in
             if completed {
                 toast = Toast(text: "공유했어요." + marked)
-                markSent(.kakao)
+                // 공유 창에서 '복사'를 고르면 복사로 남긴다(그 밖은 카카오톡을 골랐다고 본다)
+                markSent(activity == .copyToPasteboard ? .copy : .kakao)
             }
             else if error != nil { copyAfterShareFailure() }
         }

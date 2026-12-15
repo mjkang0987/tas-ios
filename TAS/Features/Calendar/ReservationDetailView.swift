@@ -316,7 +316,7 @@ struct ReservationDetailView: View {
     @ViewBuilder private func undoButton(_ line: (kind: MessageKind, sent: NoticeSentEntry?)) -> some View {
         if line.sent != nil {
             Button { undoKind = line.kind } label: {
-                Text("보냄 취소").underline().expandedTapArea(vertical: 6, horizontal: 8)
+                Text("보냄 취소").underline().padding(.horizontal, 8).frame(minHeight: 44).contentShape(Rectangle())
             }
             .foregroundStyle(Color.textSecondary)
             .accessibilityLabel("\(line.kind.noticeLabel) 보냄 취소")

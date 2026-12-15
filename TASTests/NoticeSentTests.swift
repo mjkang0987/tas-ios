@@ -21,6 +21,12 @@ final class NoticeSentTests: XCTestCase {
         XCTAssertEqual(r.noticeSent?.entries, [.confirm: NoticeSentEntry(at: "2026-12-08T05:02:00.000Z", via: .sms)])
     }
 
+    func testNonObjectDoesNotBreakReservation() throws {
+        let json = #"{"id":1,"date":"2026-12-20","startTime":"10:00","endTime":"11:00","service":"커트","customerId":1,"noticeSent":[]}"#
+        let r = try JSONDecoder().decode(Reservation.self, from: Data(json.utf8))
+        XCTAssertEqual(r.noticeSent?.entries ?? [:], [:])
+    }
+
     func testMissingKeyDecodesNilAndEncodesWithoutKey() throws {
         let json = #"{"id":1,"date":"2026-12-20","startTime":"10:00","endTime":"11:00","service":"커트","customerId":1}"#
         let r = try JSONDecoder().decode(Reservation.self, from: Data(json.utf8))

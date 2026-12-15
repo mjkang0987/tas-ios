@@ -120,7 +120,6 @@ final class GuestStore {
         }
     }
 
-    /// 상태 변경(취소/노쇼/복원 등) + 변경 이력 기록. 없으면 nil.
     /// 보냄 표시 하나를 남기거나(via) 지운다(nil) — 웹 게스트와 같은 모양(기기 시각). 예약 수정이 아니라 이력은 남기지 않는다. 없는 예약이면 nil.
     func setNoticeSent(id: Int, kind: MessageKind, via: NoticeVia?) -> Reservation? {
         var result: Reservation?
@@ -133,6 +132,7 @@ final class GuestStore {
         return result
     }
 
+    /// 상태 변경(취소/노쇼/복원 등) + 변경 이력 기록. 없으면 nil.
     func setReservationStatus(id: Int, status: ReservationStatus) -> Reservation? {
         var result: Reservation?
         mutate { s in

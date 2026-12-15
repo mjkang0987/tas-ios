@@ -21,7 +21,8 @@ struct NoticeSent: Codable, Hashable {
     init(_ entries: [MessageKind: NoticeSentEntry] = [:]) { self.entries = entries }
 
     init(from decoder: Decoder) throws {
-        let raw = try decoder.singleValueContainer().decode([String: Lossy].self)
+        // 객체가 아닌 값(배열·문자열)이어도 예약 하나·목록 전체가 깨지지 않게 빈 기록으로 읽는다
+        let raw = (try? decoder.singleValueContainer().decode([String: Lossy].self)) ?? [:]
         for (key, value) in raw {
             if let kind = MessageKind(rawValue: key), let entry = value.entry, ISO.date(entry.at) != nil { entries[kind] = entry }
         }
