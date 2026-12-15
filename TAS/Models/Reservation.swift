@@ -27,6 +27,8 @@ struct Reservation: Codable, Identifiable, Hashable {
     var naverBookingUrl: String? = nil
     var naverDeposit: Int? = nil
     var channel: ReservationChannel? = nil
+    /// 손님 안내 보냄 표시 — 웹 `noticeSent`(없으면 키 없음). 예약 PUT 은 이 칸을 쓰지 않는다(`POST/DELETE /api/reservations/notice` 로만).
+    var noticeSent: NoticeSent? = nil
 
     /// hasCompletedPayment(reservation) — reservations/model.ts
     var hasCompletedPayment: Bool {
