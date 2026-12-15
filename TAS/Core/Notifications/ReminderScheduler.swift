@@ -21,6 +21,8 @@ final class ReminderScheduler: NSObject {
     nonisolated private static let evePrefix = "notice-eve-"
     nonisolated private static let morningPrefix = "notice-morning-"
     nonisolated private static let eveHintSeenKey = "noticeEveHintSeen"
+    /// 안내 문구를 붙인 알림이 울릴 시각 — 지나면 본 것으로 친다(열지 않고 밀어 지워도 다시 붙지 않게)
+    private static let hintFireKey = "noticeHintFireDate"
     nonisolated static let noticeDateKey = "noticeDate"
     /// iOS 앱당 대기 알림 한도
     private static let pendingLimit = 64
@@ -152,14 +154,20 @@ final class ReminderScheduler: NSObject {
         let keep = Set(items.map { Self.idPrefix + String($0.reservationId) } + notices.map(\.0))
         let pending = await center.pendingNotificationRequests().map(\.identifier).filter(Self.isMine)
         // 한 번이라도 뜬 안내 알림이 있으면 "설정에서 끌 수 있어요" 는 이제 안 붙인다
-        if await center.deliveredNotifications().contains(where: { Self.isNotice($0.request.identifier) }) {
+        let hintFire = UserDefaults.standard.double(forKey: Self.hintFireKey)
+        let shown = await center.deliveredNotifications().contains(where: { Self.isNotice($0.request.identifier) })
+        if shown || (hintFire > 0 && hintFire <= now.timeIntervalSince1970) {
             UserDefaults.standard.set(true, forKey: Self.eveHintSeenKey)
         }
         guard mine == generation else { return } // 그사이 더 새 resync(또는 clearAll)가 시작됐다
         center.removePendingNotificationRequests(withIdentifiers: pending.filter { !keep.contains($0) })
         let hint = UserDefaults.standard.bool(forKey: Self.eveHintSeenKey) ? "" : "\n설정에서 끌 수 있어요"
         // 시각순으로 걸어 처음 울릴 것에만 안내 문구를 붙인다
-        for (index, notice) in notices.sorted(by: { $0.3 < $1.3 }).enumerated() {
+        let sortedNotices = notices.sorted(by: { $0.3 < $1.3 })
+        if !hint.isEmpty, let first = sortedNotices.first {
+            UserDefaults.standard.set(first.3.timeIntervalSince1970, forKey: Self.hintFireKey)
+        }
+        for (index, notice) in sortedNotices.enumerated() {
             guard mine == generation else { return }
             let content = UNMutableNotificationContent()
             content.title = notice.1
