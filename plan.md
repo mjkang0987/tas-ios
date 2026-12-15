@@ -9,7 +9,7 @@
 
 ---
 
-## 🟡 안내 보냄 표시 기록·표시·되돌리기 (`claude/notify-8-sent-marks-e157be`, 0.45.0)
+## ✅ 안내 보냄 표시 기록·표시·되돌리기 (`claude/notify-8-sent-marks-e157be`, 0.45.0)
 - 요구(PM 2026-12-15): 무료 예약 안내 **8단계**. 웹 7단계(0.77.0, mjkang0987/tas#361, 운영 배포)와 같은 API·규칙으로 앱도 기록하고 보인다.
   9단계 이후 "내일 예약 목록"·전날 알림이 안 보낸 사람을 거르는 데 쓴다. 안드로이드도 같은 일(별도 세션).
 - 계약(웹 `client/features/messages/noticeSent.ts`·`server/api/reservations-notice.ts`, 읽기만)
@@ -31,6 +31,16 @@
   `Features/Messages/ReservationMessageSheet.swift`, `Features/Calendar/ReservationDetailView.swift`·`CalendarViewModel.swift`, `Features/Revenue/RevenueView.swift`,
   `Features/Detail/DetailStack.swift`, 새 `TASTests/NoticeSentTests.swift`, 버전(`project.yml`·`TAS.xcodeproj`), `README.md`.
 - 예상 결과: 보내기 창 버튼을 누르면 서버(게스트는 기기)에 기록되고, 예약 상세에 보냄 줄이 보이며 되돌릴 수 있다. 웹에서 남긴 표시도 앱 상세에 보인다.
+- 검증: `xcodebuild test` 321개 통과(`NoticeSentTests`·`testSetNoticeSentRecordsAndRemovesWithoutHistory` 추가).
+  로컬 웹 서버(hair_reservations main, takeaseat_perf DB, 127.0.0.1)에 로그인한 시뮬레이터(Okche_iPhone)에서 실탭:
+  '아직 안 보냄' 줄 → 복사(confirm/copy)·문자 앱 열기(remind/sms) 기록 → 상세 줄·보냄 취소 확인 창·DELETE·토스트 →
+  다른 기기(curl)에서 남긴 표시가 상세를 다시 열면 보임 → 다크 모드·접근성 큰 글자 줄바꿈 → 고객 탭에서 연 상세. 게스트 모드에서 복사·문자·보냄 취소(서버 요청 없음).
+  스크린샷: PM 노트 폴더 `ios-notice-sent-shots/`.
+- 리뷰: 1회차 문자 앱으로 넘어갈 때 요청 유지(background task)·공유 창 '복사'는 copy·디코딩 보강·보냄 취소 누르는 영역 44pt.
+  상세 단건이 받은 표시를 탭 데이터에도 맞춤(다른 기기 표시). 2회차 받는 사이 이 기기에서 바뀐 표시는 낡은 단건이 덮지 않게·background task 만료 처리·문자 앱이 열렸을 때만 sms 기록.
+- 알고 둔 한계: 창을 닫은 뒤 기록이 실패하면 빨간 토스트가 안 보임(웹은 전역 토스트) · 다른 종류를 빠르게 연달아 누르면 늦게 온 응답이 이김(다시 불러오면 맞음) ·
+  알림에 매장 구분 없음(기록 중 매장을 바꾸는 드문 경우 표시만 잠깐 틀림) · 시각은 KST 기준(웹과 같음).
+- 못 본 것: 카카오톡 공유(시뮬레이터에 카카오톡 없음, 코드 경로는 공유 완료 콜백 하나), 앱 안 문자 창 '보냄'(시뮬레이터는 문자 창을 못 띄워 문자 앱 주소 경로만 봄).
 
 ## ✅ 안내 문구 새 종류 '전날 안내'(remind) (`feature/message-remind`, 0.44.0)
 - 요구(PM 2026-12-14, 무료 예약 안내 6단계): 웹 0.75.0(mjkang0987/tas#357)과 같게 `remind` 종류 추가. 라벨 '전날 안내', 종류 목록 맨 끝, 기본 문구 웹과 글자 하나 다르지 않게.
