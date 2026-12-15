@@ -100,6 +100,11 @@ struct DetailSheet: View {
         case .reservation(let id), .editReservation(let id):
             do {
                 let r = try await service.fetchReservation(id: id)
+                // 탭이 받아 둔 값보다 방금 받은 단건이 새것이다 — 다른 기기에서 남긴 보냄 표시를 탭 데이터에도 맞춘다(상세는 탭 데이터를 먼저 그린다)
+                if let cached = data.reservation(id), cached.noticeSent != r.reservation.noticeSent {
+                    NotificationCenter.default.post(name: .reservationNoticeChanged, object: nil,
+                                                    userInfo: ["id": id, "noticeSent": r.reservation.noticeSent as Any])
+                }
                 fetched.reservation = r.reservation
                 fetched.history = r.history.sorted { $0.timestamp > $1.timestamp }
                 fetched.failed = false
