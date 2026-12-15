@@ -9,8 +9,8 @@
 
 ---
 
-## 🟡 전날 안내 알림·목록 (`claude/notify11-eve-alert`, 0.46.0)
-- 요구(PM 2026-12-15): 무료 예약 안내 **11단계**. 웹 9단계(mjkang0987/tas#363, 0.78.0)와 같은 규칙·문구로 iOS 에 설정·목록·로컬 알림. 12단계(당일 아침)가 목록·설정을 재사용.
+## ✅ 전날·당일 아침 안내 알림·목록 (`claude/notify11-eve-alert`, 0.46.0)
+- 요구(PM 2026-12-15): 무료 예약 안내 **11단계**, 이어서 **12단계(당일 아침)** 도 같은 PR(사용자 승인). 웹 9단계(mjkang0987/tas#363, 0.78.0)와 같은 규칙·문구로 iOS 에 설정·목록·로컬 알림. 12단계(당일 아침)가 목록·설정을 재사용.
 - 계약(웹, 읽기만): `GET/PATCH /api/store` 의 `noticeAlerts = {eve:{enabled,time:"HH:mm"}, morning:{…}}`. null·깨진 칸 = 처음 값(켜짐 18:00 / 09:00). PATCH 는 오너만·두 칸 모두 유효해야(통째로 덮어씀).
   대상 규칙 `remindList.ts`: 그 날 active · 전화번호 숫자 있음 · 네이버 아님 · 고객 있음·지운 고객 아님, 시작 시각→id 순. 보냄 = `noticeSent.remind`.
 - 구현
@@ -24,10 +24,18 @@
     보냄 표시가 바뀌면(`.reservationNoticeChanged`) 다시 센다. 설정 변경 때 다시 걸고, 로그아웃(clearAll) 때 지운다. 첫 알림(아직 한 번도 안 뜸)에 "설정에서 끌 수 있어요".
     누르면 캘린더 탭 → 그 날 목록. 권한 요청은 기존 `requestAuthorizationIfNeeded`(예약 알림 끔이어도 전날 알림이 켜져 있으면 묻는다).
   - 알림 종: 웹처럼 '전체' 칸 맨 위 "전날 안내" 줄("내일 예약 N건 (M건 보냄), 안내 보내기 ›", 설정 시각 이후·안 보낸 대상 있을 때). 달력 위 배너는 넣지 않음(앱은 기기 알림이 그 몫, 보고에 이유).
+  - 12단계 당일 아침: `RemindList.morningTargets`(그 날 대상 중 전날 안내 안 보냄·알림 시각 뒤 시작) · `morningItems`(오늘부터 7일, 그 날 아침 설정 시각, 0건 날 제외).
+    알림 "당일 안내 / 오늘 예약 중 안내 안 한 N건", 누르면 같은 목록을 그 날(오늘)로. 보내는 문구는 일단 remind(웹 12단계 PR 이 나오면 PM 이 대상·문구 종류를 전해 줌).
+    64개 한도: 예약 알림 = 64 − (전날 + 아침). "설정에서 끌 수 있어요" 는 아직 안 봤으면 가장 먼저 울릴 안내 알림 하나에만.
 - 영향 파일: 새 `Core/RemindList.swift`·`Features/Messages/NoticeListView.swift`·`TASTests/RemindListTests.swift`, `Models/Store.swift`, `Core/Networking/TASService.swift`, `Core/Storage/GuestStore.swift`·`GuestSnapshot.swift`,
   `Core/Notifications/ReminderScheduler.swift`, `Features/Messages/MessageTemplatesView.swift`·`ReservationMessageSheet.swift`, `Features/Calendar/CalendarView.swift`·`CalendarViewModel.swift`·`NotificationCenterView.swift`, `App/RootView.swift`, 버전, `README.md`.
 - 예상 결과: 설정에서 켜고 시각을 바꾸면 서버(게스트는 기기)에 남고, 그 시각에 "내일 예약 N건" 알림이 뜨며, 누르면 목록에서 줄마다 보내고 보냄 표시가 남는다.
 - 알고 둔 한계(기획 위험 5): 알림 건수는 등록 때 정해진다. 다른 기기에서 바뀐 예약·보냄은 다음 불러오기까지 건수가 틀릴 수 있다(목록을 열면 맞는 값). 시각은 매장(KST) 기준(웹은 기기 시각, 한국 매장이면 같음).
+- 검증: `xcodebuild test` 330개 통과. 시뮬레이터(게스트): 설정 카드·권한 꺼짐 줄·시각 저장, 전날 알림·아침 알림이 그 시각에 실제로 뜸(건수 맞음),
+  알림을 누르면(앱 꺼진 상태 포함) 그 날 목록, 문자 → 보냄 ✓, 보냄 취소 확인 창 → 토스트, 알림 종 '전날 안내' 줄. 로그인(서버) 모드 저장은 확인 못 함.
+- 리뷰에서 고친 것: 알림 누르면 앱이 죽던 문제(async didReceive 가 메인 밖에서 끝남, main 의 예약 알림 누르기도 같은 문제였음),
+  문구 저장이 안내 알림 설정을 낡은 매장 값으로 되돌리던 문제, 목록 불러오기 취소를 실패로 보던 문제, 그 밖에 1회차 목록(다시 걸기 경합·로그아웃 때 뜬 알림·낡은 매장 덮기·빈 네이버 번호).
+- 남은 결정: 오늘 목록이 알림 건수(안 보냄·시작 전)와 달리 그 날 대상 전부를 보인다(이미 시작·보낸 줄 포함). 웹 12단계 규칙이 오면 맞춘다.
 
 ## ✅ 시트 모서리 줄이기 (`claude/sheet-corner-radius-c003ca`, 0.45.1)
 - 요구(PM 2026-12-15): iOS 기본 시트 모서리가 너무 둥글어 위쪽 제목·닫기 버튼 끝을 가린다. 모든 시트를 줄인다.

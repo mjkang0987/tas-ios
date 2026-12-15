@@ -58,8 +58,8 @@ TAS/
     Networking/        APIClient · TASService · Loadable · APIError
     Session/           SessionStore · KeychainTokenStore · MobileToken
     Storage/           GuestStore · GuestSnapshot · LocalStore (오프라인 로컬 DB)
-    Notifications/     ReminderScheduler — 예약 알림(로컬 알림 등록·알림 누르면 상세) · 전날 안내 저녁 알림(내일부터 7일, 그 날 건수, 누르면 그 날 목록, 64개 한도를 나눠 씀)
-    RemindList         전날 안내 대상·진행·알림 문구·저녁 알림 시각(웹 remindList.ts 이식) · 매장 안내 알림 설정 `NoticeAlerts`
+    Notifications/     ReminderScheduler — 예약 알림(로컬 알림 등록·알림 누르면 상세) · 안내 알림(전날 저녁: 내일부터 7일 · 당일 아침: 오늘부터 7일, 그 날 건수, 누르면 그 날 목록, 64개 한도를 나눠 씀)
+    RemindList         전날 안내 대상·진행·알림 문구·저녁/아침 알림 시각·아침 대상(웹 remindList.ts 이식) · 매장 안내 알림 설정 `NoticeAlerts`
     ReservationReminder 예약 알림 대상·시각·내용(웹에 없는 앱 기능, 안드로이드와 같은 규칙)
     UI/                LoadableView(불러오는 중·실패는 본문 자리를 다 채움 — 탭 머리가 가운데로 안 내려오게) · PageHero(웹 PageHero — 영문 eyebrow·설명, 고객·매출 화면 위) · Badges(BadgeTone·StatusBadge·StatusCountBadge) ·
                        ServiceChip(시술 배지) · FilterChip · ColorAccents ·
@@ -185,7 +185,7 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 한글 초성 검색(`Chosung`) · 검색 매치 하이라이트 구간(`SearchHighlight`) ·
 고객 검색 필터·매치된 메모 태그 산출(`CustomersViewModel.filterResult`) ·
 예약 알림 대상·시각·내용·한도(`ReservationReminder`) ·
-전날 안내 대상·진행·저녁 알림 시각, 안내 알림 설정 읽기(`RemindListTests`) ·
+전날 안내 대상·진행·저녁 알림 시각, 당일 아침 대상·알림, 안내 알림 설정 읽기(`RemindListTests`) ·
 초대코드 남은 시간·멤버 디코딩·SNS 연결 콜백과 challenge(`AccountModelsTests`) ·
 네이버 예약 동기화 버튼 노출 조건·결과 토스트 문구(`NaverSyncTests`) ·
 달 단위 불러오기(`MonthLoadTests` — 불러올 달 계산·이어진 달 묶음·받은 달 갈아끼우기, 무파라미터 조회 없음, 받은 달 재조회 없음, 게스트 스냅샷 보호).
