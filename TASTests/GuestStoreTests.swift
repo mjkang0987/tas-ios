@@ -28,6 +28,20 @@ final class GuestStoreTests: XCTestCase {
                  phone: nil, note: nil, color: nil)
     }
 
+    // MARK: - 안내 보냄 표시
+
+    func testSetNoticeSentRecordsAndRemovesWithoutHistory() throws {
+        _ = store.createReservation(reservation(1))
+        let historyCount = store.snapshot.history.count
+        let saved = try XCTUnwrap(store.setNoticeSent(id: 1, kind: .remind, via: .kakao))
+        XCTAssertEqual(saved.noticeSent?[.remind]?.via, .kakao)
+        XCTAssertNotNil(saved.noticeSent?[.remind]?.at)
+        XCTAssertEqual(store.snapshot.reservations.first?.noticeSent, saved.noticeSent)
+        XCTAssertEqual(store.snapshot.history.count, historyCount, "예약 수정이 아니라 이력은 남기지 않는다")
+        XCTAssertNil(store.setNoticeSent(id: 1, kind: .remind, via: nil)?.noticeSent, "지우면 키째 빠진다")
+        XCTAssertNil(store.setNoticeSent(id: 99, kind: .confirm, via: .sms), "없는 예약")
+    }
+
     // MARK: - 안내 문구 틀
 
     func testSavesMessageTemplatesWithoutDefaults() {

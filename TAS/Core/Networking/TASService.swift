@@ -132,6 +132,30 @@ struct TASService {
         let _: OkResponse = try await client.delete("api/reservations", body: Body(id: id))
     }
 
+    /// 손님 안내 보냄 표시 — `POST /api/reservations/notice {id, kind, via}`(기록) · `DELETE {id, kind}`(via nil, 지우기).
+    /// 응답은 남은 기록 전체(없으면 nil). 게스트는 기기 스냅샷에 같은 모양으로(기기 시각). 성공하면 `.reservationNoticeChanged` 를 알린다.
+    @discardableResult
+    func setNoticeSent(id: Int, kind: MessageKind, via: NoticeVia?) async throws -> NoticeSent? {
+        let result: NoticeSent?
+        if guest.isActive {
+            guard let saved = guest.setNoticeSent(id: id, kind: kind, via: via) else { throw APIError.notFound }
+            result = saved.noticeSent
+        } else {
+            struct Body: Encodable { let id: Int; let kind: String; let via: NoticeVia? }
+            struct Resp: Decodable { let noticeSent: NoticeSent? }
+            let body = Body(id: id, kind: kind.rawValue, via: via)
+            let resp: Resp = via == nil
+                ? try await client.delete("api/reservations/notice", body: body)
+                : try await client.post("api/reservations/notice", body: body)
+            result = resp.noticeSent?.entries.isEmpty == false ? resp.noticeSent : nil
+        }
+        await MainActor.run {
+            NotificationCenter.default.post(name: .reservationNoticeChanged, object: nil,
+                                            userInfo: ["id": id, "noticeSent": result as Any])
+        }
+        return result
+    }
+
     // MARK: - Account — /api/account/delete
 
     /// 회원탈퇴 — DELETE /api/account/delete. 오너면 매장 전체, 아니면 계정만 서버가 지운다(웹 AccountDeleteModal).
