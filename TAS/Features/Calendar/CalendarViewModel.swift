@@ -218,9 +218,9 @@ final class CalendarViewModel {
             ))
             detailData = DetailData(reservations: all, customersById: customersById, assigneesById: assigneesById,
                                     services: svc.services, serviceColorMap: serviceColorMap, revision: revision)
-            // 예약 알림을 지금 예약에 맞춘다 — 추가·변경·취소 뒤 reload 도 여기를 지난다. 서버 모드는 오늘~30일 기간 조회
+            // 예약 알림·전날 안내 알림을 지금 예약에 맞춘다 — 추가·변경·취소 뒤 reload 도 여기를 지난다. 서버 모드는 오늘~30일 기간 조회
             if let reminderSource = guestAll?.reservations ?? soon {
-                await ReminderScheduler.shared.sync(reservations: reminderSource, customerNames: customersById.mapValues(\.name))
+                await ReminderScheduler.shared.sync(reservations: reminderSource, customers: customersById)
             }
             // 불러오는 사이 화면이 다른 달로 갔으면 그 달도
             await setVisibleMonths(visibleMonths)
@@ -314,9 +314,9 @@ final class CalendarViewModel {
         return String(format: "%04d-%02d", total / 12, total % 12 + 1)
     }
 
-    /// 받을 달 — 보이는 달마다 앞뒤 한 달 + 오늘 달(웹 `ensureVisibleMonths`).
+    /// 받을 달 — 보이는 달마다 앞뒤 한 달 + 오늘 달(웹 `ensureVisibleMonths`) + 내일 달(전날 안내 알림 종이 내일 예약을 센다, 웹 `useRemindAlert`).
     static func monthsToLoad(visible: [String], today: String) -> [String] {
-        Array(Set(visible.flatMap { [addMonths($0, -1), $0, addMonths($0, 1)] } + [month(of: today)])).sorted()
+        Array(Set(visible.flatMap { [addMonths($0, -1), $0, addMonths($0, 1)] } + [month(of: today), month(of: RemindList.addDays(today, 1))])).sorted()
     }
 
     /// 한 번에 받을 묶음 — 이어진 달끼리 from(첫 달 1일)~to(끝 달 말일).

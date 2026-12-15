@@ -92,6 +92,10 @@ struct NotificationCenterView: View {
     let onApplied: () async -> Void
     /// 줄을 누르면 그 예약 상세 — 시트를 바꿔 띄우는 건 부르는 쪽이 한다.
     let onOpen: (Int) -> Void
+    /// 매장의 전날 안내 알림 설정 — 시각 이후·안 보낸 내일 예약이 있으면 '전체' 칸 맨 위에 한 줄(웹 9단계).
+    let eveAlert: NoticeAlert
+    /// 전날 안내 목록(그 날짜)을 연다 — 시트를 바꿔 띄우는 건 부르는 쪽이 한다.
+    let onOpenNoticeList: (String) -> Void
 
     @State private var tab: Tab = .all
     @State private var toast: Toast?
@@ -107,6 +111,7 @@ struct NotificationCenterView: View {
             // 열어 둔 채 시간이 지나도 '곧 시작'이 맞게 1분마다 다시 센다(웹과 같다)
             TimelineView(.everyMinute) { context in
                 List {
+                    if tab == .all { remindSection(now: context.date) }
                     if let requests, tab != .upcoming { requestSection(requests) }
                     if tab != .request { upcomingSection(UpcomingReservations.compute(reservations, now: context.date)) }
                 }
@@ -165,6 +170,19 @@ struct NotificationCenterView: View {
         }
         // 예약 상세와 같은 높이로 올라온다(웹 휴대폰 아래 시트)
         .presentationDetents([.fraction(0.6), .large])
+    }
+
+    /// 웹 `NotificationCenter` 의 '전날 안내' 칸 — "내일 예약 3건 (1건 보냄), 안내 보내기 ›".
+    @ViewBuilder private func remindSection(now: Date) -> some View {
+        let date = RemindList.addDays(KST.dayKey.string(from: now), 1)
+        let progress = RemindList.progress(RemindList.targets(reservations, on: date, customers: customersById))
+        if RemindList.shouldAlert(eveAlert, now: now, progress: progress) {
+            Section("전날 안내") {
+                Button { onOpenNoticeList(date) } label: {
+                    Text(RemindList.alertLabel(progress)).font(.tasBody.weight(.semibold)).foregroundStyle(Color.primary)
+                }
+            }
+        }
     }
 
     private func requestSection(_ requests: BookingRequestsViewModel) -> some View {
