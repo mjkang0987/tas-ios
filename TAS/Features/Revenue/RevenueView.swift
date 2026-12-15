@@ -511,6 +511,15 @@ final class RevenueViewModel {
     private var catalog: [ServiceItem] = []
     private var revision = 0
 
+    /// 보냄 표시를 남기거나 지웠다 — 받은 예약에서 그 예약 값만 바꾼다(다시 읽지 않는다).
+    func applyNotice(_ change: (id: Int, noticeSent: NoticeSent?)) {
+        if var data = state.value {
+            data.reservations.applyNotice(change)
+            state = .loaded(data)
+        }
+        detailData?.reservations.applyNotice(change)
+    }
+
     /// 기간·기준·담당자를 바꿨다 — 그 조건의 예약만 다시 받는다(담당자·고객·서비스는 그대로).
     func loadPeriod() async {
         guard var data = state.value, data.periodKey != periodKey else { return }
@@ -553,6 +562,9 @@ struct RevenueView: View {
             // 다른 탭 루트(CalendarView·CustomersView)와 같이 스택 **바깥**에 붙인다.
             // 안쪽에 두면 나중에 push 목적지가 생겼을 때 루트가 사라지며 task 가 취소된다.
             .task { await viewModel.load() }
+            .onReceive(NotificationCenter.default.publisher(for: .reservationNoticeChanged)) { note in
+                if let change = note.noticeChange { viewModel.applyNotice(change) }
+            }
             .task(id: viewModel.periodKey) { viewModel.periodError = nil; await viewModel.loadPeriod() }
     }
 

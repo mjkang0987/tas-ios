@@ -159,6 +159,11 @@ struct DetailSheet: View {
             // iOS 26 은 낮은 높이 시트를 유리처럼 비춰 뒤 달력 글자가 겹친다 — 불투명 바탕으로 글자 대비를 지킨다
             .presentationBackground(Color(.systemBackground))
             .task(id: "\(route)|\(data.revision)|\(attempt)") { await fetch() }
+            // 보냄 표시를 남기거나 지웠다 — 받은 단건(탭 데이터에 없는 예약)도 그 값으로
+            .onReceive(NotificationCenter.default.publisher(for: .reservationNoticeChanged)) { note in
+                guard let change = note.noticeChange, fetched.reservation?.id == change.id else { return }
+                fetched.reservation?.noticeSent = change.noticeSent
+            }
             .sheet(item: $next) { nextRoute in
                 DetailSheet(route: nextRoute, data: data, reload: reload, parent: route, onEditSaved: { editSaves += 1 })
             }

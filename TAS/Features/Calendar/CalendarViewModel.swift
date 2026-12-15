@@ -81,6 +81,15 @@ final class CalendarViewModel {
 
     func reload() async { await load() }
 
+    /// 보냄 표시를 남기거나 지웠다 — 받은 예약에서 그 예약 값만 바꾼다(다시 읽지 않는다).
+    func applyNotice(_ change: (id: Int, noticeSent: NoticeSent?)) {
+        if var data = state.value {
+            data.reservations.applyNotice(change)
+            state = .loaded(data)
+        }
+        detailData?.reservations.applyNotice(change)
+    }
+
     /// 상세 레이어(`DetailSheet`)에 넘길 데이터 — 마지막으로 불러온 값. 다시 불러오는 동안(`.loading`)에도 남겨 둬
     /// 쌓인 상세가 빈 화면이 되지 않게 한다.
     private(set) var detailData: DetailData?

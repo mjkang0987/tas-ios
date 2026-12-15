@@ -314,6 +314,9 @@ struct CalendarView: View {
             }
         }
         .task { await viewModel.load() }
+        .onReceive(NotificationCenter.default.publisher(for: .reservationNoticeChanged)) { note in
+            if let change = note.noticeChange { viewModel.applyNotice(change) }
+        }
         // 보이는 달 ±1 + 오늘 달 — 받은 달은 다시 안 받고, 달을 넘기면 안 받은 달만
         .task(id: visibleMonths) { await viewModel.setVisibleMonths(visibleMonths) }
         .onChange(of: scenePhase) { _, phase in
