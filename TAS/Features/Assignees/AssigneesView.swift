@@ -120,7 +120,7 @@ struct AssigneesView: View {
                 .disabled(viewModel.state.value == nil)
             }
         }
-        .sheet(item: $activeSheet) { sheet in
+        .tasSheet(item: $activeSheet) { sheet in
             switch sheet {
             case .create:
                 AssigneeFormView(nextId: viewModel.nextId) { await viewModel.save($0) }

@@ -168,11 +168,11 @@ struct SettingsView: View {
             .tabHeader("설정")
             .toast($toast)
             .task { notificationsDenied = !(await reminders.requestAuthorizationIfNeeded()) }
-            .sheet(isPresented: $showGuide) { GuideView() }
-            .sheet(isPresented: $showStoreEdit) {
+            .tasSheet(isPresented: $showGuide) { GuideView() }
+            .tasSheet(isPresented: $showStoreEdit) {
                 StoreSettingsEditView(onSaved: { toast = Toast(text: $0) }).environment(session)
             }
-            .sheet(isPresented: $showBookingSettings) {
+            .tasSheet(isPresented: $showBookingSettings) {
                 BookingSettingsEditView().environment(session)
             }
         }

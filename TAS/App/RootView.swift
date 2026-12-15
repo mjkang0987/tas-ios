@@ -12,7 +12,7 @@ struct RootView: View {
             // 한국어 전용 앱 — 기기 언어가 영어여도 날짜 고르기·요일이 웹처럼 한국어('2026년 10월 24일')로 나오게
             .environment(\.locale, Locale(identifier: "ko_KR"))
             // 게스트 데이터를 올리기 전에 계정에 처리위탁 동의가 없으면 먼저 받는다(웹 ConsentDpaLayer).
-            .sheet(isPresented: consentBinding) { ConsentDpaSheet() }
+            .tasSheet(isPresented: consentBinding) { ConsentDpaSheet() }
             // 동의 안 함으로 로그아웃한 결과 등 — 화면이 바뀌어도 보이게 맨 위에 붙인다
             .toast(Binding(get: { session.toast }, set: { session.toast = $0 }))
             // 로그인 직후 게스트 데이터가 있고 계정에 이미 매장이 있으면 이관 확인.

@@ -105,7 +105,7 @@ struct NoticesView: View {
                 .disabled(viewModel.state.value == nil)
             }
         }
-        .sheet(item: $activeSheet) { sheet in
+        .tasSheet(item: $activeSheet) { sheet in
             switch sheet {
             case .create:
                 NoticeFormView(otherVisibleCount: viewModel.otherVisibleCount(excluding: nil)) { await viewModel.save($0, isNew: true) }

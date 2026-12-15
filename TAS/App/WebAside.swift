@@ -76,11 +76,11 @@ struct WebAside: View {
         .foregroundStyle(Self.text)
         .environment(\.colorScheme, .dark) // 어두운 바탕 위 시스템 색(알림 창 등)이 맞게
         .toast($toast)
-        .sheet(isPresented: $showGuide) { GuideView() }
-        .sheet(isPresented: $showStoreEdit) {
+        .tasSheet(isPresented: $showGuide) { GuideView() }
+        .tasSheet(isPresented: $showStoreEdit) {
             StoreSettingsEditView(onSaved: { toast = Toast(text: $0) }).environment(session)
         }
-        .sheet(isPresented: $showBookingSettings) { BookingSettingsEditView().environment(session) }
+        .tasSheet(isPresented: $showBookingSettings) { BookingSettingsEditView().environment(session) }
     }
 
     // MARK: 매장·사용자 (웹 StyledStoreNameLink · StyledUserInfoLink · StyledGuestInfo)

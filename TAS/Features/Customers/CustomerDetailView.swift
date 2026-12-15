@@ -75,7 +75,7 @@ struct CustomerDetailView: View {
                     Button("수정") { onEdit(customer) }
                 }
             }
-            .sheet(isPresented: $showPointAdjust) {
+            .tasSheet(isPresented: $showPointAdjust) {
                 PointAdjustView(
                     customer: customer,
                     service: service,
@@ -83,7 +83,7 @@ struct CustomerDetailView: View {
                     onCompleted: { await onChanged() }
                 )
             }
-            .sheet(isPresented: $showPointRecharge) {
+            .tasSheet(isPresented: $showPointRecharge) {
                 PointRechargeView(
                     customer: customer,
                     rules: pointSettings?.rechargeRules ?? [],
@@ -92,7 +92,7 @@ struct CustomerDetailView: View {
                     onCompleted: { await onChanged() }
                 )
             }
-            .sheet(isPresented: $showMerge) {
+            .tasSheet(isPresented: $showMerge) {
                 CustomerMergePicker(
                     source: customer,
                     candidates: mergeCandidates,

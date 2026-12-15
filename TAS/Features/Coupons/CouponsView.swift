@@ -155,7 +155,7 @@ struct CouponsView: View {
                 }
             }
         }
-        .sheet(item: $activeSheet) { sheet in
+        .tasSheet(item: $activeSheet) { sheet in
             switch sheet {
             case .create:
                 CouponFormView { await viewModel.save($0, isNew: true) }
