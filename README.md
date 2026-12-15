@@ -58,7 +58,8 @@ TAS/
     Networking/        APIClient · TASService · Loadable · APIError
     Session/           SessionStore · KeychainTokenStore · MobileToken
     Storage/           GuestStore · GuestSnapshot · LocalStore (오프라인 로컬 DB)
-    Notifications/     ReminderScheduler — 예약 알림(로컬 알림 등록·알림 누르면 상세)
+    Notifications/     ReminderScheduler — 예약 알림(로컬 알림 등록·알림 누르면 상세) · 안내 알림(전날 저녁: 내일부터 7일 · 당일 아침: 오늘부터 7일, 그 날 건수, 누르면 그 날 목록, 64개 한도를 나눠 씀)
+    RemindList         전날 안내 대상·진행·알림 문구·저녁/아침 알림 시각·아침 대상(웹 remindList.ts 이식) · 매장 안내 알림 설정 `NoticeAlerts`
     ReservationReminder 예약 알림 대상·시각·내용(웹에 없는 앱 기능, 안드로이드와 같은 규칙)
     UI/                LoadableView(불러오는 중·실패는 본문 자리를 다 채움 — 탭 머리가 가운데로 안 내려오게) · PageHero(웹 PageHero — 영문 eyebrow·설명, 고객·매출 화면 위) · Badges(BadgeTone·StatusBadge·StatusCountBadge) ·
                        ServiceChip(시술 배지) · FilterChip · ColorAccents ·
@@ -93,6 +94,9 @@ TAS/
                        상태 변경·새 예약 저장 뒤 '안내 보내기' 토스트 제안(새 예약은 확정·네이버 아님·오늘 이후·번호 있음일 때만, 전날 안내는 권하지 않음)
                        복사·문자·카카오톡을 누르면 '보냄 표시'를 남김(`POST /api/reservations/notice`, 게스트는 기기) → 예약 상세 안내 버튼 아래
                        "확정 안내 보냄 12/8 14:02 [보냄 취소]" 줄(웹 noticeLines 규칙, 모델·판정 `Models/NoticeSent`), 변경은 `.reservationNoticeChanged` 알림으로 탭에 반영
+                       보내는 길(복사·문자·카카오톡·보냄 표시)은 `MessageSend` 하나로 보내기 창·목록이 같이 씀
+                       `NoticeListView` 안내 목록(날짜를 받음 — 알림·알림 종 '당일 아침 안내'·'전날 안내' 줄에서 열림, 오늘이면 시작 전 예약만·글의 '내일'은 '오늘'로, 줄마다 문자·카톡·보냄 취소) ·
+                       설정 > 안내 메시지 맨 위 '안내 알림' 카드(전날·당일 아침 켜기·시각, 권한 꺼짐이면 기기 설정 열기)
     Notices/ Coupons/ Memberships/   설정 하위 관리 화면
     Revenue/           매출(웹 휴대폰 배치 — 오늘·7일·30일·기간 · 담당자 · 예약완료/예약매출 · 숫자 카드 2열 · 일별 목록 펼치기 · 아래 추이·담당자별) — 숫자 카드를 누르면 근거 목록(RevenueDetailListView)
                        칩은 웹 RevenueFilters 모양(FilterChip .fill/.inverse/.outline), 날짜 칸은 테두리 사각 칸 + 기본 달력, 합계 줄은 탭바 위에 붙음,
@@ -160,7 +164,7 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 | 서비스 | `/api/services` | GET · PUT |
 | 공지·쿠폰·회원권 | `/api/{notices,coupons,memberships}` | GET · POST · PUT · DELETE |
 | 쿠폰·회원권 발급 | `/api/{coupon-issue,membership-issue}`, `/api/membership-use` | POST · DELETE (로그인 전용) |
-| 매장   | `/api/store`(`?checkSlug=`·`bookingSettings`·`messageTemplates` 포함), `/api/user/stores` | GET · PATCH · PUT |
+| 매장   | `/api/store`(`?checkSlug=`·`bookingSettings`·`messageTemplates`·`noticeAlerts` 포함), `/api/user/stores` | GET · PATCH · PUT |
 | 예약 요청 | `/api/book-requests`(신청·변경·취소 승인 대기) | GET · POST (로그인 전용) |
 | 인증   | `/api/mobile-auth/{exchange,google}`, `/api/migrate-local`, `/api/consent` | POST |
 | 계정·SNS | `/api/account/{linked,unlink,link,link-confirm}`(연결 목록·해제·연결 시작·연결 확인), `/api/user/nickname`(별명) | GET · DELETE · POST · PATCH (로그인 전용) |
@@ -181,6 +185,7 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 한글 초성 검색(`Chosung`) · 검색 매치 하이라이트 구간(`SearchHighlight`) ·
 고객 검색 필터·매치된 메모 태그 산출(`CustomersViewModel.filterResult`) ·
 예약 알림 대상·시각·내용·한도(`ReservationReminder`) ·
+전날 안내 대상·진행·저녁 알림 시각, 당일 아침 대상·알림, 안내 알림 설정 읽기(`RemindListTests`) ·
 초대코드 남은 시간·멤버 디코딩·SNS 연결 콜백과 challenge(`AccountModelsTests`) ·
 네이버 예약 동기화 버튼 노출 조건·결과 토스트 문구(`NaverSyncTests`) ·
 달 단위 불러오기(`MonthLoadTests` — 불러올 달 계산·이어진 달 묶음·받은 달 갈아끼우기, 무파라미터 조회 없음, 받은 달 재조회 없음, 게스트 스냅샷 보호).

@@ -43,8 +43,10 @@ struct ReservationMessageSheet: View {
     }
 
     private static func filled(_ kind: MessageKind, reservation: Reservation, customer: Customer?, assigneeName: String?, store: Store?) -> String {
-        MessageTemplate.fill(MessageTemplate.template(store?.messageTemplates, kind),
-                             values: MessageTemplate.values(reservation: reservation, customer: customer, assigneeName: assigneeName, store: store))
+        let template = MessageTemplate.template(store?.messageTemplates, kind)
+        // 오늘 예약에 전날 안내를 고르면 안내 목록과 같이 '내일'을 '오늘'로
+        return MessageTemplate.fill(kind == .remind ? RemindList.remindTextForDay(template, date: reservation.date, today: KST.dayKey.string(from: Date())) : template,
+                                    values: MessageTemplate.values(reservation: reservation, customer: customer, assigneeName: assigneeName, store: store))
     }
 
     private func refill() {
@@ -117,13 +119,32 @@ struct ReservationMessageSheet: View {
         return false
     }
 
+    /// 누를 때의 종류·글로 보낸다(기다리는 사이 탭을 바꿔도).
+    private var send: MessageSend {
+        MessageSend(reservationId: reservation.id, kind: kind, tel: tel, text: text) { toast = $0 }
+    }
+
+    private func copy() { if ensureText() { send.copy() } }
+    private func sendSms() { if ensureText() { send.sms() } }
+    private func shareKakao() { if ensureText() { send.kakao() } }
+}
+
+/// 보내는 길 — 복사·문자·카카오톡을 열고 보냄 표시를 남긴다. 보내기 창과 전날 안내 목록이 같이 쓴다(웹 `useMessageSend`).
+/// 결과는 `toast` 로 알린다.
+@MainActor
+struct MessageSend {
+    let reservationId: Int
+    let kind: MessageKind
+    let tel: String
+    let text: String
+    let toast: (Toast) -> Void
+
     /// 버튼을 누른 기록일 뿐 실제로 갔는지는 모른다 — "보냈어요" 라고 단정하지 않는다(웹과 같은 문구).
     private var marked: String { " \(kind.noticeLabel) 보냄 표시를 남겼어요." }
 
     /// 보냄 표시를 남긴다(서버, 게스트는 기기). 실패해도 보내기는 이미 됐다 — 토스트로만 알린다.
-    /// 누를 때의 종류로 남긴다(기다리는 사이 탭을 바꿔도).
     private func markSent(_ via: NoticeVia) {
-        let id = reservation.id, kind = kind
+        let id = reservationId, kind = kind, toast = toast
         // 문자 앱으로 넘어가 이 앱이 뒤로 가도 요청은 끝까지 가게(웹 keepalive)
         // 시간이 다 되면 끝내 준다(안 끝내면 iOS 가 앱을 죽인다). 표시는 못 남을 수 있다
         var background = UIBackgroundTaskIdentifier.invalid
@@ -138,20 +159,18 @@ struct ReservationMessageSheet: View {
             do {
                 try await TASService().setNoticeSent(id: id, kind: kind, via: via)
             } catch {
-                toast = Toast(text: "보냄 표시를 저장하지 못했어요. 다시 시도해 주세요.", kind: .error)
+                toast(Toast(text: "보냄 표시를 저장하지 못했어요. 다시 시도해 주세요.", kind: .error))
             }
         }
     }
 
-    private func copy() {
-        guard ensureText() else { return }
+    func copy() {
         UIPasteboard.general.string = text
-        toast = Toast(text: "복사했어요." + marked)
+        toast(Toast(text: "복사했어요." + marked))
         markSent(.copy)
     }
 
-    private func sendSms() {
-        guard ensureText() else { return }
+    func sms() {
         let number = tel.filter { $0.isNumber || $0 == "+" }
         // 앱 안 문자 창을 못 쓰는 기기(문자 설정 안 된 아이패드·시뮬레이터 등)는 문자 앱을 주소로 연다(웹 smsHref).
         // 그것도 못 열면 복사 — 안드로이드 '문자 앱이 없어 복사' 와 같다
@@ -164,7 +183,7 @@ struct ReservationMessageSheet: View {
             UIApplication.shared.open(url) { opened in
                 if opened {
                     markSent(.sms)
-                    toast = Toast(text: (number.isEmpty ? "문자 앱을 열었어요. 글을 복사해 두었으니 받는 사람을 고른 뒤 붙여 넣어 주세요." : "문자 앱을 열었어요.") + marked, kind: .info)
+                    toast(Toast(text: (number.isEmpty ? "문자 앱을 열었어요. 글을 복사해 두었으니 받는 사람을 고른 뒤 붙여 넣어 주세요." : "문자 앱을 열었어요.") + marked, kind: .info))
                 } else {
                     copyAfterSmsFailure()
                 }
@@ -177,14 +196,14 @@ struct ReservationMessageSheet: View {
         MessageComposeDelegate.shared.onFinish = { result in
             switch result {
             case .sent:
-                toast = Toast(text: "문자를 보냈어요." + marked)
+                toast(Toast(text: "문자를 보냈어요." + marked))
                 markSent(.sms)
-            case .failed: toast = Toast(text: "문자를 보내지 못했어요. 다시 시도해 주세요.", kind: .error)
+            case .failed: toast(Toast(text: "문자를 보내지 못했어요. 다시 시도해 주세요.", kind: .error))
             default: break // 사장님이 직접 닫은 것 — 따로 알리지 않는다
             }
         }
         compose.messageComposeDelegate = MessageComposeDelegate.shared
-        presentOnTop(compose)
+        Self.presentOnTop(compose)
     }
 
     /// 주소에 그대로 둘 글자(영문·숫자·-_.~) — 나머지(한글·&·줄바꿈 등)는 % 로 바꾼다(웹 encodeURIComponent 와 같다).
@@ -192,32 +211,31 @@ struct ReservationMessageSheet: View {
 
     private func copyAfterSmsFailure() {
         UIPasteboard.general.string = text
-        toast = Toast(text: "이 기기는 문자를 보낼 수 없어 복사했어요. 붙여 넣어 주세요." + marked, kind: .info)
+        toast(Toast(text: "이 기기는 문자를 보낼 수 없어 복사했어요. 붙여 넣어 주세요." + marked, kind: .info))
         markSent(.copy)
     }
 
-    private func shareKakao() {
-        guard ensureText() else { return }
+    func kakao() {
         let share = UIActivityViewController(activityItems: [text], applicationActivities: nil)
         share.completionWithItemsHandler = { activity, completed, _, error in
             if completed {
-                toast = Toast(text: "공유했어요." + marked)
+                toast(Toast(text: "공유했어요." + marked))
                 // 공유 창에서 '복사'를 고르면 복사로 남긴다(그 밖은 카카오톡을 골랐다고 본다)
                 markSent(activity == .copyToPasteboard ? .copy : .kakao)
             }
             else if error != nil { copyAfterShareFailure() }
         }
-        presentOnTop(share)
+        Self.presentOnTop(share)
     }
 
     private func copyAfterShareFailure() {
         UIPasteboard.general.string = text
-        toast = Toast(text: "공유 창을 열지 못해 복사했어요. 카카오톡에 붙여 넣어 주세요." + marked, kind: .info)
+        toast(Toast(text: "공유 창을 열지 못해 복사했어요. 카카오톡에 붙여 넣어 주세요." + marked, kind: .info))
         markSent(.copy)
     }
 
-    /// 이 창(SwiftUI 시트) 위에 UIKit 창을 띄운다 — 맨 위 화면을 찾아 그 위에.
-    private func presentOnTop(_ controller: UIViewController) {
+    /// 지금 화면(SwiftUI 시트) 위에 UIKit 창을 띄운다 — 맨 위 화면을 찾아 그 위에.
+    private static func presentOnTop(_ controller: UIViewController) {
         let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
         guard var top = window?.rootViewController else { return }
         while let next = top.presentedViewController { top = next }

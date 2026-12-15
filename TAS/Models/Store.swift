@@ -24,6 +24,8 @@ struct Store: Codable, Identifiable, Hashable {
     var messageTemplates: [String: String]? = nil
     /// 네이버 예약 연동 허용 매장인지 — 판별은 서버(`isNaverBookingEnabledStore`)만, 앱은 결과만 본다.
     var naverBookingEnabled: Bool? = nil
+    /// 전날·당일 아침 안내 알림 — 응답 최상위 `noticeAlerts`(없거나 깨진 칸은 처음 값, 웹 `parseNoticeAlerts`).
+    var noticeAlerts: NoticeAlerts = .default
 
     // GET /api/store는 `name` 대신 `storeName`을 주고 `id`는 주지 않는다(웹 스키마).
     /// 결제 시 자동 적립에 실제로 쓰이는 적립률(%) — 적립 기능이나 적립률이 꺼져 있으면 0.
@@ -41,7 +43,7 @@ struct Store: Codable, Identifiable, Hashable {
         case shopType, onboarded
         case usePointSystem, useMembershipSystem, useCouponSystem, useOnlineBooking
         case bookingSlug, categoryBaseColors
-        case businessHours, closedDates, closedWeekdays, pointSettings, bookingSettings, messageTemplates, naverBookingEnabled
+        case businessHours, closedDates, closedWeekdays, pointSettings, bookingSettings, messageTemplates, naverBookingEnabled, noticeAlerts
     }
 }
 
@@ -66,6 +68,7 @@ extension Store {
         pointSettings = try c.decodeIfPresent(PointSettings.self, forKey: .pointSettings)
         bookingSettings = try c.decodeIfPresent(BookingSettings.self, forKey: .bookingSettings)
         naverBookingEnabled = try? c.decodeIfPresent(Bool.self, forKey: .naverBookingEnabled)
+        noticeAlerts = ((try? c.decodeIfPresent(NoticeAlerts.self, forKey: .noticeAlerts)) ?? nil) ?? .default
         // 모양이 틀린 값 하나로 매장 전체를 못 읽지 않게 — 문자열 아닌 종류가 있으면 버린다(웹은 같은 경우 빈 값)
         // 글이 아닌 값은 그 종류만 뺀다(웹 parseMessageTemplates) — 통째로 버리면 다른 카드 저장이 나머지를 지운다
         messageTemplates = MessageTemplate.parse(((try? c.decodeIfPresent([String: LossyString].self, forKey: .messageTemplates)) ?? nil)?

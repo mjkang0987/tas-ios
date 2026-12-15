@@ -275,6 +275,13 @@ final class GuestStore {
         return syntheticStore
     }
 
+    /// 안내 알림 저장(웹 local-db `noticeAlerts`).
+    @discardableResult
+    func updateNoticeAlerts(_ alerts: NoticeAlerts) -> Store {
+        mutate { $0.noticeAlerts = alerts }
+        return syntheticStore
+    }
+
     /// 다음 예약/고객/담당자 정수 id(현재 최대 +1) — 폼에서 신규 레코드 id 부여용.
     var nextReservationId: Int { (snapshot.reservations.map(\.id).max() ?? 0) + 1 }
     var nextCustomerId: Int { (snapshot.customers.map(\.id).max() ?? 0) + 1 }
@@ -393,7 +400,8 @@ final class GuestStore {
             closedDates: snapshot.closedDates,
             closedWeekdays: snapshot.closedWeekdays,
             pointSettings: snapshot.pointSettings,
-            messageTemplates: MessageTemplate.parse(snapshot.messageTemplates)
+            messageTemplates: MessageTemplate.parse(snapshot.messageTemplates),
+            noticeAlerts: snapshot.noticeAlerts ?? .default
         )
     }
 

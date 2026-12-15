@@ -30,6 +30,8 @@ struct GuestSnapshot: Codable {
     var membershipProducts: [MembershipProduct] = []
     /// 손님 안내 문구 틀(고친 종류만) — 웹 local-db `messageTemplates` 와 같은 키.
     var messageTemplates: [String: String]?
+    /// 전날·당일 아침 안내 알림(없으면 처음 값) — 웹 local-db `noticeAlerts` 와 같은 키.
+    var noticeAlerts: NoticeAlerts?
 
     /// 웹 `hasGuestData()` — 온보딩 완료했거나 실제 데이터가 하나라도 있으면 true.
     var hasData: Bool {

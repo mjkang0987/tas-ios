@@ -47,6 +47,7 @@ struct CalendarView: View {
         case notifications
         case mergeSuggestion
         case message(MessageTarget) // 새 예약 저장 뒤 토스트 '안내 보내기'
+        case noticeList(String)     // 전날 안내 목록(그 날짜) — 알림·알림 종
         var id: String {
             switch self {
             case .detail(let id): return "detail-\(id)"
@@ -55,6 +56,7 @@ struct CalendarView: View {
             case .notifications: return "notifications"
             case .mergeSuggestion: return "merge-suggestion"
             case .message(let target): return "message-\(target.reservationId)"
+            case .noticeList(let date): return "notice-list-\(date)"
             }
         }
     }
@@ -275,7 +277,9 @@ struct CalendarView: View {
                         onApplied: { await viewModel.reload() },
                         // 시트를 상세로 바꿔 띄운다(같은 `.tasSheet(item:)` — 알림을 닫고 상세가 올라온다).
                         // 받은 달에 없는 예약(불러온 뒤 들어온 요청·다른 달)은 상세가 단건으로 받아 연다.
-                        onOpen: { id in activeSheet = .detail(id) }
+                        onOpen: { id in activeSheet = .detail(id) },
+                        noticeAlerts: session.currentStore?.noticeAlerts ?? .default,
+                        onOpenNoticeList: { date in activeSheet = .noticeList(date) }
                     )
                 case .mergeSuggestion:
                     mergeSuggestionSheet
@@ -297,6 +301,8 @@ struct CalendarView: View {
                             }
                         }
                     )
+                case .noticeList(let date):
+                    NoticeListView(date: date, viewModel: viewModel).environment(session)
                 case .message(let target):
                     if let data = viewModel.detailData, let reservation = data.reservation(target.reservationId) {
                         ReservationMessageSheet(reservation: reservation, customer: data.customersById[reservation.customerId],
@@ -361,6 +367,8 @@ struct CalendarView: View {
         // 예약 알림을 눌러 들어오면 그 예약 상세 — 아직 불러오는 중이면 다 불러온 뒤에 연다
         .onChange(of: reminders.pendingReservationId, initial: true) { _, _ in openPendingReminder() }
         .onChange(of: viewModel.state.value?.reservations.count) { _, _ in openPendingReminder() }
+        // 전날 안내 알림을 눌러 들어오면 그 날 목록 — 아직 불러오는 중이면 다 불러온 뒤에 연다
+        .onChange(of: reminders.pendingNoticeDate, initial: true) { _, _ in openPendingNoticeList() }
         // 다른 탭 머리의 종 — 알림 센터는 여기서 연다
         .onChange(of: hub.pending, initial: true) { _, action in
             switch action {
@@ -382,6 +390,7 @@ struct CalendarView: View {
             }
         }
         .onChange(of: viewModel.state.value != nil) { _, loaded in
+            openPendingNoticeList()
             if loaded, hub.pending == .createReservation {
                 hub.pending = nil
                 createDate = nil
@@ -407,6 +416,12 @@ struct CalendarView: View {
 
     private var bellInputs: [Int] {
         [viewModel.allReservations.hashValue, showsBookingRequests ? bookingRequests.pendingCount : 0]
+    }
+
+    private func openPendingNoticeList() {
+        guard let date = reminders.pendingNoticeDate, viewModel.state.value != nil else { return }
+        reminders.pendingNoticeDate = nil
+        activeSheet = .noticeList(date)
     }
 
     private func openPendingReminder() {
