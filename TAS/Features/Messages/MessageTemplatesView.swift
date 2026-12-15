@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 /// 설정 > 안내 메시지 — 웹 `MessageTemplateSection`. 손님에게 보낼 예약 확정·변경·취소·전날 안내의 문구 틀을 고친다.
 /// 보내는 일은 사장님이 한다(예약 상세의 '손님에게 안내 보내기'). 서버는 보내지 않는다.
@@ -13,6 +14,7 @@ struct MessageTemplatesView: View {
             VStack(alignment: .leading, spacing: 14) {
                 PageHero(eyebrow: "MESSAGE",
                          subtitle: "손님에게 보낼 안내문의 틀이에요. 예약 상세의 '손님에게 안내 보내기'에서 값이 채워진 글을 복사하거나 문자·카카오톡으로 보낼 수 있어요.")
+                NoticeAlertsCard(toast: $toast)
                 ForEach(MessageKind.allCases) { MessageTemplateCard(kind: $0, toast: $toast, isSaving: $isSaving) }
                 Text("값이 없는 칸만 있는 줄은 보낼 때 빠져요(예: 담당자가 없으면 담당 줄)."
                      + (session.currentStore?.useOnlineBooking == true ? "" : " {예약 조회 링크}는 고객 예약 페이지를 켜면 채워져요."))
@@ -27,6 +29,111 @@ struct MessageTemplatesView: View {
         .navigationTitle("안내 메시지")
         .navigationBarTitleDisplayMode(.inline)
         .toast($toast)
+    }
+}
+
+/// 안내 알림 — 웹 `NoticeAlertsCard`. 전날 안내 알림·당일 아침 알림 켜기와 시각(매장 설정, 처음 값 켜짐 18:00 / 09:00).
+/// 앱은 이 시각에 기기 알림을 건다(`ReminderScheduler`). 당일 아침은 12단계에서 울린다.
+private struct NoticeAlertsCard: View {
+    @Binding var toast: Toast?
+
+    @Environment(SessionStore.self) private var session
+    @Environment(ReminderScheduler.self) private var reminders
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var isSaving = false
+    @State private var notificationsDenied = false
+    private let service = TASService()
+
+    private static let rows: [(key: WritableKeyPath<NoticeAlerts, NoticeAlert>, id: String, label: String, hint: String)] = [
+        (\.eve, "eve", "전날 안내 알림", "이 시각에 \"내일 예약 N건\" 알림이 와요. 누르면 안내 보낼 목록이 열려요."),
+        (\.morning, "morning", "당일 아침 알림", "전날 못 보낸 오늘 예약을 이 시각에 알려 드려요."),
+    ]
+
+    private var alerts: NoticeAlerts { session.currentStore?.noticeAlerts ?? .default }
+
+    var body: some View {
+        SettingsCard(title: "안내 알림") {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(Self.rows, id: \.id) { row in
+                    let alert = alerts[keyPath: row.key]
+                    VStack(alignment: .leading, spacing: 6) {
+                        Toggle(row.label, isOn: Binding(get: { alert.enabled }, set: { on in
+                            save(row.key, NoticeAlert(enabled: on, time: alert.time), done: "\(row.label)을 \(on ? "켰어요" : "껐어요").")
+                        }))
+                        .font(.tasBody.weight(.semibold))
+                        .tint(Color.accentColor)
+                        AlertTimePicker(time: alert.time, label: "\(row.label) 시각") { time in
+                            save(row.key, NoticeAlert(enabled: alert.enabled, time: time), done: "\(row.label) 시각을 \(time)로 바꿨어요.")
+                        }
+                        .disabled(!alert.enabled)
+                        Text(row.hint).font(.tasSmall).foregroundStyle(Color.textTertiary)
+                    }
+                }
+                if notificationsDenied {
+                    // 기본이 켜짐이라 권한이 없으면 조용히 안 울린다 — 끄는 길을 바로 준다
+                    HStack(spacing: 8) {
+                        Text("알림이 꺼져 있어요").font(.tasSmall.weight(.semibold)).foregroundStyle(Color.dangerText)
+                        Spacer(minLength: 0)
+                        Button("기기 설정 열기") {
+                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+                        }
+                        .buttonStyle(.action())
+                    }
+                }
+            }
+            .disabled(isSaving)
+            .padding(.horizontal, 14)
+            .padding(.bottom, 14)
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            notificationsDenied = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
+        }
+    }
+
+    private func save(_ key: WritableKeyPath<NoticeAlerts, NoticeAlert>, _ value: NoticeAlert, done: String) {
+        guard let current = session.currentStore, current.noticeAlerts[keyPath: key] != value else { return }
+        var next = current.noticeAlerts
+        next[keyPath: key] = value
+        isSaving = true
+        Task {
+            defer { isSaving = false }
+            do {
+                session.currentStore = try await service.updateNoticeAlerts(current: current, next)
+                toast = Toast(text: done)
+                if value.enabled { notificationsDenied = !(await reminders.requestAuthorizationIfNeeded()) }
+            } catch {
+                toast = Toast(text: APIError.userMessage(error, fallback: "안내 알림 저장에 실패했습니다."), kind: .error)
+            }
+        }
+    }
+}
+
+/// 'HH:mm' 시각 고르기 — 기본 시각 칸(매장 시각). 돌리는 동안 바뀔 때마다 저장하지 않고 멈춘 뒤 한 번(웹은 칸을 떠날 때).
+private struct AlertTimePicker: View {
+    let time: String
+    let label: String
+    let onCommit: (String) -> Void
+    @State private var draft = Date()
+
+    private static func date(_ time: String) -> Date {
+        let hm = time.split(separator: ":").compactMap { Int($0) }
+        let today = KST.calendar.startOfDay(for: Date())
+        return KST.calendar.date(bySettingHour: hm.first ?? 0, minute: hm.last ?? 0, second: 0, of: today) ?? today
+    }
+
+    var body: some View {
+        DatePicker(label, selection: $draft, displayedComponents: .hourAndMinute)
+            .font(.tasBody)
+            .environment(\.timeZone, KST.timeZone)
+            .onChange(of: time, initial: true) { _, value in draft = Self.date(value) }
+            .task(id: draft) {
+                let picked = RemindList.clock(draft)
+                guard picked != time else { return }
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                onCommit(picked)
+            }
     }
 }
 
