@@ -4,9 +4,10 @@ import SwiftUI
 /// 연락처·적립금·노쇼 / 고객 메모 / 적립금 이력(최근 1건 + 더보기) / 예약 내역(5건씩).
 struct CustomerDetailView: View {
     let customer: Customer
-    var stats: CustomerStats.Summary = .empty
-    /// 이 고객의 예약(순서 무관) — 웹처럼 날짜·시작 시간 오름차순으로 보여 준다.
-    var reservations: [Reservation] = []
+    /// 예약으로 센 통계: nil 이면 예약을 받는 중(노쇼 칸 스피너).
+    var stats: CustomerStats.Summary? = .empty
+    /// 이 고객의 예약(순서 무관): nil 이면 받는 중(개수 대신 스피너, 일부 값으로 그리지 않는다).
+    var reservations: [Reservation]? = []
     /// 서비스명 → hex(웹 `SERVICE_COLOR_MAP`). 예약 이력의 시술 칩 색.
     let serviceColorMap: [String: String]
     /// "수정" 탭 시 편집 폼을 여는 콜백(제공되지 않으면 수정 버튼 숨김).
@@ -137,10 +138,14 @@ struct CustomerDetailView: View {
             GridRow { label("적립금"); Text(formatWon(customer.points ?? 0)) }
             GridRow {
                 label("노쇼")
-                // 웹 StyledNoshowCount — 있으면 노쇼 색 굵게
-                Text("\(stats.noshow)회")
-                    .fontWeight(stats.noshow > 0 ? .bold : .regular)
-                    .foregroundStyle(stats.noshow > 0 ? CustomerStats.EffectiveStatus.noshow.tone.foreground : .primary)
+                if let stats {
+                    // 웹 StyledNoshowCount — 있으면 노쇼 색 굵게
+                    Text("\(stats.noshow)회")
+                        .fontWeight(stats.noshow > 0 ? .bold : .regular)
+                        .foregroundStyle(stats.noshow > 0 ? CustomerStats.EffectiveStatus.noshow.tone.foreground : .primary)
+                } else {
+                    ProgressView().controlSize(.small).accessibilityLabel("노쇼 횟수 불러오는 중")
+                }
             }
         }
         .font(.tasMedium)
@@ -198,7 +203,7 @@ struct CustomerDetailView: View {
     }
 
     @ViewBuilder private func historyRow(_ entry: PointHistoryEntry) -> some View {
-        if let id = entry.relatedReservationId, let reservation = reservations.first(where: { $0.id == id }) {
+        if let id = entry.relatedReservationId, let reservation = reservations?.first(where: { $0.id == id }) {
             Button { onReservationTap(reservation) } label: { PointHistoryRow(entry: entry) }
                 .buttonStyle(.plain)
                 .accessibilityHint("예약 상세 열기")
@@ -209,10 +214,15 @@ struct CustomerDetailView: View {
 
     /// 예약 내역 — 5건씩 더보기(웹 `CustomerReservationCards`).
     @ViewBuilder private var reservationSection: some View {
-        let list = CustomerStats.sortedFutureFirst(reservations) // 최근 방문이 먼저(세 플랫폼 공통)
+        let list = reservations.map(CustomerStats.sortedFutureFirst) ?? [] // 최근 방문이 먼저(세 플랫폼 공통)
         VStack(alignment: .leading, spacing: 8) {
-            title("예약 내역 (\(list.count))")
-            if list.isEmpty { empty }
+            if reservations == nil {
+                title("예약 내역")
+                ProgressView().frame(maxWidth: .infinity).padding(.vertical, 6).accessibilityLabel("예약 내역 불러오는 중")
+            } else {
+                title("예약 내역 (\(list.count))")
+                if list.isEmpty { empty }
+            }
             ForEach(list.prefix(visibleCount)) { reservation in
                 let rowAssignee = reservation.assigneeId.flatMap { assigneesById[$0] }
                 Button {

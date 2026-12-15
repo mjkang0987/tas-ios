@@ -14,7 +14,6 @@ struct DetailData {
 
     func reservation(_ id: Int) -> Reservation? { reservations.first { $0.id == id } }
     func assignee(_ id: Int?) -> Assignee? { id.flatMap { assigneesById[$0] } }
-    func reservations(ofCustomer id: Int) -> [Reservation] { reservations.filter { $0.customerId == id } }
 
     /// 재직 중 담당자(휴직·퇴직 제외), 이름 순 — 예약 변경 폼의 선택지.
     var activeAssignees: [Assignee] {
@@ -224,11 +223,11 @@ struct DetailSheet: View {
                 retryView
             } else if let customer = data.customersById[id] {
                 let today = KST.dayKey.string(from: Date())
-                // 고객 전 기간 — 받기 전엔 탭이 받은 만큼(게스트는 전부라 같다)
-                let reservations = fetched.customerReservations ?? data.reservations(ofCustomer: id)
+                // 고객 전 기간: 받기 전엔 nil(스피너). 탭 데이터로 먼저 그리면 받은 달만이라 '(1)', 고객 탭은 예약이 비어 '(0)'으로 깜빡인다.
+                let reservations = fetched.customerReservations
                 CustomerDetailView(
                     customer: customer,
-                    stats: CustomerStats.summarize(reservations, today: today),
+                    stats: reservations.map { CustomerStats.summarize($0, today: today) },
                     reservations: reservations,
                     serviceColorMap: data.serviceColorMap,
                     onEdit: { open(.editCustomer($0.id)) },
@@ -237,8 +236,9 @@ struct DetailSheet: View {
                     service: TASService(),
                     onChanged: reload,
                     // 게스트는 합치기 없음 — 웹 게스트와 같다(웹 병합은 서버 API 라 로컬에선 숨김, 지시자 2026-10-21·10-27)
-                    mergeCandidates: session.isGuest ? [] : data.customersById.values.filter { $0.id != id },
-                    reservationCounts: fetched.reservationCounts ?? Dictionary(grouping: data.reservations, by: \.customerId).mapValues(\.count),
+                    // 병합 창 건수는 고객 집계를 받은 뒤에만(탭이 받은 달만으로 세면 틀린 건수가 보인다)
+                    mergeCandidates: session.isGuest || fetched.reservationCounts == nil ? [] : data.customersById.values.filter { $0.id != id },
+                    reservationCounts: fetched.reservationCounts ?? [:],
                     assigneesById: data.assigneesById,
                     onReservationTap: { open(.reservation($0.id)) }
                 )
