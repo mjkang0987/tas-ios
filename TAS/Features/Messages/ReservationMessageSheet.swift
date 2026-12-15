@@ -125,9 +125,16 @@ struct ReservationMessageSheet: View {
     private func markSent(_ via: NoticeVia) {
         let id = reservation.id, kind = kind
         // 문자 앱으로 넘어가 이 앱이 뒤로 가도 요청은 끝까지 가게(웹 keepalive)
-        let background = UIApplication.shared.beginBackgroundTask()
-        Task {
-            defer { UIApplication.shared.endBackgroundTask(background) }
+        // 시간이 다 되면 끝내 준다(안 끝내면 iOS 가 앱을 죽인다). 표시는 못 남을 수 있다
+        var background = UIBackgroundTaskIdentifier.invalid
+        let end = {
+            guard background != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(background)
+            background = .invalid
+        }
+        background = UIApplication.shared.beginBackgroundTask(expirationHandler: end)
+        Task { @MainActor in
+            defer { end() }
             do {
                 try await TASService().setNoticeSent(id: id, kind: kind, via: via)
             } catch {
@@ -153,10 +160,10 @@ struct ReservationMessageSheet: View {
             guard let url = URL(string: "sms:\(number)&body=\(body)") else { return copyAfterSmsFailure() }
             // 받는 사람 없는 주소는 문자 앱이 글을 버리고 목록만 열 수 있다(시뮬레이터에서 확인) — 글을 미리 복사해 둔다
             if number.isEmpty { UIPasteboard.general.string = text }
-            // 문자 앱으로 넘어가기 전에 남긴다(웹과 같다). 못 열면 아래 복사가 copy 로 다시 남긴다
-            markSent(.sms)
+            // 열렸을 때만 sms 로 남긴다 — 못 열면 복사가 copy 로 남긴다(두 요청이 엇갈리지 않게). 뒤로 가도 요청은 background task 가 지킨다
             UIApplication.shared.open(url) { opened in
                 if opened {
+                    markSent(.sms)
                     toast = Toast(text: (number.isEmpty ? "문자 앱을 열었어요. 글을 복사해 두었으니 받는 사람을 고른 뒤 붙여 넣어 주세요." : "문자 앱을 열었어요.") + marked, kind: .info)
                 } else {
                     copyAfterSmsFailure()
