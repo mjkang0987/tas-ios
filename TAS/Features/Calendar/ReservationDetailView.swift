@@ -44,6 +44,8 @@ struct ReservationDetailView: View {
     @State private var toast: Toast?
     /// '변경'을 누를 때의 예약(바꾸기 전 값) — 폼 저장 뒤 다시 읽은 값과 견줘 손님 안내를 권한다(웹 `messageKindForStatusChange`).
     @State private var offerFrom: Reservation?
+    /// '보냄 취소'를 누른 종류 — 확인 창을 띄운다.
+    @State private var undoKind: MessageKind?
 
     /// 지운 고객엔 보낼 곳이 없고, 확정대기는 아직 알릴 결과가 없다(확정·거절하면 그때 권한다) — 웹과 같다.
     private var canSendMessage: Bool { customer?.deleted != true && !isRequested }
@@ -90,6 +92,7 @@ struct ReservationDetailView: View {
                         } label: {
                             Text("손님에게 안내 보내기").font(.tasBody.weight(.semibold)).frame(minHeight: 44)
                         }
+                        noticeList
                     }
                     if !history.isEmpty {
                         Divider()
@@ -139,6 +142,13 @@ struct ReservationDetailView: View {
                     }
                 }
                 Button("닫기", role: .cancel) {}
+            }
+            .alert("보냄 표시를 지울까요?", isPresented: Binding(get: { undoKind != nil }, set: { if !$0 { undoKind = nil } }),
+                   presenting: undoKind) { kind in
+                Button("지우기", role: .destructive) { undoNotice(kind) }
+                Button("닫기", role: .cancel) {}
+            } message: { kind in
+                Text("\(kind.noticeLabel) 보냄 표시가 지워져요. 손님에게 간 글은 그대로예요.")
             }
             .toast($toast)
             .onChange(of: editSaves) { _, _ in
@@ -277,6 +287,51 @@ struct ReservationDetailView: View {
             }
         } else {
             ToneBadge(tone: .booked, text: reservation.channel?.rawValue ?? ReservationChannel.phone.rawValue)
+        }
+    }
+
+    // MARK: - 안내 보냄 표시 — 웹 `ReservationViewSection` 의 보냄 줄(버튼을 누른 기록, 실제 전송 확인 아님)
+
+    @ViewBuilder private var noticeList: some View {
+        let lines = NoticeSent.lines(reservation, todayKey: KST.dayKey.string(from: Date()))
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(lines, id: \.kind) { line in
+                    let text = Text("\(line.kind.noticeLabel) \(line.sent.map { "보냄 \(NoticeSent.timeLabel($0.at))" } ?? "아직 안 보냄")")
+                        .foregroundStyle(line.sent == nil ? Color.textTertiary : Color.textSecondary)
+                    // 좁거나 글자가 크면 '보냄 취소'가 다음 줄로(웹 flex-wrap)
+                    ViewThatFits(in: .horizontal) {
+                        HStack { text; Spacer(minLength: 8); undoButton(line) }
+                        VStack(alignment: .leading, spacing: 0) { text; undoButton(line) }
+                    }
+                    .frame(minHeight: 32)
+                }
+            }
+            .font(.tasSmall)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("안내 보냄 표시")
+        }
+    }
+
+    @ViewBuilder private func undoButton(_ line: (kind: MessageKind, sent: NoticeSentEntry?)) -> some View {
+        if line.sent != nil {
+            Button { undoKind = line.kind } label: {
+                Text("보냄 취소").underline().expandedTapArea(vertical: 6, horizontal: 8)
+            }
+            .foregroundStyle(Color.textSecondary)
+            .accessibilityLabel("\(line.kind.noticeLabel) 보냄 취소")
+        }
+    }
+
+    private func undoNotice(_ kind: MessageKind) {
+        let id = reservation.id
+        Task {
+            do {
+                try await service.setNoticeSent(id: id, kind: kind, via: nil)
+                toast = Toast(text: "\(kind.noticeLabel) 보냄 표시를 지웠어요.")
+            } catch {
+                toast = Toast(text: "보냄 표시를 저장하지 못했어요. 다시 시도해 주세요.", kind: .error)
+            }
         }
     }
 
