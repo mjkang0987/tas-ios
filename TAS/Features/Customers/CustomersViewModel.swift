@@ -137,12 +137,26 @@ final class CustomersViewModel {
 
     private var catalog: [ServiceItem] = []
 
-    /// 펼친 행의 예약 — 그 고객 전 기간을 받아 둔다(다시 불러오면 `revision` 이 바뀌어 다시 받는다). 실패하면 빈 채로.
+    /// 펼친 행의 예약 — 그 고객 전 기간을 받아 둔다(다시 불러오면 `revision` 이 바뀌어 다시 받는다).
+    /// 받기 전엔 키가 없어 스피너. 처음 받기에 실패하면 빈 목록(전처럼 빈 문구, 다시 펼치면 다시 받는다).
+    /// 이미 받은 목록은 실패로 지우지 않고, 취소는 아무것도 쓰지 않는다.
     func loadReservations(of customerId: Int) async {
         let rev = revision
-        guard let list = try? await service.fetchReservations(customerId: customerId), rev == revision,
-              var data = state.value else { return }
-        data.reservationsByCustomer[customerId] = RevenueStats.withResolvedPrices(list, catalog: catalog)
+        let list: [Reservation]?
+        do {
+            list = try await service.fetchReservations(customerId: customerId)
+        } catch {
+            guard !Task.isCancelled else { return }
+            list = nil
+        }
+        guard rev == revision, var data = state.value else { return }
+        if let list {
+            data.reservationsByCustomer[customerId] = RevenueStats.withResolvedPrices(list, catalog: catalog)
+        } else if data.reservationsByCustomer[customerId] == nil {
+            data.reservationsByCustomer[customerId] = [] // 스피너가 멈추지 않게
+        } else {
+            return
+        }
         state = .loaded(data)
     }
 }

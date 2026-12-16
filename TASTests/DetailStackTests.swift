@@ -21,7 +21,7 @@ final class DetailStackTests: XCTestCase {
         XCTAssertFalse(DetailRoute.shouldReturn(opening: .customer(3), parent: nil))
     }
 
-    func testDataResolvesCustomerReservationsAndAssignees() {
+    func testDataResolvesReservationsAndAssignees() {
         let r1 = reservation(1, customerId: 7)
         let r2 = reservation(2, customerId: 8)
         let data = DetailData(
@@ -31,7 +31,7 @@ final class DetailStackTests: XCTestCase {
             services: [],
             serviceColorMap: [:]
         )
-        XCTAssertEqual(data.reservations(ofCustomer: 7).map(\.id), [1])
+        XCTAssertEqual(data.reservation(2)?.customerId, 8)
         // 휴직·퇴직 빼고
         XCTAssertEqual(data.activeAssignees.map(\.name), ["원장"])
         XCTAssertEqual(data.nextReservationId, 3)
