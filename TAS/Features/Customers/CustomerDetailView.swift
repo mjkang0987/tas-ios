@@ -144,7 +144,7 @@ struct CustomerDetailView: View {
                         .fontWeight(stats.noshow > 0 ? .bold : .regular)
                         .foregroundStyle(stats.noshow > 0 ? CustomerStats.EffectiveStatus.noshow.tone.foreground : .primary)
                 } else {
-                    ProgressView().controlSize(.small).accessibilityLabel("노쇼 횟수 불러오는 중")
+                    DelayedProgressView().controlSize(.small).accessibilityLabel("노쇼 횟수 불러오는 중")
                 }
             }
         }
@@ -218,7 +218,7 @@ struct CustomerDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             if reservations == nil {
                 title("예약 내역")
-                ProgressView().frame(maxWidth: .infinity).padding(.vertical, 6).accessibilityLabel("예약 내역 불러오는 중")
+                DelayedProgressView().frame(maxWidth: .infinity).padding(.vertical, 6).accessibilityLabel("예약 내역 불러오는 중")
             } else {
                 title("예약 내역 (\(list.count))")
                 if list.isEmpty { empty }

@@ -479,7 +479,7 @@ private struct CustomerExpandedContent: View {
 
     @ViewBuilder private var reservations: some View {
         if groups == nil {
-            ProgressView().frame(maxWidth: .infinity).padding(.vertical, 8).accessibilityLabel("예약 불러오는 중")
+            DelayedProgressView().frame(maxWidth: .infinity).padding(.vertical, 8).accessibilityLabel("예약 불러오는 중")
         } else if groups?.isEmpty == true {
             Text("등록된 데이터가 없습니다").font(.footnote).foregroundStyle(Color.textSecondary)
                 .frame(maxWidth: .infinity).padding(.vertical, 8)
