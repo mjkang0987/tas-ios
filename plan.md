@@ -25,7 +25,7 @@
     로그아웃이 토큰을 지우니 한꺼번에 온 401 도 한 번만, 다시 로그인한 뒤 늦게 온 옛 토큰 401 은 무시. 앱 시작·로그인 중(`loadSession`)은 지금처럼 말없이.
   - 게스트 데이터는 `signOut` 이 건드리지 않는다(동의 대기 중 401 이어도 기기에 남는다).
   - 문구: "로그인이 만료됐어요. 다시 로그인해 주세요." (웹엔 같은 상황 문구가 없어 앱 Gmail 만료 문구 '…만료됐어요. … 다시 연결해 주세요' 말투에 맞춤, 안드로이드와 같음)
-  - 테스트용으로 `KeychainTokenStore` 에 항목 이름(account)을, `SessionStore` 에 토큰 보관소를 주입할 수 있게.
+  - 테스트용으로 `SessionStore` 에 토큰 보관소(`TokenStore` 프로토콜, 앱은 `KeychainTokenStore`)를 주입할 수 있게. CI 테스트는 서명 없이 돌아(`CODE_SIGNING_ALLOWED=NO`) 키체인에 못 써서, 테스트는 메모리 보관소를 쓴다(처음 키체인 항목으로 했다가 CI 에서 실패해 바꿈).
 - 영향 파일: `TAS/Core/Networking/APIClient.swift`, `TAS/Core/Session/SessionStore.swift`·`KeychainTokenStore.swift`,
   `TASTests/MigrateLocalBodyTests.swift`·`SessionExpiryTests.swift`(새), 버전(`project.yml`·`TAS.xcodeproj`), `README.md`.
 - 예상 결과: 게스트 알림 설정이 빈 매장으로 옮겨지고 기기 알림이 그 값으로 다시 걸림. 401 이면 로그인 화면 + 안내 한 번.
