@@ -9,6 +9,29 @@
 
 ---
 
+## 🟡 게스트 이전 알림 설정 · 401 이면 로그아웃 (`claude/guest-alerts-401`, 0.47.0)
+- 요구(PM 2026-12-17): plan 에 남은 것 두 가지를 한 PR 로.
+  1. 게스트에서 로그인할 때 안내 알림 설정(전날 `eve`·당일 `morning` 의 `enabled`·`time`)을 `POST /api/migrate-local` 에 같이 보낸다(웹 #366).
+     서버는 매장 `noticeAlertsJson` 이 NULL 일 때만 채운다.
+  2. Bearer 요청이 401 을 받으면(내보낸 직원·탈퇴한 사용자) 토큰을 지우고 로그인 화면으로, 토스트로 이유를 보인다.
+- 원인·확인:
+  1. iOS 는 이미 보내고 있었다. `MigrateLocalBody` 가 `GuestSnapshot` 을 통째로 평탄화하고, 스냅샷에 `noticeAlerts`(웹 local-db 와 같은 키·모양)가 있다.
+     게스트가 한 번도 안 바꿨으면 nil 이라 키가 빠진다(웹도 `snapshot.noticeAlerts` 가 undefined 면 빠짐, 서버는 그대로 NULL = 처음 값). 코드 변경 없이 테스트만 더한다.
+     로그인 뒤 로컬 알림: 이관이 끝나면 `loadSession` 이 매장을 다시 받고, `MainTabView` 의 `onChange(of: currentStore?.noticeAlerts, initial: true)` 가 `setNoticeAlerts` 로 다시 건다.
+  2. 401 은 `APIError.unauthorized` 로 던지기만 하고, 앱 시작 때 `loadSession` 만 로그아웃했다. 쓰는 중 401 은 화면마다 오류 문구로 끝나 로그인된 화면에 머물렀다.
+- 구현(2):
+  - `APIClient.perform` 이 응답 401 이고 Bearer 를 실어 보냈고 로그인 요청(`api/mobile-auth/*`)이 아니면 `.sessionUnauthorized` 알림(보낸 토큰 동봉). 판정은 `APIClient.reportsUnauthorized`.
+  - `SessionStore` 가 알림을 받아 `expireSession(sentToken:)`: 로그인 상태이고 보낸 토큰이 지금 토큰과 같을 때만 `signOut()` + 토스트.
+    로그아웃이 토큰을 지우니 한꺼번에 온 401 도 한 번만, 다시 로그인한 뒤 늦게 온 옛 토큰 401 은 무시. 앱 시작·로그인 중(`loadSession`)은 지금처럼 말없이.
+  - 게스트 데이터는 `signOut` 이 건드리지 않는다(동의 대기 중 401 이어도 기기에 남는다).
+  - 문구: "로그인이 만료됐어요. 다시 로그인해 주세요." (웹엔 같은 상황 문구가 없어 앱 Gmail 만료 문구 '…만료됐어요. … 다시 연결해 주세요' 말투에 맞춤, 안드로이드와 같음)
+  - 테스트용으로 `KeychainTokenStore` 에 항목 이름(account)을, `SessionStore` 에 토큰 보관소를 주입할 수 있게.
+- 영향 파일: `TAS/Core/Networking/APIClient.swift`, `TAS/Core/Session/SessionStore.swift`·`KeychainTokenStore.swift`,
+  `TASTests/MigrateLocalBodyTests.swift`·`SessionExpiryTests.swift`(새), 버전(`project.yml`·`TAS.xcodeproj`), `README.md`.
+- 예상 결과: 게스트 알림 설정이 빈 매장으로 옮겨지고 기기 알림이 그 값으로 다시 걸림. 401 이면 로그인 화면 + 토스트 한 번.
+
+---
+
 ## ✅ 받기 전 스피너를 0.3초 늦게 (`claude/delayed-loading-spinner`, 0.46.2)
 - 요구(PM 2026-12-16, 사용자 승인): #106 외부 리뷰 코멘트. 실제 망에서 0.1~0.2초 안에 응답이 오면 스피너가 번쩍여 새 깜빡임처럼 보인다.
   규칙(웹 #367·안드로이드 #73 공통): 받기 전 0.3초는 숫자·목록 자리를 비워 둔다(제목은 숫자 없이, 노쇼 값은 빈칸). 0.3초가 지나도 아직이면 스피너. 받으면 바로 값.
