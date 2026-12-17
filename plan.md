@@ -9,6 +9,35 @@
 
 ---
 
+## ✅ 게스트가 로그인으로 가는 길 · 이관 매장 이름 키 (`claude/fix-guest-login-entry`, 0.47.1)
+- 요구(PM 2026-12-17): #108 작업 중 찾은 버그 두 개를 한 PR 로.
+  1. 온보딩을 마친 게스트는 설정에 로그인으로 가는 길이 없고, 앱을 다시 켜도 게스트로 열려 게스트 데이터 이관(`migrate-local`)을 앱에서 시작할 수 없다.
+  2. 이관 본문(`MigrateLocalBody`)이 매장 이름을 `storeName` 으로 보내는데 서버는 `shopName` 을 읽어 게스트 매장 이름이 안 옮겨진다.
+- 원인·확인:
+  1. 웹(`AsideGuestLogout`)·안드로이드(`GuestLogoutConfirm`)는 게스트 '로그아웃' 확인 창 안에 안내 "SNS 계정을 연동하면 지금 데이터를 계정에 보관하고 다른 기기에서도 쓸 수 있습니다."와
+     'SNS 계정 연동하기'를 둔다. 안드로이드는 누르면 데이터를 두고 로그인 화면(`linkAccount`), 로그인하면 이관, '게스트로 사용하기'면 그대로 돌아온다. iOS 확인 창엔 이 줄이 없었다.
+     다시 켜면 게스트로 여는 것은 안드로이드도 같다(`bootstrap`: 게스트 데이터가 있으면 게스트). 바꾸지 않는다.
+  2. 서버 `server/api/migrate-local.ts` 는 `const {shopName, shopType, …} = req.body` 이고 `name` 이 있을 때만 `{name, shopType}` 을 쓴다.
+     그래서 iOS 게스트는 매장 이름뿐 아니라 업종(`shopType`)도 안 옮겨졌다. 웹(`GuestMigrationLayer`)은 `shopName: snapshot.storeName ?? ''`, 안드로이드(`GuestMigration.kt`)는 `shopName = s.storeName.orEmpty()`.
+- 구현:
+  1. 설정(`SettingsView`)·넓은 화면 왼쪽 메뉴(`WebAside`)의 게스트 로그아웃 확인 창에 안내 문구와 'SNS 계정 연동하기' 버튼. 누르면 기존 `session.exitGuest()`(데이터 유지, 로그인 화면).
+     로그인하면 기존 `migrateGuestDataIfNeeded`(동의 → 이관)로 이어지고, 취소하면 로그인 화면에 남아 '게스트로 사용하기'로 그대로 돌아온다.
+  2. `MigrateLocalBody.encode` 가 `shopName`(= `storeName ?? ""`)을 더 싣는다. 스냅샷 평탄화는 그대로(서버는 모르는 키를 무시).
+- 영향 파일: `TAS/Features/Settings/SettingsView.swift`, `TAS/App/WebAside.swift`, `TAS/Core/Networking/TASService.swift`, `TASTests/MigrateLocalBodyTests.swift`,
+  버전(`project.yml`·`TAS.xcodeproj`), `README.md`.
+- 예상 결과: 게스트가 설정 → 로그아웃 → 'SNS 계정 연동하기'로 로그인 화면에 가고, 로그인하면 이관(매장 이름·업종 포함), 취소하면 데이터 그대로.
+- 검증: `xcodebuild test` 344개 통과(`MigrateLocalBodyTests`: 서버 키 `shopName` 에 매장 이름, 이름 없으면 빈 문자열).
+  리뷰 3회: 셀프 리뷰, 별도 리뷰어(막을 버그 없음, 스냅샷 `storeName` 평탄화 검사 유지 제안 반영), 최종 diff 확인.
+  시뮬레이터 iPhone Air 를 127.0.0.1 목 서버에 붙여 실탭: 게스트(샵 이름 '지우네 헤어', 헤어샵) → 설정 → 로그아웃 → 확인 창에 안내·'SNS 계정 연동하기' →
+  로그인 화면. 카카오 → 시스템 창 '취소' → 오류 없이 로그인 화면, '게스트로 사용하기'로 같은 데이터(서비스 6·담당자 1) 그대로. 앱을 다시 켜면 게스트.
+  다시 연동 → 카카오 로그인(목) → `POST /api/migrate-local` 본문 `shopName:"지우네 헤어"`, `shopType:"hair"` → 설정 머리 카드가 서버 매장 이름 '지우네 헤어'.
+  처음엔 서명 없이 빌드한 앱으로 해 키체인에 토큰이 안 남아 역할을 못 읽고 이관을 건너뛰었다(테스트 환경 문제, 앱 코드 아님). 서명 빌드로 다시 확인.
+  스크린샷: PM 노트 폴더 `ios-guest-login-entry-shots/`.
+- 못 본 것: 넓은 화면(iPad) 왼쪽 메뉴의 같은 확인 창(설정과 같은 코드), 실서버.
+- 남은 것(범위 밖, 참고): 연동하기로 로그인 화면에 있는 동안 게스트 예약 알림은 그대로 걸려 있다(안드로이드 `linkAccount` 도 같음, 로그인하면 캘린더 동기화가 지운다).
+
+---
+
 ## ✅ 게스트 이전 알림 설정 · 401 이면 로그아웃 (`claude/guest-alerts-401`, 0.47.0)
 - 요구(PM 2026-12-17): plan 에 남은 것 두 가지를 한 PR 로.
   1. 게스트에서 로그인할 때 안내 알림 설정(전날 `eve`·당일 `morning` 의 `enabled`·`time`)을 `POST /api/migrate-local` 에 같이 보낸다(웹 #366).

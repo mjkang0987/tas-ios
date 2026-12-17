@@ -101,7 +101,7 @@ TAS/
     Revenue/           매출(웹 휴대폰 배치 — 오늘·7일·30일·기간 · 담당자 · 예약완료/예약매출 · 숫자 카드 2열 · 일별 목록 펼치기 · 아래 추이·담당자별) — 숫자 카드를 누르면 근거 목록(RevenueDetailListView)
                        칩은 웹 RevenueFilters 모양(FilterChip .fill/.inverse/.outline), 날짜 칸은 테두리 사각 칸 + 기본 달력, 합계 줄은 탭바 위에 붙음,
                        '다운로드'는 웹 exportRevenueToExcel 과 같은 칸의 CSV 를 공유 시트로(RevenueExport — 예약만, 충전 매출은 웹처럼 빠짐)
-    Settings/          웹 /menu 모양 — 머리 카드 · 매장 관리(안에서 영업시간·휴무) · 적립금 · 회원권 · 쿠폰 · 고객 예약 설정 · 공지 · 서비스 · 담당자 · 계정 관리(로그인 · 별명 수정 · 회원탈퇴) · SNS 연동 · 멤버 관리(오너만) · 고객센터 · 사용 안내 · 로그아웃(게스트는 확인) · 예약 알림
+    Settings/          웹 /menu 모양 — 머리 카드 · 매장 관리(안에서 영업시간·휴무) · 적립금 · 회원권 · 쿠폰 · 고객 예약 설정 · 공지 · 서비스 · 담당자 · 계정 관리(로그인 · 별명 수정 · 회원탈퇴) · SNS 연동 · 멤버 관리(오너만) · 고객센터 · 사용 안내 · 로그아웃(게스트는 확인 · 'SNS 계정 연동하기'로 로그인 화면) · 예약 알림
   Resources/           Assets.xcassets (AppIcon, AccentColor)
 TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 ```
@@ -149,6 +149,9 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
   계정에 이관(이미 매장이 있으면 확인 후 진행). 이관으로 생긴 담당자가 기존 담당자와 이름이 같으면
   쌍마다 병합/따로 유지를 묻는다(웹 `GuestMigrationLayer`). 게스트가 바꾼 안내 알림 설정(`noticeAlerts`)도 같이 보내
   서버는 매장 값이 비어 있을 때만 채운다(웹 #366). 이관 뒤 매장을 다시 받아 기기 안내 알림을 그 값으로 다시 건다.
+  매장 이름은 서버 키 `shopName` 으로 보낸다(스냅샷 키는 `storeName`, 웹·안드로이드와 같음).
+  게스트가 로그인으로 가는 길: 설정(넓은 화면은 왼쪽 메뉴) '로그아웃' 확인 창의 'SNS 계정 연동하기'(웹 `AsideGuestLogout`·안드로이드와 같은 자리·문구).
+  데이터를 두고 로그인 화면으로 가며, 로그인하면 이관, '게스트로 사용하기'면 그대로 돌아온다.
 
 - **SNS 추가 연결** — 앱이 비밀값(verifier)과 그 해시(challenge)를 만들어 `/api/account/link`(Bearer)로 시작 →
   웹 인증창에서 그 SNS 로그인 → `tasios://auth/callback?link_result=` → `/api/account/link-confirm`(Bearer + verifier)에서 붙인다.
