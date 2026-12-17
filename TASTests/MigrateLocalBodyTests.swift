@@ -22,6 +22,7 @@ final class MigrateLocalBodyTests: XCTestCase {
         // 스냅샷 필드가 최상위로.
         // 서버(migrate-local)는 매장 이름을 `shopName` 으로 읽는다.
         XCTAssertEqual(obj["shopName"] as? String, "테스트샵")
+        XCTAssertEqual(obj["storeName"] as? String, "테스트샵")
         XCTAssertEqual(obj["shopType"] as? String, "hair")
         XCTAssertEqual(obj["onboarded"] as? Bool, true)
         XCTAssertEqual((obj["customers"] as? [Any])?.count, 1)
