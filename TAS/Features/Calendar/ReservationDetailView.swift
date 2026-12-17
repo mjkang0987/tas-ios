@@ -19,7 +19,9 @@ struct ReservationDetailView: View {
     /// "변경" 탭 시 편집 폼을 여는 콜백(제공되지 않으면 변경 버튼 숨김).
     var onEdit: ((Reservation) -> Void)? = nil
     /// 이 예약의 변경 이력(최신순) + 담당자 이름 해석기.
-    var history: [ReservationHistoryEntry] = []
+    /// 받는 중·실패면 이력 칸을 숨기지 않고 스피너·다시 시도(`onRetryHistory`).
+    var history: Loadable<[ReservationHistoryEntry]> = .loaded([])
+    var onRetryHistory: () -> Void = {}
     var assigneeName: (Int?) -> String = { _ in "미지정" }
     /// 매장 적립률(%) — 결제 시 자동 적립용. 0이면 적립 없음.
     var pointRate: Int = 0
@@ -94,15 +96,25 @@ struct ReservationDetailView: View {
                         }
                         noticeList
                     }
-                    if !history.isEmpty {
-                        Divider()
-                        NavigationLink {
-                            ReservationHistoryView(entries: history, assigneeName: assigneeName)
-                        } label: {
-                            Text("변경 이력 (\(history.count))")
-                                .font(.tasBody.weight(.semibold))
-                                .frame(minHeight: 44)
+                    switch history {
+                    case .loaded(let entries):
+                        if !entries.isEmpty {
+                            Divider()
+                            NavigationLink {
+                                ReservationHistoryView(entries: entries, assigneeName: assigneeName)
+                            } label: {
+                                Text("변경 이력 (\(entries.count))")
+                                    .font(.tasBody.weight(.semibold))
+                                    .frame(minHeight: 44)
+                            }
                         }
+                    case .idle, .loading:
+                        // 이력 줄 자리(44). 빠르게 받으면 아무것도 비치지 않는다(이력이 없으면 줄이 없으니 제목을 먼저 그리지 않는다)
+                        DelayedProgressView().frame(maxWidth: .infinity, minHeight: 44).accessibilityLabel("변경 이력 불러오는 중")
+                    case .failed(let message):
+                        Divider()
+                        Text("변경 이력").font(.tasBody.weight(.semibold))
+                        RetryNotice(message: message, retry: onRetryHistory)
                     }
                     if isRequested {
                         Text("온라인으로 접수된 예약 신청입니다. 확정하면 예약으로 전환됩니다.")

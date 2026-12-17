@@ -74,7 +74,7 @@ struct DetailSheet: View {
     /// '다시 시도' 누른 횟수 — 바뀌면 다시 받는다.
     @State private var attempt = 0
 
-    private struct Fetched {
+    struct Fetched {
         /// 예약 단건 — 탭이 받은 범위 밖 예약(다른 달·고객 상세에서 연 지난 예약)도 연다.
         var reservation: Reservation?
         /// 그 예약의 변경 이력(최신순) — 상세를 열 때 그 예약 것만 받는다.
@@ -87,6 +87,12 @@ struct DetailSheet: View {
         var customerReservations: [Reservation]?
         /// 고객별 예약 수(병합 후보 카드) — 서버 고객 집계.
         var reservationCounts: [Int: Int]?
+
+        /// 예약 상세 '변경 이력': 받은 적 있으면 그 값(다시 받다 실패해도 둔다), 못 받았으면 실패, 아니면 받는 중.
+        var historyState: Loadable<[ReservationHistoryEntry]> {
+            if done { return .loaded(history) }
+            return failed ? .failed("변경 이력을 불러오지 못했습니다. 다시 시도해 주세요.") : .loading
+        }
     }
 
     private var store: Store? { session.currentStore }
@@ -204,7 +210,8 @@ struct DetailSheet: View {
                     service: TASService(),
                     onChanged: reload,
                     onEdit: { open(.editReservation($0.id)) },
-                    history: fetched.history,
+                    history: fetched.historyState,
+                    onRetryHistory: { fetched.failed = false; attempt += 1 },
                     assigneeName: { data.assignee($0)?.name ?? "미지정" },
                     pointRate: store?.effectivePointRate ?? 0,
                     onCustomerTap: { open(.customer($0)) },

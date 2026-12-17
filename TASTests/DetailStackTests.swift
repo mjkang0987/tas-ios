@@ -38,4 +38,16 @@ final class DetailStackTests: XCTestCase {
         XCTAssertEqual(data.nextCustomerId, 10)
         XCTAssertNil(data.reservation(99))
     }
+
+    func testReservationHistoryStateNeverHidesWhileLoadingOrFailed() {
+        var f = DetailSheet.Fetched()
+        XCTAssertTrue(f.historyState.isLoading) // 받는 중: 숨기지 않고 받는 중
+        f.failed = true
+        XCTAssertNotNil(f.historyState.errorMessage) // 못 받음: 다시 시도
+        f.failed = false
+        f.done = true
+        XCTAssertEqual(f.historyState.value?.count, 0) // 받았고 이력이 없으면 그때만 숨긴다
+        f.failed = true // 받은 뒤 다시 받다 실패하면 받은 이력을 그대로 둔다
+        XCTAssertNotNil(f.historyState.value)
+    }
 }
