@@ -111,6 +111,8 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 - **MVVM** with `@Observable` view models / stores.
 - `APIClient` — thin async/await HTTP layer. 로그인 시 Keychain의 **Bearer 토큰**을
   `Authorization` 헤더로 붙인다(서버 `getApiSession`이 쿠키 대신 인식). 401 시 토큰 폐기.
+  쓰는 중 Bearer 요청이 401(내보낸 직원·탈퇴)이면 `.sessionUnauthorized` 알림 → `SessionStore.expireSession` 이 한 번만 로그아웃하고
+  토스트 '로그인이 만료됐어요. 다시 로그인해 주세요.'(로그인 요청 `api/mobile-auth/*`·옛 토큰·앱 시작 중은 제외, 게스트 데이터는 그대로).
 - `TASService` — 타입 지정 엔드포인트. 게스트 모드면 `GuestStore` 로컬 스냅샷을,
   로그인 모드면 API를 읽고 쓴다(웹 `shouldUseLocalDb()`와 동일 분기).
 - `Loadable<Value>` drives idle / loading / loaded / failed UI states.
@@ -145,7 +147,8 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 - **게스트 데이터 이관** — 로그인 직후 로컬 게스트 데이터가 있고 사장님 계정이면, 계정에 처리위탁 동의(`/api/account/me` 약관 버전)가 없을 때
   먼저 '추가 동의 필요' 시트(`ConsentDpaSheet`, 웹 `ConsentDpaLayer`)로 받아 `/api/consent` 에 적고(동의 안 하면 로그아웃, 게스트 데이터는 그대로), `/api/migrate-local`로
   계정에 이관(이미 매장이 있으면 확인 후 진행). 이관으로 생긴 담당자가 기존 담당자와 이름이 같으면
-  쌍마다 병합/따로 유지를 묻는다(웹 `GuestMigrationLayer`).
+  쌍마다 병합/따로 유지를 묻는다(웹 `GuestMigrationLayer`). 게스트가 바꾼 안내 알림 설정(`noticeAlerts`)도 같이 보내
+  서버는 매장 값이 비어 있을 때만 채운다(웹 #366). 이관 뒤 매장을 다시 받아 기기 안내 알림을 그 값으로 다시 건다.
 
 - **SNS 추가 연결** — 앱이 비밀값(verifier)과 그 해시(challenge)를 만들어 `/api/account/link`(Bearer)로 시작 →
   웹 인증창에서 그 SNS 로그인 → `tasios://auth/callback?link_result=` → `/api/account/link-confirm`(Bearer + verifier)에서 붙인다.
@@ -177,7 +180,7 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 
 유닛 테스트는 `TASTests`(호스티드, `@testable import TAS`)에 있고, 순수 로직 위주로 커버한다:
 겹침 판정(`ReservationOverlap`) · Store 디코딩 · 고객/예약 헬퍼 · 매출 집계·추세 ·
-게스트 스냅샷 CRUD/병합(`GuestStore`) · 적립 산식(`PointMath`) · 이관 인코딩(`MigrateLocalBody`) ·
+게스트 스냅샷 CRUD/병합(`GuestStore`) · 적립 산식(`PointMath`) · 이관 인코딩(`MigrateLocalBody`, 안내 알림 포함) · 401 로그아웃 판정(`SessionExpiryTests`) ·
 매출 판정·신규/재방문·방문 간격(`RevenueStats`)과 드릴다운 목록 구성(`RevenueViewModel`) ·
 업종 카탈로그(`ShopCatalog` — 목록에서 내린 업종의 라벨 해석·Picker 노출) ·
 예약 설정 검증·디코딩(`BookingSettings` — 슬러그·연락처 형식, 기본 안내문구, 부분 응답 폴백) ·

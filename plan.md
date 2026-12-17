@@ -9,7 +9,7 @@
 
 ---
 
-## 🟡 게스트 이전 알림 설정 · 401 이면 로그아웃 (`claude/guest-alerts-401`, 0.47.0)
+## ✅ 게스트 이전 알림 설정 · 401 이면 로그아웃 (`claude/guest-alerts-401`, 0.47.0)
 - 요구(PM 2026-12-17): plan 에 남은 것 두 가지를 한 PR 로.
   1. 게스트에서 로그인할 때 안내 알림 설정(전날 `eve`·당일 `morning` 의 `enabled`·`time`)을 `POST /api/migrate-local` 에 같이 보낸다(웹 #366).
      서버는 매장 `noticeAlertsJson` 이 NULL 일 때만 채운다.
@@ -29,6 +29,16 @@
 - 영향 파일: `TAS/Core/Networking/APIClient.swift`, `TAS/Core/Session/SessionStore.swift`·`KeychainTokenStore.swift`,
   `TASTests/MigrateLocalBodyTests.swift`·`SessionExpiryTests.swift`(새), 버전(`project.yml`·`TAS.xcodeproj`), `README.md`.
 - 예상 결과: 게스트 알림 설정이 빈 매장으로 옮겨지고 기기 알림이 그 값으로 다시 걸림. 401 이면 로그인 화면 + 토스트 한 번.
+- 리뷰에서 고친 것: 이관 확인 창이 떠 있는 중 401 로 나가면 로그인 화면에 확인 창이 남던 것(`signOut` 이 `pendingMigration` 도 내림),
+  이관 뒤 다시 받기가 401 이면 만료 토스트를 '이관했습니다'가 덮던 것(`finishMigration` 이 로그아웃이면 멈춤),
+  이관 뒤 다시 받기 401 이 알림보다 먼저 토큰을 지워 토스트가 빠질 수 있던 것(`loadSession` 이 직접 `expireSession`).
+- 검증: `xcodebuild build`·`test` 343개 통과(새 8개: `SessionExpiryTests` 6 · `MigrateLocalBodyTests` 2).
+  시뮬레이터 iPhone 17e 를 127.0.0.1 목 서버에 붙여 실탭: 게스트로 전날 알림 끔 → 카카오 로그인(목) → `migrate-local` 본문에
+  `noticeAlerts:{eve:{enabled:false,…}}`, 로그인 뒤 안내 메시지 화면이 서버 값(전날 꺼짐). 목을 401 로 바꾸고 고객 탭 → 401 4건이 한꺼번에 와도
+  로그인 화면 + 토스트 한 번, 그 뒤 Bearer 요청 없음.
+- 남은 것(이번 범위 밖): 온보딩을 마친 게스트는 앱에서 로그인 화면으로 갈 길이 없다(설정에 로그인 줄이 없고, 켤 때마다 게스트로 복귀).
+  시뮬레이터 확인은 게스트 파일의 `onboarded` 를 꺼 온보딩 화면의 '로그인으로 돌아가기'로 들어갔다.
+  또 iOS 이관 본문은 매장 이름을 `storeName` 으로 보내는데 서버는 `shopName` 을 읽어 게스트 매장 이름이 안 옮겨진다.
 
 ---
 
