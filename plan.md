@@ -18,7 +18,7 @@
   3. 연 보기 12칸: 요약을 받는 동안 아무 표시가 없고, 실패하면 토스트 뒤 빈 칸 그대로, 다시 받을 길이 없다.
   4. 월·연 보기 아래 목록: 달을 못 받았거나 받는 중이어도 '예약이 없습니다'.
 - 구현:
-  - 공용 `RetryNotice`(문구 + '다시 시도', `LoadableView.swift`) 를 새로 둔다. 같은 줄이 다섯 자리에 필요해서다(PM 승인 요청함, 답 대기). List 행 안에서도 그 버튼만 눌리게 `.borderless`.
+  - 공용 `RetryNotice`(문구 + '다시 시도', `LoadableView.swift`) 를 새로 둔다. 같은 줄이 다섯 자리에 필요해서다(사용자 승인 2026-12-17). `DetailStack.retryView` 는 높이 160 전체 화면용이라 모양이 달라져 그대로 둔다. List 행 안에서도 그 버튼만 눌리게 `.borderless`.
   - 고객: `reservationLoadFailed`(처음 실패한 고객). 펼친 행은 실패면 `RetryNotice`(다시 `loadReservations`). 이미 받은 목록은 실패로 지우지 않는다(그대로).
   - 예약 상세: `DetailSheet.Fetched.historyState`(받음 → 이력, 못 받음 → 실패, 아니면 받는 중). `ReservationDetailView.history` 를 `Loadable` 로,
     받는 중은 줄 자리에 지연 스피너, 실패는 '변경 이력' + `RetryNotice`(단건 다시 받기). 이력이 없으면 지금처럼 줄이 없다.
