@@ -46,12 +46,29 @@ final class SessionStore {
     private(set) var dataEpoch = 0
 
     private let service: TASService
-    private let keychain = KeychainTokenStore.shared
+    private let keychain: any TokenStore
     private let webAuth = WebAuthSession()
     private let googleSignIn = GoogleSignInManager()
 
-    init(service: TASService = TASService()) {
+    /// 쓰는 중 401 로 로그아웃할 때 로그인 화면 오류(`lastError`) — 안드로이드와 같은 문구·자리.
+    static let sessionExpiredMessage = "로그인이 만료됐어요. 다시 로그인해 주세요."
+
+    init(service: TASService = TASService(), keychain: any TokenStore = KeychainTokenStore.shared) {
         self.service = service
+        self.keychain = keychain
+        NotificationCenter.default.addObserver(forName: .sessionUnauthorized, object: nil, queue: .main) { [weak self] note in
+            guard let token = note.userInfo?["token"] as? String else { return }
+            MainActor.assumeIsolated { self?.expireSession(sentToken: token) }
+        }
+    }
+
+    /// 로그인된 요청이 401(내보낸 직원·탈퇴한 사용자) — 토큰을 지우고 로그인 화면으로, 이유를 로그인 화면 오류로.
+    /// 로그아웃이 토큰을 지우니 한꺼번에 온 401 도 한 번만, 다시 로그인한 뒤 늦게 온 옛 토큰의 401 은 무시한다.
+    /// 앱 시작·로그인 중(`loadSession`)의 401 은 아직 로그인 전이라 여기서 하지 않는다. 게스트 데이터는 `signOut` 이 건드리지 않는다.
+    func expireSession(sentToken: String) {
+        guard isSignedIn, keychain.token == sentToken else { return }
+        signOut()
+        lastError = Self.sessionExpiredMessage
     }
 
     var user: SessionUser? {
@@ -262,6 +279,7 @@ final class SessionStore {
         GuestStore.shared.reset()
         GuestStore.shared.deactivate()
         await loadSession()
+        guard isSignedIn else { return } // 다시 받기가 401 로 로그아웃 — 만료 안내 뒤에 '이관했습니다'를 띄우지 않는다
         let pairs = await findAssigneeMergePairs(newIds: newAssigneeIds)
         if pairs.isEmpty {
             endMigration(announce: announce)
@@ -319,6 +337,7 @@ final class SessionStore {
         currentStore = nil
         gmailConnected = nil
         assigneeMergePairs = [] // 묻던 병합 쌍은 그 계정 것 — 로그인 화면에 남기지 않는다
+        pendingMigration = false // 이관 확인 중 401 로 나가도 로그인 화면에 확인 창이 남지 않게
         pendingConsent = false
         consentError = nil
         announceAfterAssigneeMerge = false
@@ -352,6 +371,8 @@ final class SessionStore {
             // 로그인·이관 흐름이 내 정보 응답을 기다리지 않게 따로 채운다
             Task { await refreshProfile() }
         } catch APIError.unauthorized {
+            // 쓰는 중(이관 뒤 다시 받기)이면 알림을 기다리지 않고 바로 안내까지 — 시작·로그인 중이면 expireSession 이 거른다
+            if let token = keychain.token { expireSession(sentToken: token) }
             keychain.clear()
             currentStore = nil
             state = .signedOut

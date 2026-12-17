@@ -3,7 +3,14 @@ import Security
 
 /// 모바일 access 토큰을 Keychain에 안전 보관한다.
 /// clipnote의 Supabase Keychain 보관 역할에 대응(여기선 자체 Bearer 토큰).
-struct KeychainTokenStore {
+/// 토큰 보관소 — 테스트는 메모리 보관소를 준다(서명 없이 도는 CI 테스트에선 키체인에 쓸 수 없다).
+protocol TokenStore {
+    var token: String? { get }
+    func save(_ token: String)
+    func clear()
+}
+
+struct KeychainTokenStore: TokenStore {
     static let shared = KeychainTokenStore()
 
     private let service = "kr.co.takeaseat.app"

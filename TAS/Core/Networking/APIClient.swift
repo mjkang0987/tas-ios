@@ -110,7 +110,8 @@ final class APIClient {
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         // 모바일 Bearer 토큰(있으면). 서버 getApiSession이 쿠키 대신 이걸 인식한다.
-        if let token = KeychainTokenStore.shared.token {
+        let token = KeychainTokenStore.shared.token
+        if let token {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
         if let body {
@@ -129,7 +130,16 @@ final class APIClient {
         guard let http = response as? HTTPURLResponse else {
             throw APIError.transport("Non-HTTP response")
         }
+        if Self.reportsUnauthorized(status: http.statusCode, path: path, sentToken: token), let token {
+            // 내보낸 직원·탈퇴한 사용자 — 세션이 로그아웃시킨다(SessionStore.expireSession)
+            NotificationCenter.default.post(name: .sessionUnauthorized, object: nil, userInfo: ["token": token])
+        }
         return (data, http)
+    }
+
+    /// 로그인된 요청이 401 을 받았는지 — 로그인 요청(`api/mobile-auth/*`) 자체의 401 과 토큰 없이 보낸 요청은 빼고.
+    static func reportsUnauthorized(status: Int, path: String, sentToken: String?) -> Bool {
+        status == 401 && sentToken != nil && !path.hasPrefix("api/mobile-auth/")
     }
 
     private static func extractMessage(from data: Data) -> String? {
@@ -138,6 +148,11 @@ final class APIClient {
         else { return nil }
         return (object["error"] as? String) ?? (object["message"] as? String)
     }
+}
+
+extension Notification.Name {
+    /// Bearer 요청이 401 — userInfo["token"] = 보낸 토큰.
+    static let sessionUnauthorized = Notification.Name("sessionUnauthorized")
 }
 
 /// Placeholder for requests without a body.
