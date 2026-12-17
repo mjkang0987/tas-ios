@@ -35,6 +35,27 @@ final class MigrateLocalBodyTests: XCTestCase {
         XCTAssertEqual(obj["confirm"] as? Bool, false)
     }
 
+    /// 게스트가 바꾼 안내 알림 설정이 웹 #366 과 같은 모양 `noticeAlerts: {eve:{enabled,time}, morning:{…}}` 로 실린다.
+    func testCarriesGuestNoticeAlerts() throws {
+        var snap = GuestSnapshot()
+        snap.noticeAlerts = NoticeAlerts(eve: NoticeAlert(enabled: false, time: "20:30"),
+                                         morning: NoticeAlert(enabled: true, time: "07:00"))
+        let data = try JSONEncoder().encode(MigrateLocalBody(snapshot: snap, confirm: false))
+        let obj = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let alerts = try XCTUnwrap(obj["noticeAlerts"] as? [String: [String: Any]])
+        XCTAssertEqual(alerts["eve"]?["enabled"] as? Bool, false)
+        XCTAssertEqual(alerts["eve"]?["time"] as? String, "20:30")
+        XCTAssertEqual(alerts["morning"]?["enabled"] as? Bool, true)
+        XCTAssertEqual(alerts["morning"]?["time"] as? String, "07:00")
+    }
+
+    /// 한 번도 안 바꿨으면 키를 빼서(웹 undefined 와 같음) 서버 매장 값을 건드리지 않는다.
+    func testOmitsNoticeAlertsWhenGuestNeverChanged() throws {
+        let data = try JSONEncoder().encode(MigrateLocalBody(snapshot: GuestSnapshot(), confirm: false))
+        let obj = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertNil(obj["noticeAlerts"])
+    }
+
     // MARK: - 이관 뒤 같은 이름 담당자 쌍(웹 GuestMigrationLayer)
 
     func testResponseCarriesNewAssigneeIds() throws {
