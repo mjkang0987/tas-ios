@@ -764,12 +764,14 @@ struct MigrateLocalBody: Encodable {
     let snapshot: GuestSnapshot
     let confirm: Bool
 
-    private enum ExtraKey: String, CodingKey { case confirm }
+    private enum ExtraKey: String, CodingKey { case confirm, shopName }
 
     func encode(to encoder: Encoder) throws {
         try snapshot.encode(to: encoder)                 // 스냅샷 필드를 최상위로
         var container = encoder.container(keyedBy: ExtraKey.self)
         try container.encode(confirm, forKey: .confirm)
+        // 서버는 매장 이름을 `shopName` 으로 읽는다(스냅샷 키는 `storeName`). 웹·안드로이드처럼 없으면 빈 문자열
+        try container.encode(snapshot.storeName ?? "", forKey: .shopName)
     }
 }
 

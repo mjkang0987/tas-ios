@@ -20,7 +20,8 @@ final class MigrateLocalBodyTests: XCTestCase {
         let obj = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
 
         // 스냅샷 필드가 최상위로.
-        XCTAssertEqual(obj["storeName"] as? String, "테스트샵")
+        // 서버(migrate-local)는 매장 이름을 `shopName` 으로 읽는다.
+        XCTAssertEqual(obj["shopName"] as? String, "테스트샵")
         XCTAssertEqual(obj["shopType"] as? String, "hair")
         XCTAssertEqual(obj["onboarded"] as? Bool, true)
         XCTAssertEqual((obj["customers"] as? [Any])?.count, 1)
@@ -33,6 +34,13 @@ final class MigrateLocalBodyTests: XCTestCase {
         let data = try JSONEncoder().encode(MigrateLocalBody(snapshot: GuestSnapshot(), confirm: false))
         let obj = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(obj["confirm"] as? Bool, false)
+    }
+
+    /// 매장 이름을 안 적은 게스트는 웹·안드로이드처럼 빈 문자열(서버는 빈 이름이면 매장 이름을 안 바꾼다).
+    func testShopNameEmptyWhenGuestSkippedName() throws {
+        let data = try JSONEncoder().encode(MigrateLocalBody(snapshot: GuestSnapshot(), confirm: false))
+        let obj = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(obj["shopName"] as? String, "")
     }
 
     /// 게스트가 바꾼 안내 알림 설정이 웹 #366 과 같은 모양 `noticeAlerts: {eve:{enabled,time}, morning:{…}}` 로 실린다.
