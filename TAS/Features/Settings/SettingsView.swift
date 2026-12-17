@@ -105,8 +105,10 @@ struct SettingsView: View {
                                     .alert("로그아웃할까요?", isPresented: $confirmGuestLogout) {
                                         Button("취소", role: .cancel) {}
                                         Button("로그아웃", role: .destructive) { session.logoutGuest() }
+                                        // 웹·안드로이드 'SNS 계정 연동하기': 데이터를 두고 로그인 화면으로. 로그인하면 이관, '게스트로 사용하기'면 그대로 돌아온다
+                                        Button("SNS 계정 연동하기") { session.exitGuest() }
                                     } message: {
-                                        Text("이 기기에 저장된 예약·서비스·담당자·고객명단이 모두 삭제되며, 되돌릴 수 없습니다.")
+                                        Text("이 기기에 저장된 예약·서비스·담당자·고객명단이 모두 삭제되며, 되돌릴 수 없습니다.\n\nSNS 계정을 연동하면 지금 데이터를 계정에 보관하고 다른 기기에서도 쓸 수 있습니다.")
                                     }
                             }
                         }
