@@ -93,4 +93,39 @@ final class CustomersViewModelTests: XCTestCase {
         m.searchText = "  김민수  "
         XCTAssertEqual(m.trimmedSearchQuery, "김민수")
     }
+
+    // MARK: - 펼친 행 예약 받기
+
+    func testExpandedReservationsFailureIsNotEmptyAndRetryLoads() async {
+        GuestStore.shared.isActive = false
+        MonthLoadTests.Stub.requests = []
+        MonthLoadTests.Stub.serverReservations = [
+            Reservation(id: 1, date: "2026-10-01", startTime: "10:00", endTime: "11:00", service: "커트", customerId: 7)
+        ]
+        MonthLoadTests.Stub.failFrom = nil
+        MonthLoadTests.Stub.failSummary = false
+        MonthLoadTests.Stub.failCustomerId = "7"
+        defer { MonthLoadTests.Stub.failCustomerId = nil }
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MonthLoadTests.Stub.self]
+        let m = CustomersViewModel(service: TASService(client: APIClient(baseURL: URL(string: "https://example.test")!,
+                                                                         session: URLSession(configuration: config))))
+        m.state = makeVM([customer(7, "가온")]).state
+
+        await m.loadReservations(of: 7)
+        // 빈 목록('등록된 데이터가 없습니다')으로 두지 않는다
+        XCTAssertNil(m.state.value?.reservationsByCustomer[7])
+        XCTAssertTrue(m.reservationLoadFailed.contains(7))
+
+        MonthLoadTests.Stub.failCustomerId = nil
+        await m.loadReservations(of: 7) // '다시 시도'
+        XCTAssertFalse(m.reservationLoadFailed.contains(7))
+        XCTAssertEqual(m.state.value?.reservationsByCustomer[7]?.count, 1)
+
+        // 이미 받은 목록은 다시 받다 실패해도 지우지 않고 실패로 바꾸지 않는다
+        MonthLoadTests.Stub.failCustomerId = "7"
+        await m.loadReservations(of: 7)
+        XCTAssertEqual(m.state.value?.reservationsByCustomer[7]?.count, 1)
+        XCTAssertFalse(m.reservationLoadFailed.contains(7))
+    }
 }

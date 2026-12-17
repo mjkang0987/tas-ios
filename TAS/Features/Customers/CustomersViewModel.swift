@@ -137,26 +137,25 @@ final class CustomersViewModel {
 
     private var catalog: [ServiceItem] = []
 
-    /// 펼친 행의 예약 — 그 고객 전 기간을 받아 둔다(다시 불러오면 `revision` 이 바뀌어 다시 받는다).
-    /// 받기 전엔 키가 없어 스피너. 처음 받기에 실패하면 빈 목록(전처럼 빈 문구, 다시 펼치면 다시 받는다).
+    /// 펼친 행 예약을 처음 받기에 실패한 고객. 빈 목록('등록된 데이터가 없습니다') 대신 '다시 시도'를 보인다.
+    private(set) var reservationLoadFailed: Set<Int> = []
+
+    /// 펼친 행의 예약: 그 고객 전 기간을 받아 둔다(다시 불러오면 `revision` 이 바뀌어 다시 받는다).
+    /// 받기 전엔 키가 없어 스피너. 처음 받기에 실패하면 `reservationLoadFailed`(다시 시도 = 이 함수를 다시 부른다).
     /// 이미 받은 목록은 실패로 지우지 않고, 취소는 아무것도 쓰지 않는다.
     func loadReservations(of customerId: Int) async {
         let rev = revision
-        let list: [Reservation]?
+        reservationLoadFailed.remove(customerId) // 다시 받는 동안은 스피너
+        let list: [Reservation]
         do {
             list = try await service.fetchReservations(customerId: customerId)
         } catch {
-            guard !Task.isCancelled else { return }
-            list = nil
-        }
-        guard rev == revision, var data = state.value else { return }
-        if let list {
-            data.reservationsByCustomer[customerId] = RevenueStats.withResolvedPrices(list, catalog: catalog)
-        } else if data.reservationsByCustomer[customerId] == nil {
-            data.reservationsByCustomer[customerId] = [] // 스피너가 멈추지 않게
-        } else {
+            guard !Task.isCancelled, rev == revision else { return }
+            if state.value?.reservationsByCustomer[customerId] == nil { reservationLoadFailed.insert(customerId) }
             return
         }
+        guard rev == revision, var data = state.value else { return }
+        data.reservationsByCustomer[customerId] = RevenueStats.withResolvedPrices(list, catalog: catalog)
         state = .loaded(data)
     }
 }

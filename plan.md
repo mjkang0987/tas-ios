@@ -9,6 +9,36 @@
 
 ---
 
+## ✅ 서버 모드 받는 중·실패 표시 (`claude/fix-load-states-6eb886`, 0.47.2)
+- 요구(PM 2026-12-17): 서버 모드에서 받는 중이거나 실패한 조회를 빈 화면·0·숨김으로 보이지 않는다(웹 #369·#370 과 같은 규칙).
+  받는 중은 0.3초 뒤 스피너(`DelayedProgressView`), 실패는 오류 문구 + 네이티브 '다시 시도'. 게스트는 그대로.
+- 원인·확인(`origin/main` 0441a48):
+  1. 고객 탭 펼친 행: `CustomersViewModel.loadReservations` 가 처음 받기에 실패하면 `[]` 를 넣어 '등록된 데이터가 없습니다'.
+  2. 예약 상세 '변경 이력 (n)': 단건 조회 실패(`fetched.failed`)를 무시해 칸이 사라지고, 받는 중에도 숨는다.
+  3. 연 보기 12칸: 요약을 받는 동안 아무 표시가 없고, 실패하면 토스트 뒤 빈 칸 그대로, 다시 받을 길이 없다.
+  4. 월·연 보기 아래 목록: 달을 못 받았거나 받는 중이어도 '예약이 없습니다'.
+- 구현:
+  - 공용 `RetryNotice`(문구 + '다시 시도', `LoadableView.swift`) 를 새로 둔다. 같은 줄이 다섯 자리에 필요해서다(사용자 승인 2026-12-17). `DetailStack.retryView` 는 높이 160 전체 화면용이라 모양이 달라져 그대로 둔다. List 행 안에서도 그 버튼만 눌리게 `.borderless`.
+  - 고객: `reservationLoadFailed`(처음 실패한 고객). 펼친 행은 실패면 `RetryNotice`(다시 `loadReservations`). 이미 받은 목록은 실패로 지우지 않는다(그대로).
+  - 예약 상세: `DetailSheet.Fetched.historyState`(받음 → 이력, 못 받음 → 실패, 아니면 받는 중). `ReservationDetailView.history` 를 `Loadable` 로,
+    받는 중은 줄 자리에 지연 스피너, 실패는 '변경 이력' + `RetryNotice`(단건 다시 받기). 이력이 없으면 지금처럼 줄이 없다.
+  - 캘린더: `failedMonths`·연 요약 실패 키, `monthStatus(_:)`·`yearSummaryStatus(year:assigneeId:)`(`loaded/loading/failed`), `retryVisibleMonths()`.
+    빈 목록 자리는 받은 달일 때만 '예약이 없습니다', 받는 중은 스피너, 실패는 `RetryNotice`. 연 12칸은 받는 중 스피너, 실패는 칸 위에 `RetryNotice`.
+    토스트(`monthLoadError`)는 그대로 둔다. 다시 불러오기(`load`·`reloadVisibleMonths`)는 실패 표시를 비운다.
+- 영향 파일: `TAS/Core/UI/LoadableView.swift`, `TAS/Features/Customers/CustomersViewModel.swift`·`CustomersView.swift`,
+  `TAS/Features/Detail/DetailStack.swift`, `TAS/Features/Calendar/ReservationDetailView.swift`·`CalendarViewModel.swift`·`CalendarView.swift`,
+  테스트(`MonthLoadTests`·`CustomersViewModelTests`·`DetailStackTests`), 버전(`project.yml`·`TAS.xcodeproj`), `README.md`.
+- 예상 결과: 서버가 실패해도 '없습니다'·빈 칸이 보이지 않고, 그 자리에서 다시 받을 수 있다.
+- 검증: `xcodebuild test` 350개 통과(새 테스트 6개: 달 실패·재시도, 재조회가 실패 표시를 비움, 연 요약 받는 중·실패·재시도, 게스트는 늘 받음,
+  고객 펼친 행 실패·재시도·받은 목록 유지, 예약 이력 상태). 리뷰: 셀프 리뷰 + 별도 리뷰어(막을 버그 없음).
+  시뮬레이터 iPhone 17e 를 127.0.0.1 목 서버(실패·지연 전환)에 붙여 실탭: 월 목록 실패 → 다시 시도(지연 중 스피너) → 예약, 연 12칸 실패 → 다시 시도 → '1건 20,000원',
+  고객 펼친 행 실패 → 다시 시도(행은 안 접힘) → 목록, 예약 상세 이력 실패 → 다시 시도 → '변경 이력 (1)'. 스크린샷: PM 노트 폴더 `ios-load-states-shots/`.
+- 못 본 것: 게스트 모드 실탭(코드·테스트로만), 실기기, 실서버, VoiceOver 실청취.
+- 남은 것(경미, 리뷰 메모): 같은 연 요약을 두 요청이 겹쳐 받으면 먼저 실패한 쪽이 잠깐 '다시 시도'를 보일 수 있다(뒤 요청이 성공하면 바로 채워짐).
+  앱 복귀 재조회 동안 빈 날 자리가 0.3초 뒤 스피너로 바뀐다(규칙대로, 위 '불러오는 중' 표시와 함께 보임).
+
+---
+
 ## ✅ 게스트가 로그인으로 가는 길 · 이관 매장 이름 키 (`claude/fix-guest-login-entry`, 0.47.1)
 - 요구(PM 2026-12-17): #108 작업 중 찾은 버그 두 개를 한 PR 로.
   1. 온보딩을 마친 게스트는 설정에 로그인으로 가는 길이 없고, 앱을 다시 켜도 게스트로 열려 게스트 데이터 이관(`migrate-local`)을 앱에서 시작할 수 없다.

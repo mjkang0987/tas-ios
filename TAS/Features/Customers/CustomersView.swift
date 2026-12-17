@@ -144,6 +144,8 @@ struct CustomersView: View {
                                 customer: customer,
                                 // 받기 전엔 nil(스피너). 빈 목록으로 두면 '등록된 데이터가 없습니다'가 잠깐 비친다
                                 groups: data?.reservationsByCustomer[customer.id].map { CustomerStats.groups($0, today: data?.today ?? "") },
+                                loadFailed: viewModel.reservationLoadFailed.contains(customer.id),
+                                onRetry: { Task { await viewModel.loadReservations(of: customer.id) } },
                                 serviceColorMap: viewModel.serviceColorMap,
                                 assigneesById: data?.assigneesById ?? [:],
                                 canRecharge: canRecharge,
@@ -292,6 +294,9 @@ private struct CustomerExpandedContent: View {
     let customer: Customer
     /// nil 이면 그 고객 예약을 받는 중.
     let groups: [CustomerStats.Group]?
+    /// 처음 받기에 실패했다(그때 `groups` 는 nil). 빈 문구 대신 다시 시도.
+    let loadFailed: Bool
+    let onRetry: () -> Void
     let serviceColorMap: [String: String]
     let assigneesById: [Int: Assignee]
     let canRecharge: Bool
@@ -478,7 +483,9 @@ private struct CustomerExpandedContent: View {
     // MARK: 예약
 
     @ViewBuilder private var reservations: some View {
-        if groups == nil {
+        if groups == nil, loadFailed {
+            RetryNotice(retry: onRetry)
+        } else if groups == nil {
             DelayedProgressView().frame(maxWidth: .infinity).padding(.vertical, 8).accessibilityLabel("예약 불러오는 중")
         } else if groups?.isEmpty == true {
             Text("등록된 데이터가 없습니다").font(.footnote).foregroundStyle(Color.textSecondary)

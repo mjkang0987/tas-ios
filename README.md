@@ -61,7 +61,7 @@ TAS/
     Notifications/     ReminderScheduler — 예약 알림(로컬 알림 등록·알림 누르면 상세) · 안내 알림(전날 저녁: 내일부터 7일 · 당일 아침: 오늘부터 7일, 그 날 건수, 누르면 그 날 목록, 64개 한도를 나눠 씀)
     RemindList         전날 안내 대상·진행·알림 문구·저녁/아침 알림 시각·아침 대상(웹 remindList.ts 이식) · 매장 안내 알림 설정 `NoticeAlerts`
     ReservationReminder 예약 알림 대상·시각·내용(웹에 없는 앱 기능, 안드로이드와 같은 규칙)
-    UI/                LoadableView(불러오는 중·실패는 본문 자리를 다 채움 — 탭 머리가 가운데로 안 내려오게) · PageHero(웹 PageHero — 영문 eyebrow·설명, 고객·매출 화면 위) · Badges(BadgeTone·StatusBadge·StatusCountBadge) ·
+    UI/                LoadableView(불러오는 중·실패는 본문 자리를 다 채움 — 탭 머리가 가운데로 안 내려오게) · RetryNotice(자리 안 오류 문구 + '다시 시도') · PageHero(웹 PageHero — 영문 eyebrow·설명, 고객·매출 화면 위) · Badges(BadgeTone·StatusBadge·StatusCountBadge) ·
                        ServiceChip(시술 배지) · FilterChip · ColorAccents ·
                        ReservationInfoCard(예약 목록 공용 행 — 캘린더·고객 상세·매출 드릴다운) ·
                        Theme(공용 디자인 값 — 글자색·의미 색·글자 단계 tas*·어두운 화면·시트 모서리 12pt `.tasSheet`, 웹·안드로이드와 같은 값) · TelLink(연락처 → 전화) · Toast(저장·삭제 결과 — `.toast($toast)`, 버튼 하나 붙이면 8초 — 웹 ToastAction) · TimelineNowLine(현재 시각 선 — 일·3일·주 오늘 칸) · ActionButtonStyle(레이어 아래 버튼 줄 — 주·위험 테두리·보통) ·
@@ -121,6 +121,8 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
   재조회(앱 복귀·동기화·병합 뒤)는 받은 달을 비우고 보이는 달만 다시 받는다. 고객 상세는 고객별 조회, 매출은 기간 조회 + 이전 방문일, 연 보기는 서버 요약, 상세 이력은 단건 조회.
   고객 상세·고객 탭 펼친 행은 고객별 조회를 받기 전엔 예약 개수·노쇼를 그리지 않고 스피너(받은 달 일부로 그리면 '(1)'처럼 깜빡인다). 게스트도 같은 길(기기 스냅샷 조회라 바로 끝난다).
   받는 중 표시는 공용 `DelayedProgressView`: 처음 0.3초는 같은 높이로 자리만 비우고, 그래도 안 끝나면 스피너(빠른 응답에서 스피너가 번쩍이지 않게, 웹·안드로이드 공통 규칙).
+  받는 중이거나 못 받은 것은 빈 목록·0건·숨김으로 보이지 않는다(웹 #369): 못 받으면 그 자리에 공용 `RetryNotice`(문구 + '다시 시도').
+  고객 탭 펼친 행, 예약 상세 '변경 이력', 연 보기 12칸(`yearSummaryStatus`), 월·연 아래 목록(`monthStatus`: 받은 달만 '예약이 없습니다')이 이 규칙을 따른다.
 - 색·라벨·판정·산식은 하드코딩하지 않고 웹 정의를 이식(`ReservationOverlap`,
   `PointMath`, `ServiceColor` 등 공용화). 자세한 컨벤션은 `CLAUDE.md`.
 - 캘린더 머리는 툴바 대신 화면 위에 그린다(웹 `CalendarHeader` 차례): ① 오늘·‹·›·날짜 제목(▾, 기본 달력 팝오버)·'＋ 예약'

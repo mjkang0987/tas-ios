@@ -30,6 +30,12 @@ final class CalendarViewModel {
     private var inFlight: [String: (token: UUID, task: Task<Void, Error>)] = [:]
     /// 연 보기 달별 요약 — "YYYY|담당자" → "YYYY-MM" → 요약.
     private var yearSummaries: [String: [String: PeriodSummary]] = [:]
+    /// 받지 못한 달("YYYY-MM")·연 요약 키. 화면이 '예약이 없습니다'·빈 칸 대신 '다시 시도'를 보인다(받으면 빠진다).
+    private(set) var failedMonths: Set<String> = []
+    private var failedYearSummaries: Set<String> = []
+
+    /// 서버 모드 달·연 요약을 받았는지. 받는 중이거나 실패한 것을 빈 달·0건으로 보이지 않게 한다.
+    enum FetchStatus: Equatable { case loaded, loading, failed }
 
     private let service: TASService
 
@@ -99,15 +105,37 @@ final class CalendarViewModel {
 
     /// 연 리스트용: "YYYY" 의 월별 요약("YYYY-MM" → 요약). 서버 요약을 받은 뒤에 채워진다(`ensureYearSummary`).
     func monthlySummaries(yearPrefix: String, assigneeId: Int? = nil) -> [String: PeriodSummary] {
-        yearSummaries["\(yearPrefix)|\(assigneeId.map(String.init) ?? "")"] ?? [:]
+        yearSummaries[Self.summaryKey(yearPrefix, assigneeId)] ?? [:]
     }
+
+    private static func summaryKey(_ yearPrefix: String, _ assigneeId: Int?) -> String {
+        "\(yearPrefix)|\(assigneeId.map(String.init) ?? "")"
+    }
+
+    /// 연 요약을 받았는지(게스트도 같은 경로로 기기에서 계산해 채운다).
+    func yearSummaryStatus(year: Int, assigneeId: Int?) -> FetchStatus {
+        let key = Self.summaryKey(String(format: "%04d", year), assigneeId)
+        if yearSummaries[key] != nil { return .loaded }
+        return failedYearSummaries.contains(key) ? .failed : .loading
+    }
+
+    /// 그 달("YYYY-MM") 예약을 받았는지. 게스트는 기기 스냅샷 전부라 늘 받은 것.
+    func monthStatus(_ month: String) -> FetchStatus {
+        if isGuest || loadedMonths.contains(month) { return .loaded }
+        if inFlight[month] == nil, failedMonths.contains(month) { return .failed }
+        return .loading // 받는 중이거나 곧 받는다
+    }
+
+    /// 못 받은 보이는 달을 다시 받는다('다시 시도').
+    func retryVisibleMonths() async { await setVisibleMonths(visibleMonths) }
 
     /// 연 보기 달별 건수·매출을 받는다 — 서버 요약(`/api/reservations/summary?year=`), 게스트는 기기 예약으로 같은 계산.
     /// 받은 달만으로 세면 1년이 안 맞아서다. 실패하면 비운 채로 두고 알린다.
     func ensureYearSummary(year: Int, assigneeId: Int?) async {
-        let key = "\(String(format: "%04d", year))|\(assigneeId.map(String.init) ?? "")"
+        let key = Self.summaryKey(String(format: "%04d", year), assigneeId)
         guard state.value != nil, yearSummaries[key] == nil else { return }
         let gen = generation
+        failedYearSummaries.remove(key) // 다시 받는 동안은 받는 중
         do {
             let months = try await service.fetchYearSummary(year: year, assigneeId: assigneeId)
             guard gen == generation else { return }
@@ -119,6 +147,7 @@ final class CalendarViewModel {
         } catch {
             // 해·담당자·보기를 바꿔 `.task` 가 취소됐다 — 실패로 알리지 않는다
             guard gen == generation, !Task.isCancelled else { return }
+            failedYearSummaries.insert(key)
             monthLoadError = Self.loadFailedText
         }
     }
@@ -181,6 +210,8 @@ final class CalendarViewModel {
         inFlight = [:]
         loadedMonths = []
         yearSummaries = [:]
+        failedMonths = []
+        failedYearSummaries = []
         let guestAll = service.guestReservations
         isGuest = guestAll != nil
         let initial = isGuest ? [] : Self.monthsToLoad(visible: visibleMonths, today: Self.today)
@@ -237,6 +268,8 @@ final class CalendarViewModel {
         inFlight = [:]
         loadedMonths = []
         yearSummaries = [:]
+        failedMonths = []
+        failedYearSummaries = []
         revision += 1
         detailData?.revision = revision // 열린 상세도 단건·고객별로 다시 받는다
         await setVisibleMonths(visibleMonths)
@@ -269,12 +302,19 @@ final class CalendarViewModel {
             let token = UUID()
             let task = Task {
                 defer { for m in run.months where self.inFlight[m]?.token == token { self.inFlight[m] = nil } }
-                let rows = try await self.service.fetchReservations(from: run.from, to: run.to)
+                let rows: [Reservation]
+                do {
+                    rows = try await self.service.fetchReservations(from: run.from, to: run.to)
+                } catch {
+                    if gen == self.generation, !(error is CancellationError) { self.failedMonths.formUnion(run.months) }
+                    throw error
+                }
                 // 재조회가 끼어들었다 — 받은 걸로 치지 않게 던진다(겹침 검사가 빈 달로 통과하지 않게)
                 guard gen == self.generation, var data = self.state.value else { throw CancellationError() }
                 let fresh = RevenueStats.withResolvedPrices(rows, catalog: data.services)
                 data.reservations = Self.replacing(data.reservations, months: Set(run.months), with: fresh)
                 self.loadedMonths.formUnion(run.months)
+                self.failedMonths.subtract(run.months)
                 self.state = .loaded(data)
                 self.detailData?.reservations = data.reservations
             }
