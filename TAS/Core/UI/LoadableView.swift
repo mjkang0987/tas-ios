@@ -63,3 +63,19 @@ final class DelayedSpinner {
         isVisible = false
     }
 }
+
+/// 자리 안에서 받지 못했음을 알리고 다시 받게 한다(웹 #369 '오류 + 다시 시도'). 빈 목록·0건 대신 보인다.
+struct RetryNotice: View {
+    var message = CalendarViewModel.loadFailedText
+    let retry: () -> Void
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text(message).font(.footnote).foregroundStyle(Color.textSecondary).multilineTextAlignment(.center)
+            // borderless: List 행 안에서도 행 전체가 아닌 이 버튼만 눌린다
+            Button("다시 시도", action: retry).buttonStyle(.borderless).font(.footnote.weight(.semibold)).frame(minHeight: 44)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+    }
+}
