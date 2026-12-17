@@ -112,7 +112,7 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 - `APIClient` — thin async/await HTTP layer. 로그인 시 Keychain의 **Bearer 토큰**을
   `Authorization` 헤더로 붙인다(서버 `getApiSession`이 쿠키 대신 인식). 401 시 토큰 폐기.
   쓰는 중 Bearer 요청이 401(내보낸 직원·탈퇴)이면 `.sessionUnauthorized` 알림 → `SessionStore.expireSession` 이 한 번만 로그아웃하고
-  토스트 '로그인이 만료됐어요. 다시 로그인해 주세요.'(로그인 요청 `api/mobile-auth/*`·옛 토큰·앱 시작 중은 제외, 게스트 데이터는 그대로).
+  로그인 화면 오류(`lastError`, '로그인 오류' 창)로 '로그인이 만료됐어요. 다시 로그인해 주세요.'(로그인 요청 `api/mobile-auth/*`·옛 토큰·앱 시작 중은 제외, 게스트 데이터는 그대로).
 - `TASService` — 타입 지정 엔드포인트. 게스트 모드면 `GuestStore` 로컬 스냅샷을,
   로그인 모드면 API를 읽고 쓴다(웹 `shouldUseLocalDb()`와 동일 분기).
 - `Loadable<Value>` drives idle / loading / loaded / failed UI states.
