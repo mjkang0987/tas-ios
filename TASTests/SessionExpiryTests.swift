@@ -38,13 +38,13 @@ final class SessionExpiryTests: XCTestCase {
         XCTAssertEqual(session.state, .signedOut)
         XCTAssertFalse(session.pendingMigration)
         XCTAssertNil(keychain.token)
-        XCTAssertEqual(session.toast?.text, "로그인이 만료됐어요. 다시 로그인해 주세요.")
+        XCTAssertEqual(session.lastError, "로그인이 만료됐어요. 다시 로그인해 주세요.")
 
         // 같이 나갔던 다른 요청들의 401 — 이미 로그아웃했으니 다시 하지 않는다
-        session.toast = nil
+        session.lastError = nil // 확인을 눌러 닫음
         session.expireSession(sentToken: "old")
         session.expireSession(sentToken: "old")
-        XCTAssertNil(session.toast)
+        XCTAssertNil(session.lastError)
         XCTAssertEqual(session.state, .signedOut)
     }
 
@@ -53,7 +53,7 @@ final class SessionExpiryTests: XCTestCase {
         session.expireSession(sentToken: "old") // 다시 로그인하기 전에 보낸 요청이 늦게 401
         XCTAssertTrue(session.isSignedIn)
         XCTAssertEqual(keychain.token, "new")
-        XCTAssertNil(session.toast)
+        XCTAssertNil(session.lastError)
     }
 
     func testNotSignedInIsIgnored() {
@@ -62,7 +62,7 @@ final class SessionExpiryTests: XCTestCase {
         session.state = .loading // 앱 시작 중 매장 조회 401 은 loadSession 이 말없이 처리
         session.expireSession(sentToken: "t")
         XCTAssertEqual(session.state, .loading)
-        XCTAssertNil(session.toast)
+        XCTAssertNil(session.lastError)
     }
 
     func testNotificationTriggersLogout() {

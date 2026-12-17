@@ -50,7 +50,7 @@ final class SessionStore {
     private let webAuth = WebAuthSession()
     private let googleSignIn = GoogleSignInManager()
 
-    /// 쓰는 중 401 로 로그아웃할 때 토스트 — 안드로이드와 같은 문구.
+    /// 쓰는 중 401 로 로그아웃할 때 로그인 화면 오류(`lastError`) — 안드로이드와 같은 문구·자리.
     static let sessionExpiredMessage = "로그인이 만료됐어요. 다시 로그인해 주세요."
 
     init(service: TASService = TASService(), keychain: KeychainTokenStore = .shared) {
@@ -62,13 +62,13 @@ final class SessionStore {
         }
     }
 
-    /// 로그인된 요청이 401(내보낸 직원·탈퇴한 사용자) — 토큰을 지우고 로그인 화면으로, 이유를 토스트로.
+    /// 로그인된 요청이 401(내보낸 직원·탈퇴한 사용자) — 토큰을 지우고 로그인 화면으로, 이유를 로그인 화면 오류로.
     /// 로그아웃이 토큰을 지우니 한꺼번에 온 401 도 한 번만, 다시 로그인한 뒤 늦게 온 옛 토큰의 401 은 무시한다.
     /// 앱 시작·로그인 중(`loadSession`)의 401 은 아직 로그인 전이라 여기서 하지 않는다. 게스트 데이터는 `signOut` 이 건드리지 않는다.
     func expireSession(sentToken: String) {
         guard isSignedIn, keychain.token == sentToken else { return }
         signOut()
-        toast = Toast(text: Self.sessionExpiredMessage, kind: .info)
+        lastError = Self.sessionExpiredMessage
     }
 
     var user: SessionUser? {
@@ -279,7 +279,7 @@ final class SessionStore {
         GuestStore.shared.reset()
         GuestStore.shared.deactivate()
         await loadSession()
-        guard isSignedIn else { return } // 다시 받기가 401 로 로그아웃 — 만료 토스트를 '이관했습니다'로 덮지 않는다
+        guard isSignedIn else { return } // 다시 받기가 401 로 로그아웃 — 만료 안내 뒤에 '이관했습니다'를 띄우지 않는다
         let pairs = await findAssigneeMergePairs(newIds: newAssigneeIds)
         if pairs.isEmpty {
             endMigration(announce: announce)
@@ -371,7 +371,7 @@ final class SessionStore {
             // 로그인·이관 흐름이 내 정보 응답을 기다리지 않게 따로 채운다
             Task { await refreshProfile() }
         } catch APIError.unauthorized {
-            // 쓰는 중(이관 뒤 다시 받기)이면 알림을 기다리지 않고 바로 토스트까지 — 시작·로그인 중이면 expireSession 이 거른다
+            // 쓰는 중(이관 뒤 다시 받기)이면 알림을 기다리지 않고 바로 안내까지 — 시작·로그인 중이면 expireSession 이 거른다
             if let token = keychain.token { expireSession(sentToken: token) }
             keychain.clear()
             currentStore = nil
