@@ -279,6 +279,7 @@ final class SessionStore {
         GuestStore.shared.reset()
         GuestStore.shared.deactivate()
         await loadSession()
+        guard isSignedIn else { return } // 다시 받기가 401 로 로그아웃 — 만료 토스트를 '이관했습니다'로 덮지 않는다
         let pairs = await findAssigneeMergePairs(newIds: newAssigneeIds)
         if pairs.isEmpty {
             endMigration(announce: announce)
@@ -336,6 +337,7 @@ final class SessionStore {
         currentStore = nil
         gmailConnected = nil
         assigneeMergePairs = [] // 묻던 병합 쌍은 그 계정 것 — 로그인 화면에 남기지 않는다
+        pendingMigration = false // 이관 확인 중 401 로 나가도 로그인 화면에 확인 창이 남지 않게
         pendingConsent = false
         consentError = nil
         announceAfterAssigneeMerge = false

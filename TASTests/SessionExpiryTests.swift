@@ -33,8 +33,10 @@ final class SessionExpiryTests: XCTestCase {
 
     func testUnauthorizedSignsOutOnce() {
         let session = signedInSession(token: "old")
+        session.pendingMigration = true // 이관 확인 창이 떠 있던 중
         session.expireSession(sentToken: "old")
         XCTAssertEqual(session.state, .signedOut)
+        XCTAssertFalse(session.pendingMigration)
         XCTAssertNil(keychain.token)
         XCTAssertEqual(session.toast?.text, "로그인이 만료됐어요. 다시 로그인해 주세요.")
 
