@@ -786,7 +786,7 @@ struct CalendarView: View {
             }
             if items.isEmpty {
                 Spacer()
-                Text("\(selectedDayLabel) 예약이 없습니다.").font(.footnote).foregroundStyle(Color.textSecondary)
+                emptyMonthNotice(CalendarViewModel.month(of: listKey), text: "\(selectedDayLabel) 예약이 없습니다.")
                 Spacer()
             } else {
                 List(items) { r in
@@ -828,6 +828,18 @@ struct CalendarView: View {
         .padding(.trailing, onAdd == nil ? 16 : 4)
         .frame(minHeight: 36)
         .background(Color(.systemBackground))
+    }
+
+    /// 빈 목록 자리: 그 달을 받았을 때만 '예약이 없습니다'. 받는 중이면 스피너, 못 받았으면 다시 시도(웹 #369).
+    @ViewBuilder private func emptyMonthNotice(_ month: String, text: String) -> some View {
+        switch viewModel.monthStatus(month) {
+        case .loaded:
+            Text(text).font(.footnote).foregroundStyle(Color.textSecondary)
+        case .loading:
+            DelayedProgressView().accessibilityLabel("예약 불러오는 중")
+        case .failed:
+            RetryNotice { Task { await viewModel.retryVisibleMonths() } }.padding(.horizontal, 16)
+        }
     }
 
     private var selectedDayLabel: String {
@@ -878,6 +890,18 @@ struct CalendarView: View {
             }
             .padding(.horizontal, 12)
             .padding(.top, 8)
+            // 1년 요약을 받는 중·못 받았으면 빈 12칸을 '예약 없음'처럼 두지 않는다
+            .overlay {
+                switch viewModel.yearSummaryStatus(year: year, assigneeId: selectedAssigneeId) {
+                case .loaded: EmptyView()
+                case .loading: DelayedProgressView().accessibilityLabel("\(year)년 요약 불러오는 중")
+                case .failed:
+                    RetryNotice { Task { await viewModel.ensureYearSummary(year: year, assigneeId: selectedAssigneeId) } }
+                        .padding(12)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                        .padding(.horizontal, 32)
+                }
+            }
         } list: {
             selectedMonthList(year: year, month: selMonth)  // 선택 월 예약 리스트
         }
@@ -938,7 +962,7 @@ struct CalendarView: View {
             listHeader("\(year)년 \(month)월", count: summary?.count ?? 0, total: summary?.total ?? 0)
             if items.isEmpty {
                 Spacer()
-                Text("\(month)월 예약이 없습니다.").font(.footnote).foregroundStyle(Color.textSecondary)
+                emptyMonthNotice(prefix, text: "\(month)월 예약이 없습니다.")
                 Spacer()
             } else {
                 // 한 달치를 한 줄로 쌓으면 스크롤 중 지금 보는 게 며칠 건인지 잃는다.
