@@ -1,0 +1,71 @@
+import XCTest
+@testable import TAS
+
+/// 쓰는 중 401 이면 로그아웃 — 판정(APIClient)과 한 번만 로그아웃(SessionStore).
+@MainActor
+final class SessionExpiryTests: XCTestCase {
+    /// 실제 로그인 토큰을 건드리지 않게 따로 둔 키체인 항목.
+    private let keychain = KeychainTokenStore(account: "test-session-expiry")
+
+    override func tearDown() {
+        keychain.clear()
+        super.tearDown()
+    }
+
+    private func signedInSession(token: String) -> SessionStore {
+        keychain.save(token)
+        let session = SessionStore(keychain: keychain)
+        session.state = .signedIn(SessionUser(id: "u1", storeId: "s1", role: .staff))
+        return session
+    }
+
+    func testReportsOnlyBearerRequestUnauthorized() {
+        XCTAssertTrue(APIClient.reportsUnauthorized(status: 401, path: "api/store", sentToken: "t"))
+        // 토큰 없이 보낸 요청(게스트·로그아웃 뒤)과 401 아닌 응답은 아니다
+        XCTAssertFalse(APIClient.reportsUnauthorized(status: 401, path: "api/store", sentToken: nil))
+        XCTAssertFalse(APIClient.reportsUnauthorized(status: 403, path: "api/store", sentToken: "t"))
+    }
+
+    func testLoginRequestUnauthorizedIsExcluded() {
+        XCTAssertFalse(APIClient.reportsUnauthorized(status: 401, path: "api/mobile-auth/exchange", sentToken: "t"))
+        XCTAssertFalse(APIClient.reportsUnauthorized(status: 401, path: "api/mobile-auth/google", sentToken: "t"))
+    }
+
+    func testUnauthorizedSignsOutOnce() {
+        let session = signedInSession(token: "old")
+        session.expireSession(sentToken: "old")
+        XCTAssertEqual(session.state, .signedOut)
+        XCTAssertNil(keychain.token)
+        XCTAssertEqual(session.toast?.text, "로그인이 만료됐어요. 다시 로그인해 주세요.")
+
+        // 같이 나갔던 다른 요청들의 401 — 이미 로그아웃했으니 다시 하지 않는다
+        session.toast = nil
+        session.expireSession(sentToken: "old")
+        session.expireSession(sentToken: "old")
+        XCTAssertNil(session.toast)
+        XCTAssertEqual(session.state, .signedOut)
+    }
+
+    func testStaleTokenAfterReloginIsIgnored() {
+        let session = signedInSession(token: "new")
+        session.expireSession(sentToken: "old") // 다시 로그인하기 전에 보낸 요청이 늦게 401
+        XCTAssertTrue(session.isSignedIn)
+        XCTAssertEqual(keychain.token, "new")
+        XCTAssertNil(session.toast)
+    }
+
+    func testNotSignedInIsIgnored() {
+        keychain.save("t")
+        let session = SessionStore(keychain: keychain)
+        session.state = .loading // 앱 시작 중 매장 조회 401 은 loadSession 이 말없이 처리
+        session.expireSession(sentToken: "t")
+        XCTAssertEqual(session.state, .loading)
+        XCTAssertNil(session.toast)
+    }
+
+    func testNotificationTriggersLogout() {
+        let session = signedInSession(token: "t")
+        NotificationCenter.default.post(name: .sessionUnauthorized, object: nil, userInfo: ["token": "t"])
+        XCTAssertEqual(session.state, .signedOut)
+    }
+}

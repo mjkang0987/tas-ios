@@ -39,6 +39,7 @@
 		217109D7F0F38933E19FF834 /* RevenueView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97F669FC46E7A3354DA52710 /* RevenueView.swift */; };
 		223D56BA56F54F9E75B7176D /* WeekdayLabelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 059A19B44DD79D4C892071E8 /* WeekdayLabelTests.swift */; };
 		2242BD9FCC779836D8D5804B /* UpcomingReservations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 789EAFBC9A0056F8F1E80CA8 /* UpcomingReservations.swift */; };
+		22C1E2542D89EE21C0E1660E /* SessionExpiryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 507CD8FE6491AA647FE76C71 /* SessionExpiryTests.swift */; };
 		24B6D91ED6EAAE007BC72C21 /* BookingRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBEA56189BC0D40AC67F0150 /* BookingRequest.swift */; };
 		259F64C4805F0AD9DC9621CE /* FilterChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FC21CB6C2888D62B0248663 /* FilterChip.swift */; };
 		27C23799DD44BFD5512ECD84 /* chair-purple.png in Resources */ = {isa = PBXBuildFile; fileRef = BBB05BDAA690E17246FA3E5B /* chair-purple.png */; };
@@ -241,6 +242,7 @@
 		4D9D11CE025721C279EE2257 /* DayTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayTimelineView.swift; sourceTree = "<group>"; };
 		4FC45A2ECF62F1467A9BB01B /* RevenueDetailListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RevenueDetailListView.swift; sourceTree = "<group>"; };
 		5002EC3A108CF041EE738389 /* ReservationMessageSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReservationMessageSheet.swift; sourceTree = "<group>"; };
+		507CD8FE6491AA647FE76C71 /* SessionExpiryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionExpiryTests.swift; sourceTree = "<group>"; };
 		5421C4C9BDF2249773CBDE68 /* ReservationDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReservationDetailView.swift; sourceTree = "<group>"; };
 		5491FFCBE0E54798ABD7011E /* MemoTagEditorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoTagEditorTests.swift; sourceTree = "<group>"; };
 		56D04C70208D730C54D4914D /* PointMathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointMathTests.swift; sourceTree = "<group>"; };
@@ -588,6 +590,7 @@
 				BEBCC36214021C976CFB572E /* SearchHighlightTests.swift */,
 				2741E286FBD4183F6124ECF5 /* ServiceColorTests.swift */,
 				F5BAA195D7E51148F41F2BCC /* ServiceRenameTests.swift */,
+				507CD8FE6491AA647FE76C71 /* SessionExpiryTests.swift */,
 				47AD35A2930D324720B6ADC8 /* ShopCatalogTests.swift */,
 				79FED8EF6AEAA8E71BE59ADA /* StoreClosedKindTests.swift */,
 				D38FA995866932174DBFA12F /* StoreLabelsTests.swift */,
@@ -915,6 +918,7 @@
 				58C3E27DDFCFAF5240C2B224 /* SearchHighlightTests.swift in Sources */,
 				720CF37DC5121EF5FEE35EE1 /* ServiceColorTests.swift in Sources */,
 				8FEA795FB3D749FFD94C243B /* ServiceRenameTests.swift in Sources */,
+				22C1E2542D89EE21C0E1660E /* SessionExpiryTests.swift in Sources */,
 				CEEE6EE70E3DB98E43B228D1 /* ShopCatalogTests.swift in Sources */,
 				CC0DF281A27D513AECB5A6CD /* StoreClosedKindTests.swift in Sources */,
 				59F16FB7992C14AD6EC0F88E /* StoreLabelsTests.swift in Sources */,

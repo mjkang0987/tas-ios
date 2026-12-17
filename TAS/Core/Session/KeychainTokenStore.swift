@@ -7,7 +7,12 @@ struct KeychainTokenStore {
     static let shared = KeychainTokenStore()
 
     private let service = "kr.co.takeaseat.app"
-    private let account = "mobile-access-token"
+    private let account: String
+
+    /// account 는 테스트가 실제 토큰을 건드리지 않게 따로 줄 때만.
+    init(account: String = "mobile-access-token") {
+        self.account = account
+    }
 
     private var baseQuery: [String: Any] {
         [
