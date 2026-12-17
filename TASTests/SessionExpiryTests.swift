@@ -4,13 +4,13 @@ import XCTest
 /// 쓰는 중 401 이면 로그아웃 — 판정(APIClient)과 한 번만 로그아웃(SessionStore).
 @MainActor
 final class SessionExpiryTests: XCTestCase {
-    /// 실제 로그인 토큰을 건드리지 않게 따로 둔 키체인 항목.
-    private let keychain = KeychainTokenStore(account: "test-session-expiry")
-
-    override func tearDown() {
-        keychain.clear()
-        super.tearDown()
+    /// 메모리 토큰 보관소 — 실제 키체인을 건드리지 않고, 서명 없는 CI 에서도 돈다.
+    private final class MemoryTokenStore: TokenStore {
+        var token: String?
+        func save(_ token: String) { self.token = token }
+        func clear() { token = nil }
     }
+    private let keychain = MemoryTokenStore()
 
     private func signedInSession(token: String) -> SessionStore {
         keychain.save(token)

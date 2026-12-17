@@ -46,14 +46,14 @@ final class SessionStore {
     private(set) var dataEpoch = 0
 
     private let service: TASService
-    private let keychain: KeychainTokenStore
+    private let keychain: any TokenStore
     private let webAuth = WebAuthSession()
     private let googleSignIn = GoogleSignInManager()
 
     /// 쓰는 중 401 로 로그아웃할 때 로그인 화면 오류(`lastError`) — 안드로이드와 같은 문구·자리.
     static let sessionExpiredMessage = "로그인이 만료됐어요. 다시 로그인해 주세요."
 
-    init(service: TASService = TASService(), keychain: KeychainTokenStore = .shared) {
+    init(service: TASService = TASService(), keychain: any TokenStore = KeychainTokenStore.shared) {
         self.service = service
         self.keychain = keychain
         NotificationCenter.default.addObserver(forName: .sessionUnauthorized, object: nil, queue: .main) { [weak self] note in
