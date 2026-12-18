@@ -14,6 +14,7 @@
 		06C3D4846283DFD9D873C22F /* MemoTagEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD885A5E97F8304BFD9B75CE /* MemoTagEditor.swift */; };
 		0723776939E2F4FEB266078D /* MergeSuggestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 729FDA23E7E01135207AD55A /* MergeSuggestion.swift */; };
 		07DEDC4F637E6F8DF0BD0075 /* CustomerMergePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F79019AC369D68AA13E1DF61 /* CustomerMergePicker.swift */; };
+		08F3E319BFFFD473E455421E /* AppleSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4A5D51C3CD49D8259F3B7B8 /* AppleSignIn.swift */; };
 		090C395C290950FE1476962A /* BookingSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0BDE70C5C3ACBA48F331CFA /* BookingSettingsTests.swift */; };
 		090CF8C807A4275FA16F0073 /* AccountModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70C9276061F632F9FB408D3 /* AccountModelsTests.swift */; };
 		09CAC210B448DA6AE0E15687 /* AssigneeFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCD2D16CFF565866C3C0BD4 /* AssigneeFormView.swift */; };
@@ -68,6 +69,7 @@
 		493DCB40605DBEAB21362FCD /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA3DF5093A72A7E4625DB310 /* Store.swift */; };
 		4983FECF1BCCFEFC8CF1F7FE /* RevenueStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF91E10214D3A6C3D96DD306 /* RevenueStatsTests.swift */; };
 		4BD39F30287BD3C3A98B4E94 /* CalendarMonthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 046BEA357F5697D26285D7F6 /* CalendarMonthTests.swift */; };
+		4D94DF10B3AB6273B18EF025 /* AppleSignInTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2C31F9C86461141C290E7EF /* AppleSignInTests.swift */; };
 		4DE1A401C24FA83BAE1D26D1 /* ReservationOverlap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D5111A10AA59B3865CBEAF5 /* ReservationOverlap.swift */; };
 		4E3E07943311225E12744298 /* PointMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = C35B233C8966E45F530E48D9 /* PointMath.swift */; };
 		4EF5BA2D307F45D70F9F2790 /* TASApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F73770FD2D24C7A0EABEFC3E /* TASApp.swift */; };
@@ -154,6 +156,7 @@
 		D68835A703D235D807A92BF5 /* MembershipFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B6210FDC1C5EBF89BDC54DF /* MembershipFormView.swift */; };
 		D867C02E55033E36DA7F4ED2 /* Common.swift in Sources */ = {isa = PBXBuildFile; fileRef = E38019E83E6C3726FD54DBB6 /* Common.swift */; };
 		D8959835934F4F15BC75F99D /* ReservationOverlapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1F15E1A1E8180A342C3566 /* ReservationOverlapTests.swift */; };
+		DCC21F53B4579F681FD8CC84 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 179C6E35D6B6CBF493E575BC /* PrivacyInfo.xcprivacy */; };
 		DF467BAAEA663150143507E9 /* ReservationPaymentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC8EA856083CD6EE9C9D5250 /* ReservationPaymentView.swift */; };
 		E16D28F87BD3C3313671A7D2 /* FirstVisitSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A338E76FD5EF1AE7FAE5D696 /* FirstVisitSyncTests.swift */; };
 		E394955E24B5A8ED7D8B6BE2 /* NaverSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F21582EA8D4037CD708A5E4 /* NaverSyncTests.swift */; };
@@ -205,6 +208,7 @@
 		14F49762175D09C599D52678 /* TASTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TASTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		15095988AE1B021B67F1D788 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		1614F9F7CD06DED9BDA9417A /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
+		179C6E35D6B6CBF493E575BC /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		18ACB22B836E1C4959002C1F /* GuestConsentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestConsentView.swift; sourceTree = "<group>"; };
 		1957882F022057A4EDC036FA /* MessageTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageTemplate.swift; sourceTree = "<group>"; };
 		19DA9227F428A604A20F2C2E /* TASService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TASService.swift; sourceTree = "<group>"; };
@@ -301,8 +305,10 @@
 		ABCD2D16CFF565866C3C0BD4 /* AssigneeFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssigneeFormView.swift; sourceTree = "<group>"; };
 		AC8EA856083CD6EE9C9D5250 /* ReservationPaymentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReservationPaymentView.swift; sourceTree = "<group>"; };
 		AE25BD9C6BC2C011F0A8BF3B /* Coupon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Coupon.swift; sourceTree = "<group>"; };
+		AF4AB7F683BA7C530742092E /* TAS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TAS.entitlements; sourceTree = "<group>"; };
 		B331F6FA4115DF71589C5D3F /* WrapLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WrapLayout.swift; sourceTree = "<group>"; };
 		B3D241ADE5D1FFFFAD9E9B3F /* NoticeListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoticeListView.swift; sourceTree = "<group>"; };
+		B4A5D51C3CD49D8259F3B7B8 /* AppleSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSignIn.swift; sourceTree = "<group>"; };
 		B7FA9768D1E4C8C482543D56 /* ReservationCreateRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReservationCreateRulesTests.swift; sourceTree = "<group>"; };
 		BA3DF5093A72A7E4625DB310 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		BB1C6F0A9C0D34DBA598E6CA /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
@@ -352,6 +358,7 @@
 		EE1FC3B13F3CDB07E35F7E04 /* CustomerSaveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomerSaveTests.swift; sourceTree = "<group>"; };
 		F00E26774B2A78180AADAAFD /* DayColumnsTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayColumnsTimelineView.swift; sourceTree = "<group>"; };
 		F2AD1E18242D8C7F239FAD39 /* RevenueViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RevenueViewModelTests.swift; sourceTree = "<group>"; };
+		F2C31F9C86461141C290E7EF /* AppleSignInTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSignInTests.swift; sourceTree = "<group>"; };
 		F5BAA195D7E51148F41F2BCC /* ServiceRenameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceRenameTests.swift; sourceTree = "<group>"; };
 		F73770FD2D24C7A0EABEFC3E /* TASApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TASApp.swift; sourceTree = "<group>"; };
 		F79019AC369D68AA13E1DF61 /* CustomerMergePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomerMergePicker.swift; sourceTree = "<group>"; };
@@ -550,6 +557,7 @@
 			children = (
 				2EE63E2952A2A84770C7B02D /* AccountMeConsentTests.swift */,
 				E70C9276061F632F9FB408D3 /* AccountModelsTests.swift */,
+				F2C31F9C86461141C290E7EF /* AppleSignInTests.swift */,
 				BE22BCB16342CDF48D500A49 /* AssigneeScheduleTests.swift */,
 				7EADF2B77E799B25EEC33A1D /* BadgeContrastTests.swift */,
 				D0BDE70C5C3ACBA48F331CFA /* BookingSettingsTests.swift */,
@@ -642,6 +650,8 @@
 			isa = PBXGroup;
 			children = (
 				7B73C5BB1819BC03B3623483 /* Info.plist */,
+				179C6E35D6B6CBF493E575BC /* PrivacyInfo.xcprivacy */,
+				AF4AB7F683BA7C530742092E /* TAS.entitlements */,
 				6BE2845356E5FDDE48FA8857 /* App */,
 				04040B40F7F3017A981927BC /* Core */,
 				E81EB7B9C094E15106BE1366 /* Features */,
@@ -665,6 +675,7 @@
 		84EBD287B54F3C3ED2C0E2DF /* Login */ = {
 			isa = PBXGroup;
 			children = (
+				B4A5D51C3CD49D8259F3B7B8 /* AppleSignIn.swift */,
 				FCF32B01D95A70742E22EA58 /* AuthDeepLink.swift */,
 				5F82486F8ECE5C22233EA8BA /* GoogleSignInManager.swift */,
 				13F5BEA61DD380BA72ABE012 /* LoginView.swift */,
@@ -857,6 +868,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5BA9508725EB60DE9FBBE4CE /* Assets.xcassets in Resources */,
+				DCC21F53B4579F681FD8CC84 /* PrivacyInfo.xcprivacy in Resources */,
 				27C23799DD44BFD5512ECD84 /* chair-purple.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -878,6 +890,7 @@
 			files = (
 				7E948D00AD31F921DD203DA3 /* AccountMeConsentTests.swift in Sources */,
 				090CF8C807A4275FA16F0073 /* AccountModelsTests.swift in Sources */,
+				4D94DF10B3AB6273B18EF025 /* AppleSignInTests.swift in Sources */,
 				72FD6A06AFCF994A21FDFDE7 /* AssigneeScheduleTests.swift in Sources */,
 				48BEF0F6EC1B7EACFC6FE6DE /* BadgeContrastTests.swift in Sources */,
 				090C395C290950FE1476962A /* BookingSettingsTests.swift in Sources */,
@@ -938,6 +951,7 @@
 				CA49DF4D1A0C41A2F4F4D0AC /* AccountView.swift in Sources */,
 				F37AAD6467F33B87DA17C618 /* ActionButtonStyle.swift in Sources */,
 				A8535371AD003926CD36CBDA /* AppConfig.swift in Sources */,
+				08F3E319BFFFD473E455421E /* AppleSignIn.swift in Sources */,
 				52A4DC9CE16031CCCE28E1E9 /* Assignee.swift in Sources */,
 				09CAC210B448DA6AE0E15687 /* AssigneeFormView.swift in Sources */,
 				7C302C1928E1D35A4A2F171C /* AssigneesView.swift in Sources */,
@@ -1109,7 +1123,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.47.2;
+				MARKETING_VERSION = 0.48.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1125,6 +1139,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = TAS/TAS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TAS/Info.plist;
@@ -1191,7 +1206,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.47.2;
+				MARKETING_VERSION = 0.48.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -1225,6 +1240,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = TAS/TAS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TAS/Info.plist;
