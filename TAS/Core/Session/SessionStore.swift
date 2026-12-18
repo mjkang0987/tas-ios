@@ -182,6 +182,26 @@ final class SessionStore {
         }
     }
 
+    /// Apple 로그인(`SignInWithAppleButton` 결과) → `/api/mobile-auth/apple` 교환 → 다른 로그인과 같은 뒤처리.
+    /// - Parameter nonce: 요청 때 만든 원래 nonce(요청엔 해시를 실었다).
+    func signInApple(_ result: Result<ASAuthorization, Error>, nonce: String) async {
+        lastError = nil
+        do {
+            let auth = try result.get()
+            guard let cred = auth.credential as? ASAuthorizationAppleIDCredential else { throw AppleSignIn.Failure.missingToken }
+            let body = try AppleSignIn.body(identityToken: cred.identityToken, authorizationCode: cred.authorizationCode,
+                                            nonce: nonce, fullName: cred.fullName)
+            let token = try await service.exchangeAppleIdentity(body)
+            keychain.save(token)
+            await loadSession()
+            await migrateGuestDataIfNeeded()
+        } catch {
+            if !AppleSignIn.isUserCancellation(error) {
+                lastError = AppleSignIn.message(for: error)
+            }
+        }
+    }
+
     // MARK: - 게스트→로그인 데이터 이관 (P1)
 
     /// 로그인 직후: 게스트 로컬 데이터가 있으면 계정으로 이관 시도(웹 migrate-local).
