@@ -2,6 +2,7 @@ import XCTest
 import AuthenticationServices
 @testable import TAS
 
+@MainActor
 final class AppleSignInTests: XCTestCase {
     func testSha256IsLowercaseHex() {
         // 잘 알려진 값: SHA256("abc")
@@ -45,5 +46,7 @@ final class AppleSignInTests: XCTestCase {
         XCTAssertFalse(AppleSignIn.isUserCancellation(ASAuthorizationError(.failed)))
         XCTAssertEqual(AppleSignIn.message(for: ASAuthorizationError(.unknown)), "Apple 로그인에 실패했습니다. 다시 시도해 주세요.")
         XCTAssertEqual(AppleSignIn.message(for: AppleSignIn.Failure.missingToken), "Apple 인증 정보를 받지 못했습니다.")
+        XCTAssertEqual(AppleSignIn.message(for: APIError.forbidden), "매장이 없습니다. 웹에서 온보딩을 먼저 완료해주세요.")
+        XCTAssertEqual(AppleSignIn.message(for: APIError.unauthorized), "로그인에 실패했습니다. 다시 시도해주세요.")
     }
 }

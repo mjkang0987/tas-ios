@@ -41,8 +41,15 @@ enum AppleSignIn {
     }
 
     /// '로그인 오류' 창 문구. 시스템 오류(기기에 Apple 계정이 없을 때 창을 닫으면 1000 등)는 영어 코드 대신 한 줄로.
+    /// 서버 403 은 no_store, 401 은 토큰 검증 실패·no_account(웹 #376) — 웹 위임 로그인과 같은 문구로.
+    @MainActor
     static func message(for error: Error) -> String {
-        error is ASAuthorizationError ? "Apple 로그인에 실패했습니다. 다시 시도해 주세요." : error.localizedDescription
+        switch error {
+        case is ASAuthorizationError: return "Apple 로그인에 실패했습니다. 다시 시도해 주세요."
+        case APIError.forbidden: return SessionStore.message(for: "no_store")
+        case APIError.unauthorized: return SessionStore.message(for: "no_session")
+        default: return error.localizedDescription
+        }
     }
 
     /// 사용자가 Apple 창을 닫았는지(오류로 보이지 않는다).
