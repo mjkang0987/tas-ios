@@ -23,7 +23,14 @@
     수집 유형은 `store/app-store-listing.md`(PR #112) 라벨 답안과 같게: 이름·이메일·전화번호·사용자 ID·구입 내역·기타 사용자 콘텐츠, 모두 앱 기능·연결됨·추적 아님.
 - 영향 파일: `TAS/Features/Login/LoginView.swift`·`AppleSignIn.swift`(새), `TAS/Core/Session/SessionStore.swift`, `TAS/Core/Networking/TASService.swift`,
   `TAS/TAS.entitlements`(새), `TAS/PrivacyInfo.xcprivacy`(새), `project.yml`, `TAS.xcodeproj`, `TASTests/AppleSignInTests.swift`(새), `README.md`.
-- 외부 준비(🔒): Apple 개발자 사이트 App ID 에 'Sign in with Apple' 켜기(사용자), 웹 `POST /api/mobile-auth/apple` 배포(다른 세션 작업 중).
+- 오류 문구: 시스템 오류(Apple 계정 없는 기기에서 창을 닫으면 1000)는 'Apple 로그인에 실패했습니다', 서버 403(no_store)·401(토큰·no_account)은 웹 위임 로그인과 같은 문구.
+- 외부 준비(🔒): Apple 개발자 사이트 App ID 에 'Sign in with Apple' 켜기(사용자), 웹 `POST /api/mobile-auth/apple` 배포(tas#376, 머지 전).
+- 검증: `xcodebuild test` 355개 통과(새 `AppleSignInTests` 5개). 시뮬레이터 iPhone 17 Pro 밝은/어두운 로그인 화면 스크린샷(PM 노트 `ios-apple-signin-shots/`),
+  Apple 버튼 → 시스템 창('Apple 계정에 로그인') → 닫기 → '로그인 오류' 창 확인. 실제 Apple 로그인 성공은 서버 대기.
+  Release 아카이브에 `PrivacyInfo.xcprivacy` 포함 확인.
+- ⚠️ 확인 필요: TestFlight 워크플로는 서명 없이 아카이브(`CODE_SIGNING_ALLOWED=NO`)해서 로컬 같은 방식 아카이브에 applesignin 권한이 없다(`codesign -d` "not signed at all").
+  export 의 자동 서명이 프로젝트 권한을 다시 넣는지는 확인 못 함. TestFlight 빌드에서 Apple 버튼이 1000 오류면 이게 원인.
+  후보: 아카이브 뒤 `codesign -f -s - --entitlements TAS/TAS.entitlements` 로 권한을 실어 export(로컬에서 권한이 실리는 것까지만 확인).
 
 ---
 
