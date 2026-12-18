@@ -80,7 +80,7 @@ TAS/
   Models/              Reservation · Customer · Assignee · Service · Store · Notice ·
                        Coupon · Membership · BookingRequest · Common (웹 model.ts 미러링)
   Features/
-    Login/             소셜 로그인(웹 위임 + 네이티브 Google) · 게스트 시작
+    Login/             소셜 로그인(웹 위임 + 네이티브 Google + Apple) · 게스트 시작
     Guest/             약관 동의 · 온보딩
     Detail/            DetailStack — 상세 끝없이 쌓기(예약 ↔ 고객, 안드로이드 DetailStack 과 같은 동선).
                        캘린더·고객·매출 탭이 같은 DetailSheet 로 예약·고객 상세(변경·수정 포함)를 연다
@@ -103,6 +103,8 @@ TAS/
                        '다운로드'는 웹 exportRevenueToExcel 과 같은 칸의 CSV 를 공유 시트로(RevenueExport — 예약만, 충전 매출은 웹처럼 빠짐)
     Settings/          웹 /menu 모양 — 머리 카드 · 매장 관리(안에서 영업시간·휴무) · 적립금 · 회원권 · 쿠폰 · 고객 예약 설정 · 공지 · 서비스 · 담당자 · 계정 관리(로그인 · 별명 수정 · 회원탈퇴) · SNS 연동 · 멤버 관리(오너만) · 고객센터 · 사용 안내 · 로그아웃(게스트는 확인 · 'SNS 계정 연동하기'로 로그인 화면) · 예약 알림
   Resources/           Assets.xcassets (AppIcon, AccentColor)
+  PrivacyInfo.xcprivacy 개인정보 매니페스트 — 추적 안 함, UserDefaults CA92.1, 수집 유형은 App Store 개인정보 라벨 답안과 같게
+  TAS.entitlements     Sign in with Apple
 TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 ```
 
@@ -146,6 +148,10 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 - **네이티브 Google(선택)** — `GoogleSignIn` SDK로 직접 로그인해 id_token을 받아
   `/api/mobile-auth/google`에서 Bearer 교환. `Info.plist`의 `GIDClientID`가 설정되면 활성화,
   없으면 자동으로 웹 위임으로 폴백. 셋업·백엔드 계약: [`docs/GOOGLE_SIGNIN.md`](docs/GOOGLE_SIGNIN.md).
+- **Apple 로그인** — 시스템 `SignInWithAppleButton`(provider 목록 맨 위, 밝은 테마 검정·어두운 테마 흰색). 원래 nonce 의 SHA256 을
+  `request.nonce` 로 싣고(scope 이름·이메일), 성공하면 `POST /api/mobile-auth/apple` `{identityToken, authorizationCode, nonce, fullName?}` 로
+  Bearer 교환(응답은 `/exchange` 와 같은 모양) → 다른 로그인과 같은 뒤처리. 취소는 조용히, 실패는 '로그인 오류' 창.
+  권한은 `TAS/TAS.entitlements`(`com.apple.developer.applesignin`). 순수 로직은 `AppleSignIn`.
 - **게스트 데이터 이관** — 로그인 직후 로컬 게스트 데이터가 있고 사장님 계정이면, 계정에 처리위탁 동의(`/api/account/me` 약관 버전)가 없을 때
   먼저 '추가 동의 필요' 시트(`ConsentDpaSheet`, 웹 `ConsentDpaLayer`)로 받아 `/api/consent` 에 적고(동의 안 하면 로그아웃, 게스트 데이터는 그대로), `/api/migrate-local`로
   계정에 이관(이미 매장이 있으면 확인 후 진행). 이관으로 생긴 담당자가 기존 담당자와 이름이 같으면
@@ -161,6 +167,7 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 
 > ⚠️ **백엔드/키 의존**: 웹 위임은 `tas`의 `/api/mobile-auth/*`가, 네이티브 Google은
 > iOS OAuth 클라이언트 ID + `/api/mobile-auth/google`가 준비되어야 실제 로그인이 된다.
+> Apple 로그인은 App ID 의 'Sign in with Apple' 기능 + `/api/mobile-auth/apple` 배포가 필요하다.
 > 커스텀 스킴 `tasios`(+ Google 리버스 클라이언트 ID)는 `TAS/Info.plist`에 등록.
 
 ## Backend endpoints used

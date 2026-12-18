@@ -731,6 +731,13 @@ struct TASService {
         return response.accessToken
     }
 
+    /// Apple 로그인 결과를 access 토큰으로 교환한다(`POST /api/mobile-auth/apple`, 응답은 `/exchange` 와 같은 모양).
+    func exchangeAppleIdentity(_ body: AppleSignIn.Body) async throws -> String {
+        struct Response: Decodable { let accessToken: String; let expiresAt: Int }
+        let response: Response = try await client.post("api/mobile-auth/apple", body: body)
+        return response.accessToken
+    }
+
     // MARK: - Guest→login migration — /api/migrate-local
     /// 게스트 로컬 스냅샷을 로그인 계정으로 이관한다(웹 POST /api/migrate-local, Bearer+owner).
     ///

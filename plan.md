@@ -9,6 +9,33 @@
 
 ---
 
+## 🟡 Apple 로그인 + 개인정보 매니페스트 (`claude/apple-signin`, 0.48.0)
+- 요구(PM 2026-12-18): 1.0.0 첫 제출 준비. 카카오·구글만 있으면 심사 규정 4.8 에 걸릴 수 있어 Apple 로그인을 넣고,
+  앱 타깃에 `PrivacyInfo.xcprivacy` 가 없어 제출이 막힐 수 있어 함께 넣는다.
+- 구현:
+  - 로그인 화면 provider 목록 맨 위에 시스템 `SignInWithAppleButton`(높이 46·둥글기 8, 밝은 테마 검정·어두운 테마 흰색). 다른 버튼과 같은 폭·간격.
+  - 흐름: 무작위 nonce(`SessionStore.makeNonce`) → SHA256 을 `request.nonce`, scope `.fullName, .email` →
+    `POST /api/mobile-auth/apple` `{identityToken, authorizationCode, nonce, fullName?: {givenName?, familyName?}}` → 응답 `{accessToken, expiresAt}`(웹 exchange 와 같은 모양) →
+    기존 토큰 저장·세션 로드·게스트 이관·동의 흐름 그대로. 취소는 조용히, 실패는 기존 '로그인 오류' 창.
+  - 순수 로직은 `AppleSignIn`(nonce 해시·요청 본문). 단위 테스트 `AppleSignInTests`.
+  - `TAS/TAS.entitlements`(`com.apple.developer.applesignin = [Default]`), `project.yml` `CODE_SIGN_ENTITLEMENTS` → xcodegen 으로 xcodeproj 재생성.
+  - `TAS/PrivacyInfo.xcprivacy`: 추적 안 함·추적 도메인 없음, Required Reason API 는 UserDefaults `CA92.1` 만(grep: ReminderScheduler·RootView `@AppStorage`. 파일 타임스탬프·디스크 공간·부팅 시간·키보드 API 안 씀).
+    수집 유형은 `store/app-store-listing.md`(PR #112) 라벨 답안과 같게: 이름·이메일·전화번호·사용자 ID·구입 내역·기타 사용자 콘텐츠, 모두 앱 기능·연결됨·추적 아님.
+- 영향 파일: `TAS/Features/Login/LoginView.swift`·`AppleSignIn.swift`(새), `TAS/Core/Session/SessionStore.swift`, `TAS/Core/Networking/TASService.swift`,
+  `TAS/TAS.entitlements`(새), `TAS/PrivacyInfo.xcprivacy`(새), `project.yml`, `TAS.xcodeproj`, `TASTests/AppleSignInTests.swift`(새), `README.md`.
+- 오류 문구: 시스템 오류(Apple 계정 없는 기기에서 창을 닫으면 1000)는 'Apple 로그인에 실패했습니다', 서버 403(no_store)·401(토큰·no_account)은 웹 위임 로그인과 같은 문구.
+- 외부 준비(🔒): Apple 개발자 사이트 App ID 에 'Sign in with Apple' 켜기(사용자), 웹 `POST /api/mobile-auth/apple` 배포(tas#376, 머지 전).
+- 검증: `xcodebuild test` 355개 통과(새 `AppleSignInTests` 5개). 시뮬레이터 iPhone 17 Pro 밝은/어두운 로그인 화면 스크린샷(PM 노트 `ios-apple-signin-shots/`),
+  Apple 버튼 → 시스템 창('Apple 계정에 로그인') → 닫기 → '로그인 오류' 창 확인. 실제 Apple 로그인 성공은 서버 대기.
+  Release 아카이브에 `PrivacyInfo.xcprivacy` 포함 확인.
+- TestFlight 권한: 워크플로가 서명 없이 아카이브해서 applesignin 권한이 빠졌다(로컬 `codesign -d` "not signed at all").
+  `testflight.yml` 에 아카이브 뒤 `codesign --force --sign - --entitlements TAS/TAS.entitlements` 단계와 권한 확인(없으면 실패)을 더했다.
+  로컬에서 같은 단계(Release 아카이브 → 임시 서명) 뒤 `codesign -d --entitlements -` 에 `com.apple.developer.applesignin = [Default]`, `--verify` 통과.
+  앱 안에 따로 서명할 프레임워크·확장은 없다(SPM 리소스 번들만). export·업로드는 실행하지 않음(PM 지시).
+- 알려진 한계: Apple 로그인은 초대코드를 보내지 않는다(이번 범위 밖).
+
+---
+
 ## ✅ 서버 모드 받는 중·실패 표시 (`claude/fix-load-states-6eb886`, 0.47.2)
 - 요구(PM 2026-12-17): 서버 모드에서 받는 중이거나 실패한 조회를 빈 화면·0·숨김으로 보이지 않는다(웹 #369·#370 과 같은 규칙).
   받는 중은 0.3초 뒤 스피너(`DelayedProgressView`), 실패는 오류 문구 + 네이티브 '다시 시도'. 게스트는 그대로.
