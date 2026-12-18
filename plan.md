@@ -28,9 +28,11 @@
 - 검증: `xcodebuild test` 355개 통과(새 `AppleSignInTests` 5개). 시뮬레이터 iPhone 17 Pro 밝은/어두운 로그인 화면 스크린샷(PM 노트 `ios-apple-signin-shots/`),
   Apple 버튼 → 시스템 창('Apple 계정에 로그인') → 닫기 → '로그인 오류' 창 확인. 실제 Apple 로그인 성공은 서버 대기.
   Release 아카이브에 `PrivacyInfo.xcprivacy` 포함 확인.
-- ⚠️ 확인 필요: TestFlight 워크플로는 서명 없이 아카이브(`CODE_SIGNING_ALLOWED=NO`)해서 로컬 같은 방식 아카이브에 applesignin 권한이 없다(`codesign -d` "not signed at all").
-  export 의 자동 서명이 프로젝트 권한을 다시 넣는지는 확인 못 함. TestFlight 빌드에서 Apple 버튼이 1000 오류면 이게 원인.
-  후보: 아카이브 뒤 `codesign -f -s - --entitlements TAS/TAS.entitlements` 로 권한을 실어 export(로컬에서 권한이 실리는 것까지만 확인).
+- TestFlight 권한: 워크플로가 서명 없이 아카이브해서 applesignin 권한이 빠졌다(로컬 `codesign -d` "not signed at all").
+  `testflight.yml` 에 아카이브 뒤 `codesign --force --sign - --entitlements TAS/TAS.entitlements` 단계와 권한 확인(없으면 실패)을 더했다.
+  로컬에서 같은 단계(Release 아카이브 → 임시 서명) 뒤 `codesign -d --entitlements -` 에 `com.apple.developer.applesignin = [Default]`, `--verify` 통과.
+  앱 안에 따로 서명할 프레임워크·확장은 없다(SPM 리소스 번들만). export·업로드는 실행하지 않음(PM 지시).
+- 알려진 한계: Apple 로그인은 초대코드를 보내지 않는다(이번 범위 밖).
 
 ---
 
