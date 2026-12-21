@@ -36,6 +36,13 @@
 
 ---
 
+## ✅ App Store iPhone 스크린샷 · 버전 표기 확인 (`claude/iphone-store-screenshots`)
+- 요구(PM 2026-12-18): App Store 필수 칸 iPhone 6.9" 스크린샷 6장. iPad 와 같은 6화면·순서·'헤어살롱 봄' 견본 데이터.
+- 결과: `store/iphone-screenshots/` 6장, 1320×2868(세로) PNG, 알파 없음. iPhone 17 Pro Max 시뮬레이터 실제 캡처(편집 없음).
+  iPad 때 시드가 남지 않아 `store/make_store_seed.py`로 다시 만들고 저장소에 둠(다음엔 그대로 재현).
+- 버전: `project.yml`과 `TAS.xcodeproj` 모두 `MARKETING_VERSION` 0.47.2 · `CURRENT_PROJECT_VERSION` 1 로 이미 같음(0.47.2 범프 커밋에서 맞춰짐). 바꿀 것 없음.
+  빌드 번호는 TestFlight 워크플로가 `github.run_number`로 덮어쓴다.
+
 ## ✅ 서버 모드 받는 중·실패 표시 (`claude/fix-load-states-6eb886`, 0.47.2)
 - 요구(PM 2026-12-17): 서버 모드에서 받는 중이거나 실패한 조회를 빈 화면·0·숨김으로 보이지 않는다(웹 #369·#370 과 같은 규칙).
   받는 중은 0.3초 뒤 스피너(`DelayedProgressView`), 실패는 오류 문구 + 네이티브 '다시 시도'. 게스트는 그대로.
@@ -1497,7 +1504,7 @@
     대신 **`main` 머지 때 `[tf]`를 빠뜨리면 기기 빌드가 조용히 낡는다**는 걸 항상 확인할 것 —
     이 방식으로 이미 두 번(7/24~7/29, 7/29~8/22) 낡았다.
 - ⬜ App Store Connect 앱 등록(`kr.co.takeaseat.app`)·SKU·카테고리
-- ⬜ 스크린샷·앱 설명·키워드
+- ⬜ 스크린샷(iPad 13"·iPhone 6.9" ✅)·앱 설명·키워드
 - ⬜ 개인정보 처리방침 URL(웹 `/privacy`·`/terms` 연결) · App Privacy 라벨
 - ⬜ 심사 제출(정식 릴리스 전까진 TestFlight 반복)
 
