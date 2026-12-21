@@ -75,6 +75,15 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             $VERSION_ARGS | tail -40
 
+      - name: 아카이브 앱에 권한(entitlements) 싣기
+        run: |
+          # 서명 없는 아카이브엔 권한이 없고, export 는 앱에 이미 있는 권한을 배포 서명으로 옮긴다.
+          # 그래서 임시(ad-hoc) 서명으로 TAS.entitlements(Sign in with Apple)를 먼저 싣는다. 배포 서명은 export 가 다시 한다.
+          APP=build/TAS.xcarchive/Products/Applications/TAS.app
+          codesign --force --sign - --entitlements TAS/TAS.entitlements "$APP"
+          codesign -d --entitlements - "$APP" 2>&1 | grep -q com.apple.developer.applesignin \
+            || { echo "::error::applesignin 권한이 앱에 없습니다"; exit 1; }
+
       - name: Export .ipa
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

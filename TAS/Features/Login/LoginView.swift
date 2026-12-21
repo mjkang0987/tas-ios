@@ -1,4 +1,5 @@
 import SwiftUI
+import AuthenticationServices
 
 /// 앱 최초 진입화면 — 소셜 로그인. 웹 `/login` 카드 디자인을 iOS 네이티브로 이식.
 ///
@@ -11,6 +12,9 @@ import SwiftUI
 /// (Google 흰색 / 카카오 #FEE500 / 네이버 #03C75A). 버튼 색·라벨은 웹과 동일.
 struct LoginView: View {
     @Environment(SessionStore.self) private var session
+    @Environment(\.colorScheme) private var colorScheme
+    /// Apple 요청 때 만든 원래 nonce — 요청엔 해시를, 서버엔 이 값을 보낸다.
+    @State private var appleNonce = ""
     @State private var inviteCode = ""
     @State private var authenticatingProvider: String?
     @FocusState private var inviteFocused: Bool
@@ -89,6 +93,7 @@ struct LoginView: View {
             inviteSection
 
             VStack(spacing: 12) {
+                appleButton
                 ForEach(providers) { provider in
                     providerButton(provider)
                 }
@@ -137,6 +142,28 @@ struct LoginView: View {
         }
         .buttonStyle(.plain)
         .disabled(isAuthenticating)
+    }
+
+    /// 시스템 Apple 로그인 버튼(휴먼 인터페이스 지침) — 다른 버튼과 같은 높이·둥글기, 밝은 테마 검정·어두운 테마 흰색.
+    private var appleButton: some View {
+        SignInWithAppleButton(.signIn) { request in
+            appleNonce = SessionStore.makeNonce()
+            request.requestedScopes = [.fullName, .email]
+            request.nonce = AppleSignIn.sha256(appleNonce)
+        } onCompletion: { result in
+            let nonce = appleNonce
+            Task {
+                authenticatingProvider = "apple"
+                await session.signInApple(result, nonce: nonce)
+                authenticatingProvider = nil
+            }
+        }
+        .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+        .id(colorScheme) // 스타일은 처음 만들 때만 읽혀서, 테마가 바뀌면 다시 만든다
+        .frame(height: 46)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .disabled(isAuthenticating)
+        .opacity(isAuthenticating && authenticatingProvider != "apple" ? 0.5 : 1)
     }
 
     private func providerButton(_ provider: Provider) -> some View {
