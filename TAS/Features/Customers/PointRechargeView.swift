@@ -82,9 +82,6 @@ struct PointRechargeView: View {
                         Text("받은 금액 \(formatWon(paidAmount))이 매출로 잡힙니다.")
                     }
                     .font(.tasSmall).foregroundStyle(Color.textSecondary)
-                    if let errorMessage {
-                        Text(errorMessage).font(.tasMedium).foregroundStyle(Color.dangerText)
-                    }
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -92,7 +89,7 @@ struct PointRechargeView: View {
             .background(Color(.systemBackground))
             // 웹 레이어 — 머리는 제목 · ×, 취소·충전은 바닥 줄
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                LayerFooter {
+                LayerFooter(error: errorMessage) {
                     Button("취소") { dismiss() }.buttonStyle(.action())
                     Button("충전") { Task { await save() } }.buttonStyle(.action(.primary)).disabled(isSaving || amount <= 0)
                 }

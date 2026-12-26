@@ -102,12 +102,21 @@ private struct LayerHeaderModifier<Trailing: View>: ViewModifier {
 
 /// 레이어 바닥 버튼 줄 — 웹 `Layer` footer: 오른쪽 정렬, 간격 6, 위 1px 선. `.safeAreaInset(edge: .bottom)`에 넣는다.
 struct LayerFooter<Buttons: View>: View {
+    /// 저장 실패 문구 — 본문에 두면 긴 폼·키보드에 가려져 버튼이 안 먹는 것처럼 보인다.
+    var error: String? = nil
     @ViewBuilder let buttons: Buttons
 
     var body: some View {
-        HStack(spacing: 6) {
-            Spacer(minLength: 0)
-            buttons
+        VStack(alignment: .leading, spacing: 0) {
+            if let error {
+                Text(error).font(.tasMedium).foregroundStyle(Color.dangerText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 6)
+            }
+            HStack(spacing: 6) {
+                Spacer(minLength: 0)
+                buttons
+            }
         }
         // 버튼이 위아래 6씩 누름 여백을 가져 웹 10 14 14에서 그만큼 뺀다
         .padding(.horizontal, 14).padding(.top, 4).padding(.bottom, 8)

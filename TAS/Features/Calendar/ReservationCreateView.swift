@@ -111,9 +111,6 @@ struct ReservationCreateView: View {
                     conflictSection
                     paymentSection
                     memoSection
-                    if let errorMessage {
-                        Text(errorMessage).font(.tasMedium).foregroundStyle(Color.dangerText)
-                    }
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -121,7 +118,7 @@ struct ReservationCreateView: View {
             .scrollDismissesKeyboard(.interactively)
             // 웹 예약 추가 레이어 — 머리는 제목 · ×, 취소·저장은 바닥 줄
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                LayerFooter {
+                LayerFooter(error: errorMessage) {
                     Button("취소") { dismiss() }.buttonStyle(.action())
                     Button("저장") { attemptSave() }.buttonStyle(.action(.primary)).disabled(isSaving)
                 }
@@ -237,6 +234,7 @@ struct ReservationCreateView: View {
                     .focused($focusedField, equals: .tel)
                     .disabled(customerId != 0)   // 기존 고객이면 자동 채움(수정 불가)
                     .foregroundStyle(customerId != 0 ? Color.textSecondary : Color.primary)
+                    .onChange(of: customerTel) { _, _ in errorMessage = nil }
             }
         }
     }
