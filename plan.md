@@ -17,6 +17,8 @@
 - 예약 설정 '최대 예약 가능 일수'는 최소 1이라, 지우는 순간 1로 바뀌면 "60"이 "160"이 된다 → 입력 중에는 위쪽만 막고, 비운 채 저장하면 오류로 알린다.
 - 서비스 소요시간 안내 글자 "30" → "0": 비우면 0으로 저장되는데 30이 보이면 틀리게 읽힌다.
 - 영향 파일: `FormField.swift`, `ReservationPaymentView`, `CustomersView`, `PointSettingsEditView`, `BookingSettingsEditView`, `MembershipFormView`, `CouponFormView`, `ServiceFormView`, `PointMathTests`, `README.md`.
+- 검증: `xcodebuild test` 356개 통과(새 `testEmptyNumberFieldIsZero`). iPhone 18 Pro 시뮬레이터 게스트: 결제 금액 비움 → 합계 0원·오류로 막힘,
+  이어서 15000 입력 → 15,000원 저장, 서비스 가격 비움 → 0원 저장. 쿠폰·회원권·예약 설정·적립 설정은 같은 코드라 화면으로는 안 봄(로그인 필요한 것 포함).
 - 버전: 1.0.0 그대로(스토어 출시 전).
 
 ---
