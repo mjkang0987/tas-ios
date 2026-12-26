@@ -9,7 +9,19 @@
 
 ---
 
-## 🟡 금액 칸을 비우면 마지막 숫자가 남는 문제 (`fix/empty-number-field`)
+## 🟡 로그인 버튼 모양 맞추기 (`fix/login-buttons`)
+- 요구(2026-12-26): 로그인 화면에서 Apple 버튼만 모양이 다르다 → 첫 심사 전에 맞춘다.
+- 원인: Apple 만 시스템 `SignInWithAppleButton` 이라 글자 크기를 시스템이 정하고 로고가 있다. 나머지 셋은 글자만 있는 직접 그린 버튼.
+- 구현: 새 컴포넌트 없이 Apple 도 기존 `providerButton` 으로 그린다. Apple 지침상 로고는 뺄 수 없어 네 버튼 모두 왼쪽에 로고를 넣는다
+  (Apple 은 SF Symbol `apple.logo`, 나머지는 SVG 에셋). 문구는 Apple 이 정한 'Apple로 로그인', 셋은 웹 라벨 그대로.
+  로그인 요청은 SwiftUI `authorizationController` 로 보낸다. nonce·scope·서버 교환은 그대로.
+- 영향 파일: `LoginView.swift`, `SessionStore.swift`(`signInApple`), `Assets.xcassets`(LoginGoogle·LoginKakao·LoginNaver), `README.md`.
+- 예상 결과: 네 버튼의 높이·글꼴·로고 자리가 같다. Apple 로그인 동작은 그대로.
+- 버전: 1.0.0 그대로(스토어 출시 전).
+
+---
+
+## ✅ 금액 칸을 비우면 마지막 숫자가 남는 문제 (`fix/empty-number-field`)
 - 요구(2026-12-26): 결제에서 20,000을 다 지우고 저장하면 오류 없이 **2원으로 결제완료**가 된다(iPhone 18 Pro 시뮬레이터에서 재현).
 - 원인: `TextField(value: Binding<Int>, format: .number)` 은 빈 글자를 숫자로 못 바꿔 값을 고치지 않는다. 지우는 동안 마지막으로 읽힌 "2"가 남는다.
 - 구현: `Binding<Int>.emptyAsZero`(`Binding<Int?>` — 비우면 0, 0이면 빈 칸이라 안내 글자가 보인다)를 `FormField.swift` 에 두고, `Int` 를 쓰는 숫자 칸이 모두 쓴다.
