@@ -9,31 +9,34 @@ import AuthenticationServices
 ///
 /// 디자인 이식(웹 login.tsx 기준):
 /// 브랜드 헤더 → "SNS 계정으로 로그인" 서브타이틀 → 초대코드(선택) → provider 버튼
-/// (Google 흰색 / 카카오 #FEE500 / 네이버 #03C75A). 버튼 색·라벨은 웹과 동일.
+/// (Google 흰색 / 카카오 #FEE500 / 네이버 #03C75A). 버튼 색·라벨은 웹과 동일하고, 왼쪽 로고는 앱에만 있다
+/// (Apple 버튼은 로고가 필수라 넷을 같은 모양으로 맞춘다).
 struct LoginView: View {
     @Environment(SessionStore.self) private var session
-    @Environment(\.colorScheme) private var colorScheme
-    /// Apple 요청 때 만든 원래 nonce — 요청엔 해시를, 서버엔 이 값을 보낸다.
-    @State private var appleNonce = ""
+    @Environment(\.authorizationController) private var authorizationController
     @State private var inviteCode = ""
     @State private var authenticatingProvider: String?
     @FocusState private var inviteFocused: Bool
 
-    /// 웹 `ALL_PROVIDERS`와 동일 — id / 라벨 / 배경 / 글자 / 테두리 색.
+    /// 웹 `ALL_PROVIDERS`(id / 라벨 / 배경 / 글자 / 테두리 색) + 로고.
     private struct Provider: Identifiable {
         let id: String
         let label: String
+        let logo: Image
         let background: Color
         let foreground: Color
         let border: Color
     }
 
     private let providers: [Provider] = [
-        Provider(id: "google", label: "Google 로그인",
+        // Apple 지침: 정해진 문구('Apple로 로그인')와 로고, 밝은 테마 검정·어두운 테마 흰색.
+        Provider(id: "apple", label: "Apple로 로그인", logo: Image(systemName: "apple.logo"),
+                 background: .primary, foreground: Color(.systemBackground), border: .primary),
+        Provider(id: "google", label: "Google 로그인", logo: Image("LoginGoogle"),
                  background: .white, foreground: Color(hex: "333333") ?? .black, border: Color(hex: "DDDDDD") ?? .gray),
-        Provider(id: "kakao", label: "카카오 로그인",
+        Provider(id: "kakao", label: "카카오 로그인", logo: Image("LoginKakao"),
                  background: Color(hex: "FEE500") ?? .yellow, foreground: Color(hex: "191919") ?? .black, border: Color(hex: "FEE500") ?? .yellow),
-        Provider(id: "naver", label: "네이버 로그인",
+        Provider(id: "naver", label: "네이버 로그인", logo: Image("LoginNaver"),
                  background: Color(hex: "03C75A") ?? .green, foreground: .white, border: Color(hex: "03C75A") ?? .green),
     ]
 
@@ -93,7 +96,6 @@ struct LoginView: View {
             inviteSection
 
             VStack(spacing: 12) {
-                appleButton
                 ForEach(providers) { provider in
                     providerButton(provider)
                 }
@@ -144,28 +146,6 @@ struct LoginView: View {
         .disabled(isAuthenticating)
     }
 
-    /// 시스템 Apple 로그인 버튼(휴먼 인터페이스 지침) — 다른 버튼과 같은 높이·둥글기, 밝은 테마 검정·어두운 테마 흰색.
-    private var appleButton: some View {
-        SignInWithAppleButton(.signIn) { request in
-            appleNonce = SessionStore.makeNonce()
-            request.requestedScopes = [.fullName, .email]
-            request.nonce = AppleSignIn.sha256(appleNonce)
-        } onCompletion: { result in
-            let nonce = appleNonce
-            Task {
-                authenticatingProvider = "apple"
-                await session.signInApple(result, nonce: nonce)
-                authenticatingProvider = nil
-            }
-        }
-        .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-        .id(colorScheme) // 스타일은 처음 만들 때만 읽혀서, 테마가 바뀌면 다시 만든다
-        .frame(height: 46)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .disabled(isAuthenticating)
-        .opacity(isAuthenticating && authenticatingProvider != "apple" ? 0.5 : 1)
-    }
-
     private func providerButton(_ provider: Provider) -> some View {
         Button {
             startLogin(provider.id)
@@ -178,10 +158,22 @@ struct LoginView: View {
                     Text(provider.label)
                         .font(.tasLarge.weight(.semibold)) // 웹 16 굵게
                         .foregroundStyle(provider.foreground)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .padding(.horizontal, 44) // 큰 글자에서도 로고와 겹치지 않게
                 }
             }
             .frame(maxWidth: .infinity)
             .frame(minHeight: 46) // 웹 안 12 + 16 글자
+            .overlay(alignment: .leading) {
+                provider.logo
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                    .foregroundStyle(provider.foreground)
+                    .padding(.leading, 16)
+                    .accessibilityHidden(true)
+            }
             .background(provider.background)
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             .overlay(
@@ -233,11 +225,11 @@ struct LoginView: View {
         let inviteArg = invite.isEmpty ? nil : invite
         Task {
             authenticatingProvider = provider
-            // Google은 네이티브 SDK 경로(설정 시)로, 나머지는 웹 위임으로.
-            if provider == "google" {
-                await session.signInGoogle(invite: inviteArg)
-            } else {
-                await session.signIn(provider: provider, invite: inviteArg)
+            // Apple은 시스템 창, Google은 네이티브 SDK 경로(설정 시)로, 나머지는 웹 위임으로.
+            switch provider {
+            case "apple": await session.signInApple { try await authorizationController.performRequest($0) }
+            case "google": await session.signInGoogle(invite: inviteArg)
+            default: await session.signIn(provider: provider, invite: inviteArg)
             }
             authenticatingProvider = nil
         }

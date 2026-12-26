@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import AuthenticationServices
+import SwiftUI // ASAuthorizationResult
 
 /// 인증 + 현재 매장 컨텍스트.
 ///
@@ -182,13 +183,17 @@ final class SessionStore {
         }
     }
 
-    /// Apple 로그인(`SignInWithAppleButton` 결과) → `/api/mobile-auth/apple` 교환 → 다른 로그인과 같은 뒤처리.
-    /// - Parameter nonce: 요청 때 만든 원래 nonce(요청엔 해시를 실었다).
-    func signInApple(_ result: Result<ASAuthorization, Error>, nonce: String) async {
+    /// Apple 로그인(시스템 창) → `/api/mobile-auth/apple` 교환 → 다른 로그인과 같은 뒤처리.
+    /// 요청엔 nonce 의 해시를, 서버엔 원래 nonce 를 보낸다.
+    /// - Parameter perform: 시스템 창을 띄우고 결과를 돌려준다(뷰의 `authorizationController`).
+    func signInApple(_ perform: (ASAuthorizationRequest) async throws -> ASAuthorizationResult) async {
         lastError = nil
+        let nonce = Self.makeNonce()
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        request.requestedScopes = [.fullName, .email]
+        request.nonce = AppleSignIn.sha256(nonce)
         do {
-            let auth = try result.get()
-            guard let cred = auth.credential as? ASAuthorizationAppleIDCredential else { throw AppleSignIn.Failure.missingToken }
+            guard case .appleID(let cred) = try await perform(request) else { throw AppleSignIn.Failure.missingToken }
             let body = try AppleSignIn.body(identityToken: cred.identityToken, authorizationCode: cred.authorizationCode,
                                             nonce: nonce, fullName: cred.fullName)
             let token = try await service.exchangeAppleIdentity(body)
