@@ -49,9 +49,6 @@ struct PointAdjustView: View {
                     }
                     Text("현재 \(formatWon(currentPoints)) → 조정 후 \(formatWon(resultPoints))")
                         .font(.tasSmall).foregroundStyle(Color.textSecondary)
-                    if let errorMessage {
-                        Text(errorMessage).font(.tasMedium).foregroundStyle(Color.dangerText)
-                    }
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -59,7 +56,7 @@ struct PointAdjustView: View {
             .background(Color(.systemBackground))
             // 웹 레이어 — 머리는 제목 · ×, 취소·저장은 바닥 줄
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                LayerFooter {
+                LayerFooter(error: errorMessage) {
                     Button("취소") { dismiss() }.buttonStyle(.action())
                     Button("저장") { Task { await save() } }.buttonStyle(.action(.primary)).disabled(isSaving)
                 }

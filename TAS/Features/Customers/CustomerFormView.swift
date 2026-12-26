@@ -60,9 +60,6 @@ struct CustomerFormView: View {
                         onAdd: addTag,
                         onRemove: { tag in memoTags.removeAll { $0.text == tag.text } }
                     )
-                    if let errorMessage {
-                        Text(errorMessage).font(.tasMedium).foregroundStyle(Color.dangerText)
-                    }
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -70,7 +67,7 @@ struct CustomerFormView: View {
             }
             // 웹 고객 추가 레이어 — 머리는 제목 · ×, 취소·추가(저장)는 바닥 줄
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                LayerFooter {
+                LayerFooter(error: errorMessage) {
                     Button("취소") { dismiss() }.buttonStyle(.action())
                     Button(editing == nil ? "추가" : "저장") { Task { await save() } }
                         .buttonStyle(.action(.primary)).disabled(isSaving)
