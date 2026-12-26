@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import TAS
 
@@ -20,6 +21,18 @@ final class PointMathTests: XCTestCase {
         ]
         XCTAssertEqual(PointMath.pointsUsed(in: entries), 5000)
         XCTAssertEqual(PointMath.nonPointTotal(in: entries), 18000)   // 카드+현금(포인트 제외)
+    }
+
+    /// 금액 칸을 비우면 마지막 숫자가 아니라 0 — 결제가 2원으로 저장되던 문제.
+    func testEmptyNumberFieldIsZero() {
+        var amount = 20000
+        let field = Binding(get: { amount }, set: { amount = $0 }).emptyAsZero
+        XCTAssertEqual(field.wrappedValue, 20000)
+        field.wrappedValue = nil
+        XCTAssertEqual(amount, 0)
+        XCTAssertNil(field.wrappedValue)
+        field.wrappedValue = 500
+        XCTAssertEqual(amount, 500)
     }
 
     func testNoPointEntries() {

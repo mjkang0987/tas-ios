@@ -1,5 +1,13 @@
 import SwiftUI
 
+extension Binding where Value == Int {
+    /// 숫자 칸용 — `Int` 를 그대로 묶으면 칸을 비워도 마지막으로 읽힌 숫자가 남는다(20,000을 지우면 2).
+    /// 비우면 0, 0이면 빈 칸(안내 글자).
+    var emptyAsZero: Binding<Int?> {
+        Binding<Int?>(get: { wrappedValue == 0 ? nil : wrappedValue }, set: { wrappedValue = $0 ?? 0 })
+    }
+}
+
 /// 웹 formControl — 이름(13, 진회색) 위에 입력칸(높이 36, 1px 옅은 테두리, 6 둥글게).
 /// 날짜·시간 고르기처럼 iOS 부품이 자기 모양을 가진 칸은 `bordered: false`로 이름만 붙인다.
 /// 이름 없이 칸만 필요하면(결제 줄처럼) `label: nil` — 그때는 입력에 접근성 이름을 직접 붙인다.

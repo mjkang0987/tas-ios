@@ -450,7 +450,7 @@ private struct CustomerExpandedContent: View {
                 Button("충전", action: charge).buttonStyle(.action(.primary))
             }
             if ruleIndex == nil {
-                TextField("충전금액", value: $customAmount, format: .number)
+                TextField("충전금액", value: $customAmount.emptyAsZero, format: .number)
                     .keyboardType(.numberPad)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("직접 입력 충전금액")

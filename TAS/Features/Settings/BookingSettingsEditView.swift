@@ -114,8 +114,8 @@ struct BookingSettingsEditView: View {
                 Picker("예약 시간 간격", selection: $settings.slotIntervalMin) {
                     ForEach(BookingSettings.slotOptions, id: \.self) { Text("\($0)분").tag($0) }
                 }
-                numberRow("최소 사전 예약 시간", value: $settings.minLeadMinutes, range: 0...43200, unit: "분")
-                numberRow("최대 예약 가능 일수", value: $settings.maxAdvanceDays, range: 1...365, unit: "일")
+                numberRow("최소 사전 예약 시간", value: $settings.minLeadMinutes, max: 43200, unit: "분")
+                numberRow("최대 예약 가능 일수", value: $settings.maxAdvanceDays, max: 365, unit: "일")
                 Toggle("고객이 \(session.labels.assignee) 선택", isOn: $settings.allowAssigneeChoice)
             }
 
@@ -165,16 +165,16 @@ struct BookingSettingsEditView: View {
         }
     }
 
-    /// 숫자 입력 + 서버 허용 범위로 클램프(서버는 범위 밖이면 400 `Invalid bookingSettings`).
-    private func numberRow(_ title: String, value: Binding<Int>, range: ClosedRange<Int>, unit: String) -> some View {
+    /// 숫자 입력 + 서버 허용 최댓값으로 클램프(서버는 범위 밖이면 400 `Invalid bookingSettings`). 최솟값은 저장할 때 본다.
+    private func numberRow(_ title: String, value: Binding<Int>, max: Int, unit: String) -> some View {
         HStack {
             Text(title)
             Spacer()
-            TextField("0", value: value, format: .number)
+            TextField("0", value: value.emptyAsZero, format: .number)
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.trailing)
                 .onChange(of: value.wrappedValue) { _, new in
-                    let clamped = min(max(new, range.lowerBound), range.upperBound)
+                    let clamped = Swift.min(Swift.max(new, 0), max)
                     if clamped != new { value.wrappedValue = clamped }
                 }
             Text(unit).foregroundStyle(Color.textSecondary)
@@ -237,6 +237,7 @@ struct BookingSettingsEditView: View {
         if slugFormatInvalid { errorMessage = "영문 매장명 형식이 올바르지 않습니다."; return }
         if contactRaw.isEmpty { errorMessage = "매장 연락처는 필수입니다."; return }
         if contactFormatInvalid { errorMessage = "매장 연락처 형식이 올바르지 않습니다."; return }
+        if settings.maxAdvanceDays < 1 { errorMessage = "최대 예약 가능 일수는 1일 이상이어야 합니다."; return }
         guard let current = session.currentStore else { errorMessage = "매장 정보를 불러오지 못했습니다."; return }
 
         isSaving = true
