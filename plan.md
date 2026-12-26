@@ -17,6 +17,8 @@
   로그인 요청은 SwiftUI `authorizationController` 로 보낸다. nonce·scope·서버 교환은 그대로.
 - 영향 파일: `LoginView.swift`, `SessionStore.swift`(`signInApple`), `Assets.xcassets`(LoginGoogle·LoginKakao·LoginNaver), `README.md`.
 - 예상 결과: 네 버튼의 높이·글꼴·로고 자리가 같다. Apple 로그인 동작은 그대로.
+- 검증: `xcodebuild test` 356개 통과(글자 자리 여백을 넣기 전 코드로 실행, 그 뒤는 빌드·화면으로 확인). iPhone 18 Pro 시뮬레이터: 밝은·어두운 테마, 가장 큰 글자(로고와 안 겹침),
+  Apple 버튼 → 시스템 창 → 닫기 → '로그인 오류' 창. 시뮬레이터에 Apple 계정이 없어 새 버튼으로 로그인 성공까지는 실기기에서 봐야 한다.
 - 버전: 1.0.0 그대로(스토어 출시 전).
 
 ---

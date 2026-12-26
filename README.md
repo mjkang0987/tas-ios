@@ -148,7 +148,7 @@ TASTests/              유닛 테스트 (XCTest, @testable import TAS)
 - **네이티브 Google(선택)** — `GoogleSignIn` SDK로 직접 로그인해 id_token을 받아
   `/api/mobile-auth/google`에서 Bearer 교환. `Info.plist`의 `GIDClientID`가 설정되면 활성화,
   없으면 자동으로 웹 위임으로 폴백. 셋업·백엔드 계약: [`docs/GOOGLE_SIGNIN.md`](docs/GOOGLE_SIGNIN.md).
-- **Apple 로그인** — 시스템 `SignInWithAppleButton`(provider 목록 맨 위, 밝은 테마 검정·어두운 테마 흰색). 원래 nonce 의 SHA256 을
+- **Apple 로그인** — 다른 셋과 같은 모양의 버튼(provider 목록 맨 위, 밝은 테마 검정·어두운 테마 흰색, 네 버튼 모두 왼쪽 로고). 원래 nonce 의 SHA256 을
   `request.nonce` 로 싣고(scope 이름·이메일), 성공하면 `POST /api/mobile-auth/apple` `{identityToken, authorizationCode, nonce, fullName?}` 로
   Bearer 교환(응답은 `/exchange` 와 같은 모양) → 다른 로그인과 같은 뒤처리. 취소는 조용히, 실패는 '로그인 오류' 창.
   권한은 `TAS/TAS.entitlements`(`com.apple.developer.applesignin`). 순수 로직은 `AppleSignIn`.
