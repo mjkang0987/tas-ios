@@ -31,7 +31,7 @@ struct CouponFormView: View {
                     HStack {
                         Text("할인값")
                         Spacer()
-                        TextField("0", value: $discountValue, format: .number)
+                        TextField("0", value: $discountValue.emptyAsZero, format: .number)
                             .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                         Text(discountType == .amount ? "원" : "%").foregroundStyle(Color.textSecondary)
                     }
@@ -78,7 +78,7 @@ struct CouponFormView: View {
         HStack {
             Text(title)
             Spacer()
-            TextField(zeroHint, value: value, format: .number)
+            TextField(zeroHint, value: value.emptyAsZero, format: .number)
                 .keyboardType(.numberPad).multilineTextAlignment(.trailing)
             Text(unit).foregroundStyle(Color.textSecondary)
         }

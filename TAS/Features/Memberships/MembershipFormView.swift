@@ -25,7 +25,7 @@ struct MembershipFormView: View {
                     HStack {
                         Text("가격")
                         Spacer()
-                        TextField("0", value: $price, format: .number)
+                        TextField("0", value: $price.emptyAsZero, format: .number)
                             .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                         Text("원").foregroundStyle(Color.textSecondary)
                     }
@@ -54,7 +54,7 @@ struct MembershipFormView: View {
         HStack {
             Text(title)
             Spacer()
-            TextField(zeroHint, value: value, format: .number)
+            TextField(zeroHint, value: value.emptyAsZero, format: .number)
                 .keyboardType(.numberPad).multilineTextAlignment(.trailing)
             Text(unit).foregroundStyle(Color.textSecondary)
         }

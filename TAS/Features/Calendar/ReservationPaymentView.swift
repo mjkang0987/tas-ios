@@ -78,7 +78,7 @@ struct ReservationPaymentView: View {
                             }
                             FormField(label: nil) {
                                 HStack(spacing: 4) {
-                                    TextField("금액", value: entryBinding(i, \.amount, fallback: 0), format: .number)
+                                    TextField("금액", value: entryBinding(i, \.amount, fallback: 0).emptyAsZero, format: .number)
                                         .keyboardType(.numberPad)
                                         .multilineTextAlignment(.trailing)
                                         .accessibilityLabel("결제 금액 \(i + 1)")
@@ -118,7 +118,7 @@ struct ReservationPaymentView: View {
                                 .tint(.brandFill)
                             FormField(label: nil) {
                                 HStack(spacing: 4) {
-                                    TextField("적립 금액", value: $pointAward, format: .number)
+                                    TextField("적립 금액", value: $pointAward.emptyAsZero, format: .number)
                                         .keyboardType(.numberPad)
                                         .accessibilityLabel("적립 금액")
                                     Text("원").foregroundStyle(Color.textSecondary)

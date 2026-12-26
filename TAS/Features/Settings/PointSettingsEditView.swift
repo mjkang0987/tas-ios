@@ -28,7 +28,7 @@ struct PointSettingsEditView: View {
                         HStack {
                             Text("적립률")
                             Spacer()
-                            TextField("0", value: $serviceRate, format: .number)
+                            TextField("0", value: $serviceRate.emptyAsZero, format: .number)
                                 .keyboardType(.numberPad)
                                 .multilineTextAlignment(.trailing)
                             Text("%").foregroundStyle(Color.textSecondary)
@@ -55,9 +55,9 @@ struct PointSettingsEditView: View {
                         }
                         .onDelete { rules.remove(atOffsets: $0) }
                         HStack {
-                            TextField("충전액", value: $newBase, format: .number).keyboardType(.numberPad)
+                            TextField("충전액", value: $newBase.emptyAsZero, format: .number).keyboardType(.numberPad)
                             Image(systemName: "arrow.right").font(.caption2).foregroundStyle(Color.textTertiary)
-                            TextField("보너스", value: $newBonus, format: .number).keyboardType(.numberPad)
+                            TextField("보너스", value: $newBonus.emptyAsZero, format: .number).keyboardType(.numberPad)
                             Button(action: addRule) { Text("추가").expandedTapArea(vertical: 11, horizontal: 5) }.buttonStyle(.borderless)
                         }
                     }

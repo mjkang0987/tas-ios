@@ -9,7 +9,21 @@
 
 ---
 
-## 🟡 저장 오류 문구를 바닥 버튼 위에 (`fix/form-error-above-footer`)
+## 🟡 금액 칸을 비우면 마지막 숫자가 남는 문제 (`fix/empty-number-field`)
+- 요구(2026-12-26): 결제에서 20,000을 다 지우고 저장하면 오류 없이 **2원으로 결제완료**가 된다(iPhone 18 Pro 시뮬레이터에서 재현).
+- 원인: `TextField(value: Binding<Int>, format: .number)` 은 빈 글자를 숫자로 못 바꿔 값을 고치지 않는다. 지우는 동안 마지막으로 읽힌 "2"가 남는다.
+- 구현: `Binding<Int>.emptyAsZero`(`Binding<Int?>` — 비우면 0, 0이면 빈 칸이라 안내 글자가 보인다)를 `FormField.swift` 에 두고, `Int` 를 쓰는 숫자 칸이 모두 쓴다.
+  이미 `Int?` 인 적립금 충전·조정 시트는 그대로.
+- 예약 설정 '최대 예약 가능 일수'는 최소 1이라, 지우는 순간 1로 바뀌면 "60"이 "160"이 된다 → 입력 중에는 위쪽만 막고, 비운 채 저장하면 오류로 알린다.
+- 서비스 소요시간 안내 글자 "30" → "0": 비우면 0으로 저장되는데 30이 보이면 틀리게 읽힌다.
+- 영향 파일: `FormField.swift`, `ReservationPaymentView`, `CustomersView`, `PointSettingsEditView`, `BookingSettingsEditView`, `MembershipFormView`, `CouponFormView`, `ServiceFormView`, `PointMathTests`, `README.md`.
+- 검증: `xcodebuild test` 356개 통과(새 `testEmptyNumberFieldIsZero`). iPhone 18 Pro 시뮬레이터 게스트: 결제 금액 비움 → 합계 0원·오류로 막힘,
+  이어서 15000 입력 → 15,000원 저장, 서비스 가격 비움 → 0원 저장. 쿠폰·회원권·예약 설정·적립 설정은 같은 코드라 화면으로는 안 봄(로그인 필요한 것 포함).
+- 버전: 1.0.0 그대로(스토어 출시 전).
+
+---
+
+## ✅ 저장 오류 문구를 바닥 버튼 위에 (`fix/form-error-above-footer`)
 - 요구(2026-12-26): 예약 추가에서 새 손님 연락처를 비우고 '저장'을 누르면 "연락처를 입력해주세요."가 폼 맨 아래, 키보드 뒤에 나와 버튼이 안 먹는 것처럼 보인다(iPhone 18 Pro 시뮬레이터에서 재현).
 - 원인: 오류 문구가 스크롤 내용의 마지막 줄이라, 폼이 화면보다 길거나 키보드가 떠 있으면 안 보인다.
 - 구현: 새 컴포넌트 없이 공용 `LayerFooter`에 `error: String? = nil` 을 받아 버튼 줄 바로 위에 보인다. 같은 모양인 다섯 폼이 자기 오류 줄을 지우고 이걸 쓴다.
